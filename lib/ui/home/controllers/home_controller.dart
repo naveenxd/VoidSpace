@@ -34,6 +34,23 @@ class HomeController extends ChangeNotifier {
 
   // SEARCH STATE
   String _currentQuery = '';
+  Map<String, String> _matchReasons = {};
+
+  /// Short explanation of why [id] matched the current query, or null.
+  String? matchReasonFor(String id) => _currentQuery.isEmpty ? null : _matchReasons[id];
+
+  /// Which field of [item] contains [lowerQuery] (null if none does).
+  @visibleForTesting
+  static String? textMatchReason(VoidItem item, String lowerQuery) {
+    if (lowerQuery.isEmpty) return null;
+    if (item.title.toLowerCase().contains(lowerQuery)) return 'matched in title';
+    for (final tag in item.tags) {
+      if (tag.toLowerCase().contains(lowerQuery)) return 'matched tag #$tag';
+    }
+    if (item.summary?.toLowerCase().contains(lowerQuery) ?? false) return 'matched in summary';
+    if (item.content.toLowerCase().contains(lowerQuery)) return 'matched in content';
+    return null;
+  }
 
   HomeController() {
     _load();
@@ -67,6 +84,8 @@ class HomeController extends ChangeNotifier {
 
   Future<void> applyFilters(String query) async {
     _currentQuery = query.trim();
+    final lowerQuery = _currentQuery.toLowerCase();
+    final reasons = <String, String>{};
     
     // 1. Always get text search results (fast & reliable)
     final textResults = _textSearch(_currentQuery);
@@ -82,6 +101,7 @@ class HomeController extends ChangeNotifier {
       // Add semantic results first (usually more relevant)
       for (var item in semanticItems) {
         if (mergedSet.add(item.id)) {
+          reasons[item.id] = textMatchReason(item, lowerQuery) ?? 'similar meaning';
           // Apply tag filter if active
           final matchesTags = _selectedTags.isEmpty ||
               item.tags.any((tag) => _selectedTags.contains(tag));
@@ -94,12 +114,19 @@ class HomeController extends ChangeNotifier {
         if (mergedSet.add(item.id)) {
           mergedList.add(item);
         }
+        reasons.putIfAbsent(item.id, () => textMatchReason(item, lowerQuery) ?? '');
       }
       
       _filteredItems = mergedList;
     } else {
       _filteredItems = textResults;
+      for (final item in textResults) {
+        final r = textMatchReason(item, lowerQuery);
+        if (r != null) reasons[item.id] = r;
+      }
     }
+    reasons.removeWhere((_, v) => v.isEmpty);
+    _matchReasons = reasons;
     notifyListeners();
   }
 

@@ -1,3 +1,4 @@
+import '../data/stores/preferences_store.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
@@ -62,6 +63,7 @@ class CloudflareAIService {
   
   /// Analyze an image file and get AI-generated title, description + tags
   static Future<CloudflareAIResult?> analyzeImage(String imagePath) async {
+    if (!PreferencesStore.aiAnalysisEnabled) return null;
     try {
       final file = File(imagePath);
       if (!await file.exists()) {
@@ -132,6 +134,7 @@ CRITICAL:
   
   /// Analyze text content and get AI-generated title, summary + tags
   static Future<CloudflareAIResult?> analyzeText(String title, String content, {String? url}) async {
+    if (!PreferencesStore.aiAnalysisEnabled) return null;
     try {
       debugPrint('CloudflareAI: Analyzing text (${content.length} chars)');
       

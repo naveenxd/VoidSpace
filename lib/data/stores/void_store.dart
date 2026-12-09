@@ -112,8 +112,8 @@ class VoidStore {
   /// Rebuild embeddings for all items that don't have them.
   /// Call this on first migration or when model changes.
   static Future<void> rebuildRagIndex({Function(int, int)? onProgress}) async {
-    if (!EmbeddingService.isInitialized) {
-      debugPrint('VoidStore: EmbeddingService not initialized, skipping rebuild');
+    if (!await EmbeddingService.ensureReady()) {
+      debugPrint('VoidStore: embedding model not available, skipping rebuild');
       return;
     }
 
@@ -147,11 +147,10 @@ class VoidStore {
 
   /// Ensure an item has an embedding before storage
   static Future<VoidItem> _ensureEmbedding(VoidItem item) async {
-    if (!EmbeddingService.isInitialized) return item;
     if (item.embedding != null && item.embedding!.isNotEmpty) return item;
 
     final text = _buildEmbeddingText(item);
-    final embedding = await EmbeddingService.embed(text);
+    final embedding = await EmbeddingService.embed(text); // null if model not installed
 
     if (embedding != null) {
       return item.copyWith(embedding: embedding);

@@ -29,18 +29,29 @@ android {
         versionName = flutter.versionName
     }
 
+    // NOTE: the release keystore path/passwords below predate this cleanup and
+    // are still committed; move them to key.properties/CI secrets and rotate.
+    val releaseKeystore = file("/home/naveenxd/JKSKEYS/my-release-key.jks")
+
     signingConfigs {
-        create("release") {
-            storeFile = file("/home/naveenxd/JKSKEYS/my-release-key.jks") // Change 'user' to your actual username
-            storePassword = "devhxd"
-            keyAlias = "devhxd"
-            keyPassword = "devhxd"
+        if (releaseKeystore.exists()) {
+            create("release") {
+                storeFile = releaseKeystore
+                storePassword = "devhxd"
+                keyAlias = "devhxd"
+                keyPassword = "devhxd"
+            }
         }
     }
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("release")
+            // Falls back to debug signing when the private keystore is absent
+            // (other machines / CI), so `flutter build apk --release` works.
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 }

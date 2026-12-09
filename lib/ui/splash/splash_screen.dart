@@ -8,7 +8,7 @@ import '../../data/stores/preferences_store.dart';
 import '../home/home_screen.dart';
 import '../onboarding/onboarding_screen.dart';
 import '../theme/void_theme.dart';
-import '../../services/embedding_service.dart';
+import '../../services/model_manager.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -67,10 +67,10 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
       _statusText = "INITIALIZING";
     });
 
-    await Future.delayed(const Duration(milliseconds: 300));
+    await Future.delayed(const Duration(milliseconds: 100));
     setState(() => _showLogo = true);
     
-    await Future.delayed(const Duration(milliseconds: 800));
+    await Future.delayed(const Duration(milliseconds: 300));
     setState(() => _showProgress = true);
     
     // Initialize and animate progress
@@ -79,24 +79,19 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
       await VoidStore.init();
       await PreferencesStore.init();
       
-      // Initialize local embedding model (non-blocking on failure)
-      if (mounted) setState(() => _statusText = "LOADING NEURAL ENGINE");
-      try {
-        await EmbeddingService.init();
-      } catch (_) {
-        debugPrint('Splash: Embedding init failed, search will use keyword fallback');
-      }
+      // Embedding model is loaded lazily on first search/save (see ModelManager).
+      await ModelManager.instance.refresh();
       
       for (int i = 0; i <= 90; i += 10) {
         if (!mounted) return;
         setState(() => _lineProgress = i / 100);
-        await Future.delayed(const Duration(milliseconds: 20));
+        await Future.delayed(const Duration(milliseconds: 8));
       }
       
       setState(() => _statusText = "VAULT ONLINE");
       
       // Give it a tiny bit of time for progress bar aesthetic, then move on
-      await Future.delayed(const Duration(milliseconds: 500));
+      await Future.delayed(const Duration(milliseconds: 150));
 
       for (int i = 90; i <= 100; i += 2) {
         if (!mounted) return;
@@ -111,7 +106,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
       return;
     }
 
-    await Future.delayed(const Duration(milliseconds: 400));
+    await Future.delayed(const Duration(milliseconds: 100));
 
     // Security check
     final bool isLocked = await SecurityService.isLockEnabled();

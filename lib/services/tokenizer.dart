@@ -21,6 +21,12 @@ class WordPieceTokenizer {
     if (_initialized) return;
 
     final jsonStr = await rootBundle.loadString('assets/models/tokenizer.json');
+    initFromJson(jsonStr);
+  }
+
+  /// Load vocabulary from a tokenizer.json string (usable from any isolate).
+  void initFromJson(String jsonStr) {
+    if (_initialized) return;
     final data = jsonDecode(jsonStr) as Map<String, dynamic>;
 
     final model = data['model'] as Map<String, dynamic>;

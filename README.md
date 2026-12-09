@@ -91,13 +91,26 @@ flutter run
 
 - Accept Android SDK licenses once: `flutter doctor --android-licenses`.
 - The Hive adapter (`lib/data/models/void_item.g.dart`) is committed, so `build_runner` is only needed if you change the models.
-- `lib/app/secrets.dart` holds the share-service token (see `scripts/gen_secrets.py`).
+- `lib/app/secrets.dart` holds the share-service token (see `scripts/gen_secrets.py`); the release keystore password is also committed in `android/app/build.gradle.kts`. Rotate both.
 - `flutter analyze` still reports about 48 info-level deprecation hints (`package:flutter/material.dart`); no errors or warnings. Use `flutter analyze --no-fatal-infos` for a zero exit code.
-- The debug APK has not been build-verified yet (the sandbox that did the upgrade had no Android SDK). Run `flutter build apk --debug` and fix any Gradle/AGP complaints.
+- Nothing Android-side has been build-verified (the sandbox had no Android SDK): R8/proguard, app shortcut (`MainActivity.kt`), isolate model loading. Run `flutter build apk --debug`, then a smoke test.
 
-### ONNX Model
+### ONNX Model (downloaded on demand)
 
-The semantic search model (`assets/models/model.onnx`) and tokenizer (`assets/models/tokenizer.json`) are bundled in the repo. No additional downloads are required.
+The semantic-search model is **no longer bundled** (the APK dropped by ~87 MB). Only `assets/models/tokenizer.json` ships in the app.
+
+- On first launch the app offers to download the int8-quantized all-MiniLM-L6-v2 (~23 MB, Hugging Face `Xenova/all-MiniLM-L6-v2`). You can skip; search then uses keywords.
+- Profile > AI settings: download, re-download or delete the model.
+- The download is SHA-256 verified. **One-time maintainer step:** run `scripts/pin_model_hash.sh` and commit the pinned hash in `lib/services/model_manager.dart` (`ModelSource.sha256Hex`). Until then downloads are refused by design.
+- The model loads lazily in a background isolate on the first search/save.
+
+### Release builds
+
+```bash
+flutter build apk --release --split-per-abi   # or: flutter build appbundle
+```
+
+R8 shrinking is on. If `/home/naveenxd/JKSKEYS/...` is missing, release builds fall back to debug signing.
 
 ## License
 

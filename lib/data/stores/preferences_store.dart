@@ -6,6 +6,8 @@ class PreferencesStore {
   static const String _keyName = 'user_name';
   static const String _keyProfilePicture = 'user_profile_picture';
   static const String _keySystemId = 'user_system_id';
+  static const String _keyAiEnabled = 'ai_analysis_enabled';
+  static const String _keyModelPromptShown = 'model_prompt_shown';
   static SharedPreferences? _prefs;
 
   static Future<void> init() async {
@@ -34,6 +36,20 @@ class PreferencesStore {
 
   static Future<void> setUserProfilePicture(String path) async {
     await _prefs?.setString(_keyProfilePicture, path);
+  }
+
+  /// Cloud AI tagging/summaries (sends content to the configured Worker).
+  /// Search and saving work without it.
+  static bool get aiAnalysisEnabled => _prefs?.getBool(_keyAiEnabled) ?? true;
+
+  static Future<void> setAiAnalysisEnabled(bool v) async {
+    await _prefs?.setBool(_keyAiEnabled, v);
+  }
+
+  static bool get modelPromptShown => _prefs?.getBool(_keyModelPromptShown) ?? false;
+
+  static Future<void> setModelPromptShown() async {
+    await _prefs?.setBool(_keyModelPromptShown, true);
   }
 
   static String get userSystemId {
