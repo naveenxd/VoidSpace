@@ -6,8 +6,6 @@ import 'package:void_space/services/haptic_service.dart';
 import 'package:void_space/app/feature_flags.dart';
 import 'package:void_space/ui/theme/void_theme.dart';
 import 'onboarding_painters.dart';
-import 'dart:io';
-import 'package:image_picker/image_picker.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -32,16 +30,6 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
   final TextEditingController _nameController = TextEditingController();
   String? _profileImagePath;
-  final ImagePicker _picker = ImagePicker();
-
-  Future<void> _pickImage() async {
-    final XFile? image = await _picker.pickImage(source: ImageSource.gallery);
-    if (image != null) {
-      setState(() {
-        _profileImagePath = image.path;
-      });
-    }
-  }
 
   @override
   void initState() {

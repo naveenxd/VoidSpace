@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:void_space/data/stores/void_store.dart';
 import '../theme/void_theme.dart';
-import '../theme/void_design.dart';
 
 import '../../services/haptic_service.dart';
 import '../trash/trash_screen.dart';

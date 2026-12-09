@@ -69,7 +69,7 @@ Import and export your entire vault as JSON — keep full ownership of your data
 
 ### Prerequisites
 
-- Flutter SDK `^3.10.7` or later
+- Flutter SDK `3.50.2` (pinned in `.fvmrc`; with FVM run `fvm install && fvm flutter pub get`)
 - Dart SDK (bundled with Flutter)
 - Android Studio for Android builds (primary platform)
 
@@ -86,6 +86,14 @@ flutter pub get
 # Run on a connected device or emulator
 flutter run
 ```
+
+### One-time local steps
+
+- Accept Android SDK licenses once: `flutter doctor --android-licenses`.
+- The Hive adapter (`lib/data/models/void_item.g.dart`) is committed, so `build_runner` is only needed if you change the models.
+- `lib/app/secrets.dart` holds the share-service token (see `scripts/gen_secrets.py`).
+- `flutter analyze` still reports about 48 info-level deprecation hints (`package:flutter/material.dart`); no errors or warnings. Use `flutter analyze --no-fatal-infos` for a zero exit code.
+- The debug APK has not been build-verified yet (the sandbox that did the upgrade had no Android SDK). Run `flutter build apk --debug` and fix any Gradle/AGP complaints.
 
 ### ONNX Model
 

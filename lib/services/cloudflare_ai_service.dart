@@ -241,11 +241,11 @@ Respond ONLY with valid JSON:
             
             // If we still don't have a description, try label extraction
             if (description.isEmpty) {
-              title = _cleanValue(_extractLabel(cleanNested, 'TITLE')) ?? title;
+              title = _cleanValue(_extractLabel(cleanNested, 'TITLE'));
               description = _cleanValue(_extractLabel(cleanNested, 'SUMMARY') ?? 
                            _extractLabel(cleanNested, 'DESCRIPTION') ?? 
-                           _extractLabel(cleanNested, 'DESC')) ?? '';
-              tldr = _cleanValue(_extractLabel(cleanNested, 'TLDR')) ?? tldr;
+                           _extractLabel(cleanNested, 'DESC'));
+              tldr = _cleanValue(_extractLabel(cleanNested, 'TLDR'));
               
               final tagsStr = _extractLabel(cleanNested, 'TAGS');
               if (tagsStr != null) {
@@ -254,7 +254,7 @@ Respond ONLY with valid JSON:
               
               // Only if we REALLY have nothing, use the whole string but cleaned of tags/labels
               if (description.isEmpty) {
-                description = cleanNested.replaceFirst(RegExp(r'^(?i)(summary|description|analysis):\s*'), '');
+                description = cleanNested.replaceFirst(RegExp(r'^(summary|description|analysis):\s*', caseSensitive: false), '');
               }
             }
           }
