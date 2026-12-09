@@ -24,10 +24,8 @@ class SecurityService {
 
       return await _auth.authenticate(
         localizedReason: 'Handshake required to enter the void',
-        options: const AuthenticationOptions(
-          stickyAuth: true,
-          biometricOnly: false, // Allows PIN/Pattern fallback
-        ),
+        biometricOnly: false, // Allows PIN/Pattern fallback
+        persistAcrossBackgrounding: true,
       );
     } catch (e) {
       return false;

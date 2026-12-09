@@ -254,7 +254,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                       label: 'Share Original Link',
                       onTap: () {
                         Navigator.pop(context);
-                        Share.share(_editedItem.content);
+                        SharePlus.instance.share(ShareParams(text: _editedItem.content));
                       },
                     ),
                     const SizedBox(height: 12),
@@ -414,9 +414,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     }
 
     HapticService.success();
-    await Share.shareXFiles([
-      XFile(file.path),
-    ], text: 'Shared from Void Space');
+    await SharePlus.instance.share(ShareParams(
+      files: [XFile(file.path)],
+      text: 'Shared from Void Space',
+    ));
   }
 
   Future<void> _shareAsWebsite(BuildContext sheetContext) async {
@@ -442,7 +443,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     try {
       final mdFile = await VoidShareService.generateMarkdownFile(_editedItem);
       HapticService.success();
-      await Share.shareXFiles([XFile(mdFile.path)], text: 'Exported from Void Space');
+      await SharePlus.instance.share(ShareParams(files: [XFile(mdFile.path)], text: 'Exported from Void Space'));
     } catch (e) {
       VoidSnackBar.show(context, message: 'Failed to share markdown: $e', isError: true);
     }
@@ -466,7 +467,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     
     sb.writeln('\nShared from Void Space');
 
-    await Share.share(sb.toString(), subject: _editedItem.title);
+    await SharePlus.instance.share(ShareParams(text: sb.toString(), subject: _editedItem.title));
   }
 
   Future<void> _generateAIContext() async {
