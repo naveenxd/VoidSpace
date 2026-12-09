@@ -90,10 +90,15 @@ flutter run
 ### One-time local steps
 
 - Accept Android SDK licenses once: `flutter doctor --android-licenses`.
-- The Hive adapter (`lib/data/models/void_item.g.dart`) is committed, so `build_runner` is only needed if you change the models.
+- Toolchain verified in CI-like conditions: Flutter 3.50.2, AGP 9.3.1, Kotlin 2.4.20, Gradle 9.5.0 (debug and release `--split-per-abi` APKs build). Use a JDK 17+.
+- The Hive adapter (`lib/data/models/void_item.g.dart`) is committed; `build_runner` is only needed if you change the models.
 - `lib/app/secrets.dart` holds the share-service token (see `scripts/gen_secrets.py`); the release keystore password is also committed in `android/app/build.gradle.kts`. Rotate both.
-- `flutter analyze` still reports about 48 info-level deprecation hints (`package:flutter/material.dart`); no errors or warnings. Use `flutter analyze --no-fatal-infos` for a zero exit code.
-- Nothing Android-side has been build-verified (the sandbox had no Android SDK): R8/proguard, app shortcut (`MainActivity.kt`), isolate model loading. Run `flutter build apk --debug`, then a smoke test.
+- `flutter analyze` reports ~49 info-level hints (mostly the `material.dart` deprecation), no errors/warnings. Use `--no-fatal-infos` for a zero exit code.
+- Not yet checked on a real device: the isolate-based model loading, R8 behaviour at runtime and the launcher shortcut.
+
+### Backup
+
+Profile > Data > Export writes a `.zip` (`vault.json` + all attachments). Import accepts that zip or an old plain `.json` backup.
 
 ### ONNX Model (downloaded on demand)
 
@@ -101,7 +106,7 @@ The semantic-search model is **no longer bundled** (the APK dropped by ~87 MB). 
 
 - On first launch the app offers to download the int8-quantized all-MiniLM-L6-v2 (~23 MB, Hugging Face `Xenova/all-MiniLM-L6-v2`). You can skip; search then uses keywords.
 - Profile > AI settings: download, re-download or delete the model.
-- The download is SHA-256 verified. **One-time maintainer step:** run `scripts/pin_model_hash.sh` and commit the pinned hash in `lib/services/model_manager.dart` (`ModelSource.sha256Hex`). (Already pinned in this branch: `afdb6f1a…`, 22,972,370 bytes.)
+- The download is SHA-256 verified. The expected hash is pinned in `lib/services/model_manager.dart` (`ModelSource.sha256Hex`). (Pinned: `afdb6f1a…`, 22,972,370 bytes; re-run the script if you switch models.)
 - The model loads lazily in a background isolate on the first search/save.
 
 ### Release builds

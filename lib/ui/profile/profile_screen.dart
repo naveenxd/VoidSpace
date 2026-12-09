@@ -5,7 +5,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'dart:io';
-import 'dart:convert';
 import 'package:file_selector/file_selector.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -19,6 +18,7 @@ import '../../data/stores/preferences_store.dart';
 import '../../data/models/void_item.dart';
 import '../../data/database/void_database.dart';
 import '../../services/security_service.dart';
+import '../../services/backup_service.dart';
 import '../../services/haptic_service.dart';
 import '../../app/feature_flags.dart';
 import '../theme/void_design.dart';
@@ -411,37 +411,29 @@ class _ProfileScreenState extends State<ProfileScreen>
     HapticService.light();
     try {
       final allItems = await VoidStore.all(includeDeleted: true);
-      final jsonList = allItems.map((i) => i.toJson()).toList();
-      final jsonStr = jsonEncode(jsonList);
-
-      final now = DateTime.now();
-      final nameStr = 'backup_${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}.json';
 
       if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
-        final directory = await getTemporaryDirectory();
-        final file = File('${directory.path}/$nameStr');
-        await file.writeAsString(jsonStr);
-
-        final xFile = XFile(file.path, mimeType: 'application/json');
+        final file = await BackupService.createBackupFile(allItems, await getTemporaryDirectory());
+        final xFile = XFile(file.path, mimeType: 'application/zip');
         final result = await SharePlus.instance.share(ShareParams(files: [xFile], text: 'VoidSpace Vault Backup'));
 
         if (result.status == ShareResultStatus.success && mounted) {
           VoidSnackBar.show(
             context,
-            message: 'Vault exported successfully',
+            message: 'Vault exported (${allItems.length} items, attachments included)',
             icon: Icons.check_circle_outline,
           );
         }
       } else {
+        final now = DateTime.now();
+        final nameStr = 'voidspace_backup_${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}.zip';
         final location = await getSaveLocation(suggestedName: nameStr);
         if (location != null) {
-          final path = location.path;
-          final file = File(path);
-          await file.writeAsString(jsonStr);
+          await File(location.path).writeAsBytes(BackupService.encode(allItems));
           if (mounted) {
             VoidSnackBar.show(
               context,
-              message: 'Vault exported to ${file.path.split('/').last}',
+              message: 'Vault exported to ${location.path.split('/').last}',
               icon: Icons.check_circle_outline,
             );
           }
@@ -460,16 +452,15 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   Future<void> _importData() async {
     HapticService.light();
-    const XTypeGroup jsonTypeGroup = XTypeGroup(
-      label: 'JSON Data',
-      extensions: ['json'],
+    const XTypeGroup backupTypeGroup = XTypeGroup(
+      label: 'VoidSpace backup',
+      extensions: ['zip', 'json'],
     );
     try {
-      final file = await openFile(acceptedTypeGroups: [jsonTypeGroup]);
+      final file = await openFile(acceptedTypeGroups: [backupTypeGroup]);
       if (file != null) {
-        final content = await file.readAsString();
-        final List<dynamic> jsonList = jsonDecode(content);
-        final importedItems = jsonList.map((j) => VoidItem.fromJson(j)).toList();
+        final mediaDir = Directory('${(await getApplicationDocumentsDirectory()).path}/imported_media');
+        final importedItems = await BackupService.decode(await file.readAsBytes(), mediaDir);
 
         if (mounted) {
           _showImportBottomSheet(context, VoidTheme.of(context), importedItems);
