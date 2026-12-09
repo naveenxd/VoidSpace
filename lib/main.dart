@@ -1,14 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:void_space/data/database/void_database.dart';
 import 'package:void_space/ui/share/share_loader_screen.dart';
+import 'package:void_space/data/stores/preferences_store.dart';
+import 'package:void_space/data/stores/void_store.dart';
+import 'package:void_space/services/embedding_service.dart';
+import 'package:void_space/services/model_manager.dart';
 import 'app/void_app.dart';
+
+void _wireModelManager() {
+  ModelManager.instance.onInstalled = () {
+    EmbeddingService.reset();
+    // Backfill embeddings for items saved while the model was missing.
+    VoidStore.rebuildRagIndex();
+  };
+  ModelManager.instance.onRemoved = EmbeddingService.dispose;
+}
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   
-  // Initialize Hive
-  await VoidDatabase.init();
-  
+  _wireModelManager();
   // Normal app startup
   // Note: PROCESS_TEXT and share intents are handled by ShareHandlerActivity
   // which uses the shareMain entry point with floating orb UI
@@ -20,6 +31,7 @@ void shareMain() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Initialize Hive for share flow before showing UI
   await VoidDatabase.init();
+  await PreferencesStore.init();
   runApp(const ShareApp());
 }
 

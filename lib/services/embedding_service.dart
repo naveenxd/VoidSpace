@@ -1,82 +1,111 @@
-import 'dart:math' as math;import 'package:flutter/foundation.dart';
+import 'dart:async';
+import 'dart:io';
+import 'dart:isolate';
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:onnxruntime/onnxruntime.dart';
 
+import 'model_manager.dart';
 import 'tokenizer.dart';
 
-/// Local embedding service using all-MiniLM-L6-v2 ONNX model.
-/// Generates 384-dimensional sentence embeddings on device.
+/// Local embedding service using the int8-quantized all-MiniLM-L6-v2 ONNX
+/// model, downloaded on demand (see [ModelManager]).
+///
+/// The model is loaded lazily on the first embed, inside a long-lived
+/// background isolate that owns the ONNX session (no FFI pointers cross
+/// isolate boundaries). Until the model is installed, [embed] returns null and
+/// callers fall back to keyword search.
 class EmbeddingService {
-  static final WordPieceTokenizer _tokenizer = WordPieceTokenizer();
-  static OrtSession? _session;
-  static bool _initialized = false;
+  static Isolate? _isolate;
+  static SendPort? _worker;
+  static Future<bool>? _starting;
+  static bool _failed = false;
 
-  static bool get isInitialized => _initialized;
+  /// True once the worker has loaded the model.
+  static bool get isInitialized => _worker != null;
 
-  /// Initialize ONNX Runtime environment and load the model.
-  static Future<void> init() async {
-    if (_initialized) return;
+  /// Make sure the model is loaded if (and only if) it is installed.
+  static Future<bool> ensureReady() {
+    if (_worker != null) return Future.value(true);
+    if (_failed) return Future.value(false);
+    return _starting ??= _start().whenComplete(() => _starting = null);
+  }
 
+  /// Retry after a failure / after a fresh download.
+  static void reset() {
+    dispose();
+    _failed = false;
+  }
+
+  static Future<bool> _start() async {
     try {
-      // Initialize tokenizer
-      await _tokenizer.init();
-      if (!_tokenizer.isInitialized) {
-        throw StateError('Tokenizer failed to initialize');
+      if (!await ModelManager.instance.isInstalled()) return false;
+      final file = await ModelManager.instance.modelFile();
+      final tokenizerJson =
+          await rootBundle.loadString('assets/models/tokenizer.json');
+
+      final ready = ReceivePort();
+      _isolate = await Isolate.spawn(
+        _worker_main,
+        _WorkerInit(ready.sendPort, file.path, tokenizerJson),
+      );
+      final first = await ready.first.timeout(const Duration(seconds: 60));
+      if (first is SendPort) {
+        _worker = first;
+        debugPrint('EmbeddingService: model loaded');
+        return true;
       }
-
-      // Initialize ONNX Runtime
-      OrtEnv.instance.init();
-
-      // Load model from assets
-      final rawAsset = await rootBundle.load('assets/models/model.onnx');
-      final bytes = rawAsset.buffer.asUint8List();
-
-      if (bytes.isEmpty) {
-        throw StateError('Model file is empty');
-      }
-
-      final sessionOptions = OrtSessionOptions();
-      _session = OrtSession.fromBuffer(bytes, sessionOptions);
-
-      // Validate session loaded correctly
-      if (_session == null) {
-        throw StateError('Failed to create ONNX session');
-      }
-
-      // Log model input/output info for debugging
-      debugPrint('EmbeddingService: Model inputs: ${_session!.inputNames}');
-      debugPrint('EmbeddingService: Model outputs: ${_session!.outputNames}');
-
-      _initialized = true;
-      debugPrint('EmbeddingService: Initialized (model loaded)');
-    } catch (e, st) {
-      debugPrint('EmbeddingService: Init failed: $e');
-      debugPrint('EmbeddingService: Stack: $st');
-      _initialized = false;
-      _session = null;
-      rethrow;
+      throw StateError('$first');
+    } catch (e) {
+      debugPrint('EmbeddingService: init failed: $e');
+      _failed = true;
+      dispose();
+      return false;
     }
   }
 
-  /// Generate a 384-dimensional embedding for the given text.
-  /// Returns null if the service is not initialized or if embedding fails.
+  /// Generate a 384-dimensional embedding for the given text, or null if the
+  /// model is not installed/ready or embedding fails.
   static Future<List<double>?> embed(String text) async {
-    if (!_initialized || _session == null) {
-      debugPrint('EmbeddingService: Not initialized, cannot embed');
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return null;
+    if (!await ensureReady()) return null;
+    final reply = ReceivePort();
+    try {
+      _worker!.send(['embed', trimmed, reply.sendPort]);
+      final result = await reply.first.timeout(const Duration(seconds: 30));
+      if (result is List) return result.cast<double>();
       return null;
+    } catch (e) {
+      debugPrint('EmbeddingService: embed failed: $e');
+      return null;
+    } finally {
+      reply.close();
     }
+  }
 
-    // Guard: empty or blank text
+  /// Stop the worker and free the model.
+  static void dispose() {
+    try {
+      _worker?.send(['stop']);
+    } catch (_) {}
+    _isolate?.kill(priority: Isolate.beforeNextEvent);
+    _isolate = null;
+    _worker = null;
+  }
+
+  // ---- worker side ------------------------------------------------------
+
+  /// Run inference synchronously with an already-created session.
+  /// Public for the worker; not meant for UI-thread use.
+  static List<double>? embedSync(
+      OrtSession session, WordPieceTokenizer tokenizer, String text) {
     final trimmedText = text.trim();
-    if (trimmedText.isEmpty) {
-      debugPrint('EmbeddingService: Skipping empty text');
-      return null;
-    }
-
-    // Clamp text length to avoid tokenizer issues (model max is 128 tokens)
-    final safeText = trimmedText.length > 10000
-        ? trimmedText.substring(0, 10000)
-        : trimmedText;
+    if (trimmedText.isEmpty) return null;
+    final safeText =
+        trimmedText.length > 10000 ? trimmedText.substring(0, 10000) : trimmedText;
 
     OrtValueTensor? inputIdsTensor;
     OrtValueTensor? attentionMaskTensor;
@@ -86,7 +115,7 @@ class EmbeddingService {
 
     try {
       // Tokenize
-      final encoded = _tokenizer.encode(safeText);
+      final encoded = tokenizer.encode(safeText);
 
       final inputIds = encoded['input_ids'];
       final attentionMask = encoded['attention_mask'];
@@ -138,7 +167,7 @@ class EmbeddingService {
       );
 
       // Build input map using actual model input names
-      final modelInputNames = _session!.inputNames;
+      final modelInputNames = session.inputNames;
       final inputs = <String, OrtValue>{};
 
       for (final name in modelInputNames) {
@@ -160,7 +189,7 @@ class EmbeddingService {
       // Run inference SYNCHRONOUSLY (runAsync uses isolates which can crash
       // on some devices due to FFI pointer issues across isolate boundaries)
       runOptions = OrtRunOptions();
-      outputs = _session!.run(runOptions, inputs);
+      outputs = session.run(runOptions, inputs);
 
       if (outputs.isEmpty) {
         debugPrint('EmbeddingService: No output from model');
@@ -183,10 +212,10 @@ class EmbeddingService {
           debugPrint('EmbeddingService: Empty output tensor');
           return null;
         }
-        embedding = _meanPool(data[0], attentionMask);
+        embedding = meanPool(data[0], attentionMask);
       } else if (data is List) {
         // Flatten and try to parse
-        final flat = _flatten(data);
+        final flat = flatten(data);
         const hiddenSize = 384;
         final seqLen = WordPieceTokenizer.maxLength;
 
@@ -199,7 +228,7 @@ class EmbeddingService {
           for (int i = 0; i < seqLen; i++) {
             tokenEmbeddings.add(flat.sublist(i * hiddenSize, (i + 1) * hiddenSize));
           }
-          embedding = _meanPool(tokenEmbeddings, attentionMask);
+          embedding = meanPool(tokenEmbeddings, attentionMask);
         } else if (flat.length == hiddenSize) {
           // Already pooled
           embedding = flat;
@@ -222,7 +251,7 @@ class EmbeddingService {
       }
 
       // L2 normalize
-      return _l2Normalize(embedding);
+      return l2Normalize(embedding);
     } catch (e, st) {
       debugPrint('EmbeddingService: Embedding failed: $e');
       debugPrint('EmbeddingService: Stack: $st');
@@ -242,7 +271,7 @@ class EmbeddingService {
   }
 
   /// Mean pooling: average token embeddings weighted by attention_mask
-  static List<double> _meanPool(List<List<double>> tokenEmbeddings, List<int> attentionMask) {
+  static List<double> meanPool(List<List<double>> tokenEmbeddings, List<int> attentionMask) {
     if (tokenEmbeddings.isEmpty) {
       debugPrint('EmbeddingService: Empty token embeddings in meanPool');
       return List<double>.filled(384, 0.0);
@@ -278,9 +307,7 @@ class EmbeddingService {
   }
 
   /// L2 normalize a vector
-  static List<double> _l2Normalize(List<double> vec) {
-    return l2NormalizePublic(vec);
-  }
+  static List<double> l2Normalize(List<double> vec) => l2NormalizePublic(vec);
 
   /// Public L2 normalize for testing
   static List<double> l2NormalizePublic(List<double> vec) {
@@ -298,11 +325,11 @@ class EmbeddingService {
   }
 
   /// Flatten arbitrarily nested lists to `List<double>`
-  static List<double> _flatten(dynamic data) {
+  static List<double> flatten(dynamic data) {
     if (data is double) return [data];
     if (data is num) return [data.toDouble()];
     if (data is List) {
-      return data.expand<double>((e) => _flatten(e)).toList();
+      return data.expand<double>((e) => flatten(e)).toList();
     }
     return [];
   }
@@ -322,11 +349,42 @@ class EmbeddingService {
     return dot;
   }
 
-  /// Release ONNX resources
-  static void dispose() {
-    try { _session?.release(); } catch (_) {}
-    _session = null;
-    try { OrtEnv.instance.release(); } catch (_) {}
-    _initialized = false;
+
+}
+
+class _WorkerInit {
+  final SendPort reply;
+  final String modelPath;
+  final String tokenizerJson;
+  const _WorkerInit(this.reply, this.modelPath, this.tokenizerJson);
+}
+
+// ignore: non_constant_identifier_names
+Future<void> _worker_main(_WorkerInit init) async {
+  OrtSession? session;
+  final commands = ReceivePort();
+  try {
+    OrtEnv.instance.init();
+    final tokenizer = WordPieceTokenizer()..initFromJson(init.tokenizerJson);
+    session = OrtSession.fromFile(File(init.modelPath), OrtSessionOptions());
+    init.reply.send(commands.sendPort);
+    await for (final msg in commands) {
+      if (msg is List && msg.isNotEmpty && msg[0] == 'embed') {
+        final out = EmbeddingService.embedSync(session, tokenizer, msg[1] as String);
+        (msg[2] as SendPort).send(out);
+      } else {
+        break;
+      }
+    }
+  } catch (e) {
+    init.reply.send('worker error: $e');
+  } finally {
+    try {
+      session?.release();
+    } catch (_) {}
+    try {
+      OrtEnv.instance.release();
+    } catch (_) {}
+    commands.close();
   }
 }

@@ -1,4 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:void_space/data/stores/preferences_store.dart';
+import 'package:void_space/services/model_manager.dart';
+import 'package:void_space/ui/widgets/void_dialog.dart';
+import 'package:void_space/ui/widgets/void_snackbar.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
@@ -40,6 +45,46 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _controller.applyFilters(_searchCtrl.text);
     });
     _scrollCtrl.addListener(_onScroll);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkLaunchAction();
+      _maybePromptForModel();
+    });
+  }
+
+  static const MethodChannel _launchChannel = MethodChannel('in.devh.voidx/launch');
+
+  /// Android app shortcut "New note" -> open the manual entry sheet.
+  Future<void> _checkLaunchAction() async {
+    try {
+      final action = await _launchChannel.invokeMethod<String>('takeAction');
+      if (action == 'quick_note' && mounted) _showManualEntry(context);
+    } on MissingPluginException {
+      // Not on Android / channel not registered.
+    } catch (_) {}
+  }
+
+  /// One-time offer to download the on-device search model.
+  Future<void> _maybePromptForModel() async {
+    if (PreferencesStore.modelPromptShown) return;
+    if (await ModelManager.instance.isInstalled()) return;
+    if (!mounted) return;
+    await PreferencesStore.setModelPromptShown();
+    if (!mounted) return;
+    final ok = await VoidDialog.show(
+      context: context,
+      title: 'SMART SEARCH',
+      message:
+          'Download the on-device search model (~23 MB, one time) to find items by meaning. '
+          'Skip for now and search still works by keywords. You can change this in Profile > AI settings.',
+      confirmText: 'DOWNLOAD',
+      icon: Icons.cloud_download_outlined,
+    );
+    if (ok == true) {
+      ModelManager.instance.download();
+      if (mounted) {
+        VoidSnackBar.show(context, message: 'Downloading search model in the background...');
+      }
+    }
   }
 
   @override
@@ -63,6 +108,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      _checkLaunchAction();
       _controller.refresh();
       _searchFocusNode.unfocus();
     }
@@ -289,6 +335,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   },
                   searchFocusNode: _searchFocusNode,
                   index: index,
+                  matchReason: controller.matchReasonFor(item.id),
                 );
               },
               childCount: controller.filteredItems.length,

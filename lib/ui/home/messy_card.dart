@@ -23,6 +23,9 @@ class MessyCard extends StatefulWidget {
   final FocusNode searchFocusNode;
   final int index;
 
+  /// Why this card matched the current search (null when not searching).
+  final String? matchReason;
+
   const MessyCard({
     super.key,
     required this.item,
@@ -32,6 +35,7 @@ class MessyCard extends StatefulWidget {
     required this.onSelect,
     required this.searchFocusNode,
     this.index = 0,
+    this.matchReason,
   });
 
   @override
@@ -456,6 +460,22 @@ class _MessyCardState extends State<MessyCard> with TickerProviderStateMixin {
                                 ),
                               ),
                               
+                              if (widget.matchReason != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 8),
+                                  child: Text(
+                                    widget.matchReason!,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.ibmPlexMono(
+                                      color: const Color(0xFF00F2AD).withValues(alpha: 0.8),
+                                      fontSize: 8,
+                                      fontWeight: FontWeight.w600,
+                                      letterSpacing: 0.5,
+                                    ),
+                                  ),
+                                ),
+
                               if (widget.item.tags.isNotEmpty)
                                 Padding(
                                   padding: const EdgeInsets.only(top: 10),

@@ -76,7 +76,7 @@ class RagService {
     final scores = <String, double>{};
 
     // Try embedding-based search
-    if (EmbeddingService.isInitialized) {
+    if (await EmbeddingService.ensureReady()) {
       final queryEmbedding = await EmbeddingService.embed(query);
       if (queryEmbedding != null) {
         for (final item in allItems) {

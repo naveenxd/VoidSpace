@@ -27,6 +27,7 @@ import '../theme/theme_provider.dart';
 
 // Extracted components
 import 'components/profile_tiles.dart';
+import 'components/model_tile.dart';
 import 'components/glitchy_404.dart';
 import '../widgets/glass_card.dart';
 import '../painters/custom_painters.dart';
@@ -364,14 +365,22 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   Widget _buildAISettingsSection(VoidTheme theme) {
     return GlassCard(
-      child: ActionTile(
-        icon: Icons.auto_awesome,
-        title: 'AI Analysis',
-        subtitle: 'Powered by Cloudflare Workers AI',
-        onTap: () {
-          HapticService.light();
-          // No configuration needed - AI is always available
-        },
+      child: Column(
+        children: [
+          ToggleTile(
+            icon: Icons.auto_awesome,
+            title: 'AI tags & summaries',
+            subtitle: 'Sends saved content to Cloudflare Workers AI. Off = fully offline.',
+            value: PreferencesStore.aiAnalysisEnabled,
+            onChanged: (val) async {
+              HapticService.selection();
+              await PreferencesStore.setAiAnalysisEnabled(val);
+              if (mounted) setState(() {});
+            },
+          ),
+          Divider(color: theme.textPrimary.withValues(alpha: 0.05), height: 1),
+          const ModelTile(),
+        ],
       ),
     );
   }
