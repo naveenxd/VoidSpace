@@ -101,7 +101,7 @@ The semantic-search model is **no longer bundled** (the APK dropped by ~87 MB). 
 
 - On first launch the app offers to download the int8-quantized all-MiniLM-L6-v2 (~23 MB, Hugging Face `Xenova/all-MiniLM-L6-v2`). You can skip; search then uses keywords.
 - Profile > AI settings: download, re-download or delete the model.
-- The download is SHA-256 verified. **One-time maintainer step:** run `scripts/pin_model_hash.sh` and commit the pinned hash in `lib/services/model_manager.dart` (`ModelSource.sha256Hex`). Until then downloads are refused by design.
+- The download is SHA-256 verified. **One-time maintainer step:** run `scripts/pin_model_hash.sh` and commit the pinned hash in `lib/services/model_manager.dart` (`ModelSource.sha256Hex`). (Already pinned in this branch: `afdb6f1a…`, 22,972,370 bytes.)
 - The model loads lazily in a background isolate on the first search/save.
 
 ### Release builds

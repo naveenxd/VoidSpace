@@ -1,9 +1,3 @@
-import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import com.android.build.gradle.AppExtension
-import com.android.build.gradle.LibraryExtension
-
-// Repositories
 allprojects {
     repositories {
         google()
@@ -24,16 +18,16 @@ subprojects {
     project.evaluationDependsOn(":app")
 }
 
-// ✅ FORCE KOTLIN JVM TARGET (NEW DSL, NOT DEPRECATED)
-allprojects {
-    tasks.withType<KotlinCompile>().configureEach {
-        compilerOptions {
-            jvmTarget.set(JvmTarget.JVM_17)
+// Some plugins (e.g. onnxruntime 1.4.1) pin an old compileSdk that their own
+// AndroidX dependencies no longer support. Raise it for every library module.
+subprojects {
+    plugins.withId("com.android.library") {
+        extensions.configure<com.android.build.api.variant.LibraryAndroidComponentsExtension> {
+            finalizeDsl { it.compileSdk = 36 }
         }
     }
 }
 
-// Clean task
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }

@@ -16,7 +16,7 @@ class ModelSource {
 
   /// SHA-256 of the file at [url]. Downloads are refused until this is pinned:
   /// run `scripts/pin_model_hash.sh` once (see README).
-  static const String sha256Hex = '';
+  static const String sha256Hex = 'afdb6f1a0e45b715d0bb9b11772f032c399babd23bfc31fed1c170afc848bdb1';
 
   static const String fileName = 'model_quantized.onnx';
 }
