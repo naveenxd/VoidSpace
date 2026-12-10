@@ -315,7 +315,7 @@ class AboutScreen extends StatelessWidget {
           Row(
             children: [
               Text(
-                "v1.0.4",
+                "v1.1.0",
                 style: GoogleFonts.ibmPlexMono(
                   fontSize: 11,
                   color: theme.textSecondary,
@@ -341,7 +341,7 @@ class AboutScreen extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            "BUILD 2026.02",
+            "BUILD 2026.12",
             style: GoogleFonts.ibmPlexMono(
               fontSize: 9,
               color: theme.textTertiary,
@@ -388,13 +388,13 @@ class AboutScreen extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           StackItem(
-              label: "Flutter", version: "v3.19.0", progress: 0.95, isCompact: true),
+              label: "Flutter", version: "v3.50.2", progress: 0.95, isCompact: true),
           const SizedBox(height: 12),
           StackItem(
-              label: "Dart", version: "v3.10.7", progress: 0.90, isCompact: true),
+              label: "Dart", version: "v3.14.2", progress: 0.90, isCompact: true),
           const SizedBox(height: 12),
           StackItem(
-              label: "Hive", version: "v2.2.3", progress: 0.85, isCompact: true),
+              label: "Drift", version: "v2.31", progress: 0.85, isCompact: true),
         ],
       ),
     );

@@ -11,6 +11,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:void_space/ui/home/void_drawer.dart';
+import 'package:void_space/ui/profile/about_screen.dart';
+import 'package:void_space/ui/detail/components/tag_dialog.dart';
+import 'package:void_space/ui/detail/components/share_sheet.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -163,4 +167,41 @@ void main() {
     await pumpApp(t, Scaffold(body: Align(alignment: Alignment.bottomCenter, child: ManualEntryOverlay(onSave: () {}))));
     await shot(t, 'manual_entry');
   });
+
+  testWidgets('drawer', (t) async {
+    await loadFonts();
+    await VoidStore.addRaw(sample);
+    await pumpApp(t, Scaffold(body: Row(children: [SizedBox(width: 304, child: VoidDrawer(onReturnFromTrash: () {}))])));
+    await shot(t, 'drawer');
+  });
+
+  testWidgets('about', (t) async {
+    await loadFonts();
+    await pumpApp(t, const AboutScreen());
+    await shot(t, 'about');
+  });
+
+  testWidgets('tag_dialog', (t) async {
+    await loadFonts();
+    await pumpApp(t, Scaffold(body: Center(child: TagDialog(onAddTag: (_) {}))));
+    await shot(t, 'tag_dialog');
+  });
+
+  testWidgets('share_sheet', (t) async {
+    await loadFonts();
+    await pumpApp(t, Scaffold(body: Align(alignment: Alignment.bottomCenter, child: ShareSheet(item: sample[0], onOriginalFile: () {}, onMarkdown: () {}, onText: () {}, onPdf: (_) async {}, onWebsite: (_) async {}))));
+    await shot(t, 'share_sheet');
+  });
+
+  for (var n = 2; n <= 4; n++) {
+    testWidgets('onboarding_$n', (t) async {
+      await loadFonts();
+      await pumpApp(t, const OnboardingScreen());
+      for (var k = 1; k < n; k++) {
+        await t.tap(find.byIcon(Icons.arrow_forward_rounded).last, warnIfMissed: false);
+        await settle(t, ms: 200);
+      }
+      await shot(t, 'onboarding_$n');
+    });
+  }
 }

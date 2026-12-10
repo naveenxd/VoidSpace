@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../profile/profile_screen.dart';
+import '../profile/about_screen.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:void_space/data/stores/void_store.dart';
 import '../theme/void_theme.dart';
@@ -108,6 +110,30 @@ class _VoidDrawerState extends State<VoidDrawer> {
                     onTap: () {
                       HapticService.light();
                       Navigator.pop(context);
+                    },
+                  ),
+                  _buildDrawerItem(
+                    context,
+                    icon: Icons.tune_rounded,
+                    title: "Settings",
+                    isSelected: false,
+                    theme: theme,
+                    onTap: () {
+                      HapticService.light();
+                      Navigator.pop(context);
+                      Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen()));
+                    },
+                  ),
+                  _buildDrawerItem(
+                    context,
+                    icon: Icons.info_outline_rounded,
+                    title: "About",
+                    isSelected: false,
+                    theme: theme,
+                    onTap: () {
+                      HapticService.light();
+                      Navigator.pop(context);
+                      Navigator.push(context, MaterialPageRoute(builder: (_) => const AboutScreen()));
                     },
                   ),
                 ],
