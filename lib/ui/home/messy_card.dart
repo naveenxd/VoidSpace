@@ -460,6 +460,21 @@ class _MessyCardState extends State<MessyCard> with TickerProviderStateMixin {
                                 ),
                               ),
                               
+                              if (cardSnippet(widget.item.type, widget.item.title, widget.item.content, widget.item.tldr, widget.item.summary) case final snippet?)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 6),
+                                  child: Text(
+                                    snippet,
+                                    maxLines: 3,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.ibmPlexSans(
+                                      color: theme.textSecondary,
+                                      fontSize: 11.5,
+                                      height: 1.4,
+                                    ),
+                                  ),
+                                ),
+
                               if (widget.matchReason != null)
                                 Padding(
                                   padding: const EdgeInsets.only(top: 8),
@@ -547,16 +562,6 @@ class _MessyCardState extends State<MessyCard> with TickerProviderStateMixin {
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 8),
-                              // Neural ID / Hash
-                              Text(
-                                '0x${widget.item.id.substring(widget.item.id.length - 4)}',
-                                style: GoogleFonts.ibmPlexMono(
-                                  color: theme.textTertiary.withValues(alpha: 0.2),
-                                  fontSize: 7,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
                             ],
                           ),
                         ),
@@ -596,5 +601,5 @@ class _MessyCardState extends State<MessyCard> with TickerProviderStateMixin {
     );
   }
 
-  String _formatDate(DateTime date) => formatLivingDate(date);
+  String _formatDate(DateTime date) => formatCompactDate(date);
 }

@@ -198,7 +198,7 @@ class _TrashScreenState extends State<TrashScreen> {
           Expanded(
             child: Text(
               '${_trashItems.length} items in limbo',
-              style: GoogleFonts.inter(
+              style: GoogleFonts.ibmPlexSans(
                 color: theme.textSecondary,
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
@@ -258,7 +258,7 @@ class _TrashScreenState extends State<TrashScreen> {
           const SizedBox(height: 12),
           Text(
             "Limbo is currently empty.",
-            style: GoogleFonts.inter(
+            style: GoogleFonts.ibmPlexSans(
               color: theme.textTertiary,
               fontSize: 15,
             ),
@@ -454,7 +454,7 @@ class _TrashScreenState extends State<TrashScreen> {
                     children: [
                       Text(
                         title,
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.ibmPlexSans(
                           color: isDestructive ? Colors.redAccent : theme.textPrimary,
                           fontWeight: FontWeight.w700,
                           fontSize: 16,
@@ -464,7 +464,7 @@ class _TrashScreenState extends State<TrashScreen> {
                       const SizedBox(height: 2),
                       Text(
                         subtitle,
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.ibmPlexSans(
                           color: theme.textSecondary,
                           fontSize: 13,
                         ),

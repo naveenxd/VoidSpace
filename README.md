@@ -57,7 +57,7 @@ Import and export your entire vault as JSON — keep full ownership of your data
 | Layer | Technology |
 |-------|-----------|
 | **Framework** | [Flutter](https://flutter.dev/) 3.10+ / Dart 3.10+ |
-| **Local Storage** | [Hive](https://pub.dev/packages/hive) — fast, encrypted NoSQL |
+| **Local Storage** | [Drift](https://drift.simonbinder.eu) (SQLite, WAL) behind an `ItemRepository`; old Hive vaults are imported once on first launch |
 | **State Management** | [Provider](https://pub.dev/packages/provider) |
 | **On-Device AI** | [ONNX Runtime](https://pub.dev/packages/onnxruntime) — all-MiniLM-L6-v2 |
 | **Cloud AI** | Cloudflare Workers AI — Llama 3.2 |
@@ -91,7 +91,7 @@ flutter run
 
 - Accept Android SDK licenses once: `flutter doctor --android-licenses`.
 - Toolchain verified in CI-like conditions: Flutter 3.50.2, AGP 9.3.1, Kotlin 2.4.20, Gradle 9.5.0 (debug and release `--split-per-abi` APKs build). Use a JDK 17+.
-- The Hive adapter (`lib/data/models/void_item.g.dart`) is committed; `build_runner` is only needed if you change the models.
+- Generated Drift code (`lib/data/db/app_database.g.dart`) is committed; run `dart run build_runner build` only if you change the schema in `lib/data/db/app_database.dart` (and bump `schemaVersion` with a migration).
 - `lib/app/secrets.dart` holds the share-service token (see `scripts/gen_secrets.py`); the release keystore password is also committed in `android/app/build.gradle.kts`. Rotate both.
 - `flutter analyze` reports ~49 info-level hints (mostly the `material.dart` deprecation), no errors/warnings. Use `--no-fatal-infos` for a zero exit code.
 - Not yet checked on a real device: the isolate-based model loading, R8 behaviour at runtime and the launcher shortcut.

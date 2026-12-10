@@ -194,7 +194,7 @@ class _VoidDrawerState extends State<VoidDrawer> {
                             const SizedBox(width: 12),
                             Text(
                               "Trash Bin",
-                              style: GoogleFonts.inter(
+                              style: GoogleFonts.ibmPlexSans(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w500,
                                 color: theme.textSecondary,
@@ -227,7 +227,7 @@ class _VoidDrawerState extends State<VoidDrawer> {
       children: [
         Text(
           label,
-          style: GoogleFonts.inter(
+          style: GoogleFonts.ibmPlexSans(
             fontSize: 12,
             color: theme.textTertiary,
             fontWeight: FontWeight.w500,
@@ -285,7 +285,7 @@ class _VoidDrawerState extends State<VoidDrawer> {
                 Expanded(
                   child: Text(
                     title,
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.ibmPlexSans(
                       fontSize: 15,
                       fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                       color: isSelected ? activeColor : inactiveColor,
