@@ -134,7 +134,7 @@ class SummarySection extends StatelessWidget {
           ),
           const SizedBox(height: 16),
         ],
-        if (item.summary?.isNotEmpty ?? false)
+        if ((item.summary?.isNotEmpty ?? false) && item.summary!.trim() != (item.tldr ?? '').trim())
           SelectableText(
             item.summary ?? '',
             style: GoogleFonts.ibmPlexSans(
