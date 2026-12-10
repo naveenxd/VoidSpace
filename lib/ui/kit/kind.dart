@@ -1,45 +1,34 @@
-import 'package:flutter/material.dart';
-
 import '../../data/models/void_item.dart';
-import '../theme/vs_theme.dart';
 
 /// The four kinds people think in. Stored types (pdf, document, video...)
 /// fold into them.
 enum Kind {
-  link('Link', 'Links', Icons.link_rounded),
-  note('Note', 'Notes', Icons.short_text_rounded),
-  image('Image', 'Images', Icons.crop_original_rounded),
-  file('File', 'Files', Icons.description_outlined);
+  link('Link', 'Links'),
+  note('Note', 'Notes'),
+  image('Image', 'Images'),
+  file('File', 'Files');
 
-  const Kind(this.label, this.plural, this.icon);
+  const Kind(this.label, this.plural);
   final String label, plural;
-  final IconData icon;
 
   static Kind ofType(String type) => switch (type) {
-        'link' || 'social' => Kind.link,
-        'note' || 'text' => Kind.note,
-        'image' => Kind.image,
-        _ => Kind.file,
-      };
+    'link' || 'social' => Kind.link,
+    'note' || 'text' => Kind.note,
+    'image' => Kind.image,
+    _ => Kind.file,
+  };
 
   static Kind of(VoidItem item) => ofType(item.type);
-
-  Color color(Vs vs) => switch (this) {
-        Kind.link => vs.link,
-        Kind.note => vs.note,
-        Kind.image => vs.image,
-        Kind.file => vs.file,
-      };
 }
 
 /// Human name for a stored type, used in item view ("PDF", "Video").
 String typeLabel(String type) => switch (type) {
-      'pdf' => 'PDF',
-      'document' => 'Document',
-      'video' => 'Video',
-      'social' => 'Post',
-      _ => Kind.ofType(type).label,
-    };
+  'pdf' => 'PDF',
+  'document' => 'Document',
+  'video' => 'Video',
+  'social' => 'Post',
+  _ => Kind.ofType(type).label,
+};
 
 /// Host without "www." for a link item, else null.
 String? hostOf(VoidItem item) {
@@ -76,27 +65,28 @@ String clock(DateTime d) => '${d.hour.toString().padLeft(2, '0')}:${d.minute.toS
 
 DateTime dayOf(DateTime d) => DateTime(d.year, d.month, d.day);
 
-/// "Today", "Yesterday", "Tuesday" (this week), "4 December", "4 December 2025".
+/// Fits the hanging label column: "Today", "Yesterday", "Tue" (this week),
+/// "4 Dec", "4 Dec ’25".
 String dayLabel(DateTime d, {DateTime? now}) {
   final n = dayOf(now ?? DateTime.now());
   final diff = n.difference(dayOf(d)).inDays;
   if (diff == 0) return 'Today';
   if (diff == 1) return 'Yesterday';
-  if (diff > 1 && diff < 7) return _weekdays[d.weekday - 1];
-  final base = '${d.day} ${_longMonths[d.month - 1]}';
-  return d.year == n.year ? base : '$base ${d.year}';
+  if (diff > 1 && diff < 7) return _weekdays[d.weekday - 1].substring(0, 3);
+  final base = '${d.day} ${_months[d.month - 1]}';
+  return d.year == n.year ? base : '$base ’${(d.year % 100).toString().padLeft(2, '0')}';
 }
 
-const _longMonths = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December'
-];
+const _longMonths = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 /// "Thursday, 10 December"
 String longDate(DateTime d) => '${_weekdays[d.weekday - 1]}, ${d.day} ${_longMonths[d.month - 1]}';
 
 /// "9 Dec 2026, 02:50"
 String stamp(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}, ${clock(d)}';
+
+/// "9 Dec 2026"
+String shortDate(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
 
 /// "3 weeks ago", "2 months ago"
 String agoPhrase(DateTime d, {DateTime? now}) {

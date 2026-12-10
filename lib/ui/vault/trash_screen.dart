@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../data/models/void_item.dart';
 import '../../data/stores/void_store.dart';
 import '../../services/haptic_service.dart';
+import '../kit/item_row.dart';
 import '../kit/kind.dart';
 import '../kit/widgets.dart';
 import '../theme/vs_theme.dart';
@@ -27,7 +28,7 @@ class _TrashScreenState extends State<TrashScreen> {
   }
 
   Future<void> _load() async {
-    final t = await VoidStore.getTrash();
+    final t = [...await VoidStore.getTrash()];
     t.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     if (mounted) {
       setState(() {
@@ -46,12 +47,17 @@ class _TrashScreenState extends State<TrashScreen> {
     HapticService.light();
     await VoidStore.restore(i.id);
     await _changed();
-    if (mounted) toast(context, 'Restored to Stream');
+    if (mounted) toast(context, 'Restored');
   }
 
   Future<void> _delete(VoidItem i) async {
-    final ok = await confirmVs(context,
-        title: 'Delete for good?', message: '“${i.title}” and its file are removed from this phone.', confirm: 'Delete', destructive: true);
+    final ok = await confirmVs(
+      context,
+      title: 'Delete for good?',
+      message: '“${i.title}” and its file leave this phone. No undo.',
+      confirm: 'Delete',
+      destructive: true,
+    );
     if (!ok) return;
     await VoidStore.permanentlyDelete(i.id);
     await _changed();
@@ -67,78 +73,77 @@ class _TrashScreenState extends State<TrashScreen> {
 
   Future<void> _empty() async {
     final n = _items.length;
-    final ok = await confirmVs(context,
-        title: 'Empty the Trash?', message: '$n ${n == 1 ? 'item is' : 'items are'} removed from this phone for good.', confirm: 'Empty Trash', destructive: true);
+    final ok = await confirmVs(
+      context,
+      title: 'Empty Trash?',
+      message: '$n ${n == 1 ? 'item leaves' : 'items leave'} this phone for good. No undo.',
+      confirm: 'Empty',
+      destructive: true,
+    );
     if (!ok) return;
     await VoidStore.permanentlyDeleteMany(_items.map((e) => e.id).toSet());
     await _changed();
   }
 
+  Future<void> _choose(VoidItem i) async {
+    final a = await showVsSheet<String>(
+      context,
+      title: i.title.isEmpty ? 'Untitled' : i.title,
+      builder: (ctx) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SheetChoice(title: 'Restore', note: 'Back where it was', onTap: () => Navigator.pop(ctx, 'restore')),
+            SheetChoice(title: 'Delete for good', note: 'With its file. No undo.', danger: true, onTap: () => Navigator.pop(ctx, 'delete')),
+          ],
+        );
+      },
+    );
+    if (a == 'restore') await _restore(i);
+    if (a == 'delete') await _delete(i);
+  }
+
   @override
   Widget build(BuildContext context) {
     final vs = Vs.of(context);
-    final top = MediaQuery.of(context).padding.top;
     return Scaffold(
-      backgroundColor: vs.ground,
-      body: CustomScrollView(slivers: [
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(8, top + 6, 8, 0),
-            child: Row(children: [VsIconButton(icon: Icons.arrow_back_rounded, label: 'Back', onPressed: () => Navigator.maybePop(context))]),
-          ),
-        ),
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Semantics(header: true, child: Text('Trash', style: VsType.title(vs.ink))),
-              const SizedBox(height: 8),
-              Text(
-                _items.isEmpty ? 'Nothing here.' : 'Items stay here until you restore them or empty the Trash.',
-                style: VsType.body(vs.slate),
-              ),
+      backgroundColor: vs.paper,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TopLine(
+            title: 'Trash',
+            actions: [
               if (_items.isNotEmpty) ...[
-                const SizedBox(height: 14),
-                Row(children: [
-                  VsButton(label: 'Restore all', icon: Icons.restore_rounded, tone: VsButtonTone.tonal, onPressed: _restoreAll),
-                  const SizedBox(width: 8),
-                  VsButton(label: 'Empty Trash', tone: VsButtonTone.danger, onPressed: _empty),
-                ]),
+                Word('Restore all', onTap: _restoreAll),
+                Word('Empty', tone: WordTone.danger, semantics: 'Empty Trash', onTap: _empty),
               ],
-              const SizedBox(height: 12),
-            ]),
+            ],
           ),
-        ),
-        if (!_loading && _items.isEmpty)
-          const SliverToBoxAdapter(
-            child: EmptyNote(title: 'The Trash is empty', message: 'Things you move to Trash wait here, so a slip of the thumb is never final.'),
+          Expanded(
+            child: _loading
+                ? const SizedBox.shrink()
+                : ListView(
+                    padding: EdgeInsets.fromLTRB(0, 12, 0, MediaQuery.of(context).padding.bottom + 32),
+                    children: [
+                      if (_items.isEmpty)
+                        const EmptyNote(title: 'Trash is empty.', message: 'Things you trash wait here until you empty it.')
+                      else ...[
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(VsGrid.content, 0, VsGrid.margin, 8),
+                          child: Text('${_items.length} waiting. Tap one to restore or delete it.', style: VsType.small(vs.grey)),
+                        ),
+                        for (final i in _items)
+                          Opacity(
+                            opacity: 0.62,
+                            child: ItemRow(item: i, label: dayLabel(i.createdAt), labelColor: vs.grey, onTap: () => _choose(i)),
+                          ),
+                      ],
+                    ],
+                  ),
           ),
-        SliverList.separated(
-          itemCount: _items.length,
-          separatorBuilder: (_, _) => Divider(height: 1, indent: 76, color: vs.rule),
-          itemBuilder: (c, n) {
-            final i = _items[n];
-            final kind = Kind.of(i);
-            return Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 8, 12),
-              child: Row(children: [
-                Opacity(opacity: 0.7, child: KindGlyph(kind, size: 36)),
-                const SizedBox(width: 20),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(i.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: VsType.itemTitle(vs.slate)),
-                    const SizedBox(height: 3),
-                    Text('${kind.label}, dropped ${agoPhrase(i.createdAt)}', style: VsType.meta(vs.slate)),
-                  ]),
-                ),
-                VsIconButton(icon: Icons.restore_rounded, label: 'Restore', color: vs.signal, onPressed: () => _restore(i)),
-                VsIconButton(icon: Icons.delete_forever_outlined, label: 'Delete for good', color: vs.slate, onPressed: () => _delete(i)),
-              ]),
-            );
-          },
-        ),
-        const SliverToBoxAdapter(child: SizedBox(height: 40)),
-      ]),
+        ],
+      ),
     );
   }
 }

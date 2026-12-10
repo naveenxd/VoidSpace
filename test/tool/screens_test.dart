@@ -1,6 +1,6 @@
 // Screenshot loop: renders every screen at phone size to PNG files in
 // $SHOT_DIR (default build/screenshots). Run:
-//   SHOT_DIR=docs/screenshots/from-scratch flutter test test/tool/screens_test.dart
+//   SHOT_DIR=docs/screenshots/crafted flutter test test/tool/screens_test.dart
 // It asserts nothing visual; it fails only if a screen throws while building.
 import 'dart:async';
 import 'dart:io';
@@ -19,56 +19,99 @@ import 'package:void_space/data/models/void_item.dart';
 import 'package:void_space/data/repositories/drift_item_repository.dart';
 import 'package:void_space/data/stores/preferences_store.dart';
 import 'package:void_space/data/stores/void_store.dart';
-import 'package:void_space/ui/capture/capture_sheet.dart';
-import 'package:void_space/ui/collection/collection_screen.dart';
+import 'package:void_space/ui/index/index_screen.dart';
 import 'package:void_space/ui/item/item_screen.dart';
 import 'package:void_space/ui/item/share_options.dart';
 import 'package:void_space/ui/kit/kind.dart';
+import 'package:void_space/ui/kit/shelf_picker.dart';
 import 'package:void_space/ui/onboarding/onboarding_screen.dart';
-import 'package:void_space/ui/recall/recall_screen.dart';
 import 'package:void_space/ui/share/share_drop_screen.dart';
-import 'package:void_space/ui/shell/app_shell.dart';
 import 'package:void_space/ui/splash/splash_screen.dart';
-import 'package:void_space/ui/stream/stream_screen.dart';
 import 'package:void_space/ui/theme/theme_provider.dart';
 import 'package:void_space/ui/theme/vs_theme.dart';
 import 'package:void_space/ui/vault/about_screen.dart';
 import 'package:void_space/ui/vault/trash_screen.dart';
+import 'package:void_space/ui/vault/vault_screen.dart';
 import 'package:void_space/ui/vault_model.dart';
 
 final now = DateTime.now();
 DateTime at(int daysAgo, int h, int m) => DateTime(now.year, now.month, now.day - daysAgo, h, m);
 
-VoidItem it(String id, String type, String title, DateTime when,
-        {String? tldr, String? summary, List<String> tags = const [], String content = '', String? image, bool deleted = false}) =>
-    VoidItem(
-      id: id,
-      type: type,
-      content: content.isEmpty ? title : content,
-      title: title,
-      summary: summary ?? tldr,
-      tldr: tldr,
-      imageUrl: image,
-      createdAt: when,
-      tags: tags,
-      isDeleted: deleted,
-    );
+VoidItem it(
+  String id,
+  String type,
+  String title,
+  DateTime when, {
+  String? tldr,
+  String? summary,
+  List<String> tags = const [],
+  String content = '',
+  String? image,
+  bool deleted = false,
+}) => VoidItem(
+  id: id,
+  type: type,
+  content: content.isEmpty ? title : content,
+  title: title,
+  summary: summary ?? tldr,
+  tldr: tldr,
+  imageUrl: image,
+  createdAt: when,
+  tags: tags,
+  isDeleted: deleted,
+);
 
 late String photoPath;
 
 List<VoidItem> sample() => [
-      it('1', 'link', 'How Flutter renders a frame', at(0, 9, 42),
-          tldr: 'Build, layout, paint and raster: the four stages every frame goes through.',
-          summary: 'A walk through the engine pipeline with timings for each stage and where jank usually hides.',
-          tags: ['flutter', 'engine'], content: 'https://docs.flutter.dev/perf/rendering'),
-      it('2', 'note', 'Gift idea for Mira', at(0, 8, 10), content: 'The ceramic pour-over set from the Sunday market. Ask about the blue glaze.', tags: ['people']),
-      it('3', 'image', 'Whiteboard: sync plan', at(1, 18, 25), tldr: 'Three boxes: device, queue, server. Arrows only go one way.', tags: ['work'], image: photoPath),
-      it('4', 'note', 'Meeting notes: roadmap', at(1, 11, 5), content: 'Ship search first.\n\nDefer sync until the queue design is settled.\n\nAsk Dev about crash-free sessions.', tags: ['work']),
-      it('5', 'pdf', 'Lease agreement.pdf', at(3, 16, 40), tldr: 'Signed copy. Renewal is due in March.', content: 'PDF • 0.4MB', tags: ['home']),
-      it('6', 'link', 'SQLite WAL mode explained', at(23, 22, 15),
-          tldr: 'Why readers do not block writers, with diagrams of the write-ahead log.', tags: ['sqlite', 'db'], content: 'https://sqlite.org/wal.html'),
-      it('7', 'link', 'The case for boring technology', at(9, 7, 30), tldr: 'Spend innovation tokens where they matter.', tags: ['engineering'], content: 'https://mcfunley.com/choose-boring-technology'),
-    ];
+  it(
+    '1',
+    'link',
+    'How Flutter renders a frame',
+    at(0, 9, 42),
+    tldr: 'Build, layout, paint and raster: the four stages every frame goes through.',
+    summary: 'A walk through the engine pipeline with timings for each stage and where jank usually hides.',
+    tags: ['flutter', 'engine'],
+    content: 'https://docs.flutter.dev/perf/rendering',
+  ),
+  it('2', 'note', 'Gift idea for Mira', at(0, 8, 10), content: 'The ceramic pour-over set from the Sunday market. Ask about the blue glaze.', tags: ['people']),
+  it(
+    '3',
+    'image',
+    'Whiteboard: sync plan',
+    at(1, 18, 25),
+    tldr: 'Three boxes: device, queue, server. Arrows only go one way.',
+    tags: ['work'],
+    image: photoPath,
+  ),
+  it(
+    '4',
+    'note',
+    'Meeting notes: roadmap',
+    at(1, 11, 5),
+    content: 'Ship search first.\n\nDefer sync until the queue design is settled.\n\nAsk Dev about crash-free sessions.',
+    tags: ['work'],
+  ),
+  it('5', 'pdf', 'Lease agreement.pdf', at(3, 16, 40), tldr: 'Signed copy. Renewal is due in March.', content: 'PDF • 0.4MB', tags: ['home']),
+  it(
+    '6',
+    'link',
+    'SQLite WAL mode explained',
+    at(23, 22, 15),
+    tldr: 'Why readers do not block writers, with diagrams of the write-ahead log.',
+    tags: ['sqlite', 'db'],
+    content: 'https://sqlite.org/wal.html',
+  ),
+  it(
+    '7',
+    'link',
+    'The case for boring technology',
+    at(9, 7, 30),
+    tldr: 'Spend innovation tokens where they matter.',
+    tags: ['engineering'],
+    content: 'https://mcfunley.com/choose-boring-technology',
+  ),
+];
 
 Future<void> loadFonts() async {
   Future<void> family(String name, List<String> files) async {
@@ -82,8 +125,9 @@ Future<void> loadFonts() async {
 
   final root = Platform.environment['FLUTTER_ROOT'] ?? '';
   await family('MaterialIcons', ['$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
-  await family('Bricolage', [for (final w in [500, 600, 700, 800]) 'assets/fonts/Bricolage-$w.ttf']);
-  await family('Instrument', [for (final w in [400, 500, 600, 700]) 'assets/fonts/Instrument-$w.ttf']);
+  await family('Instrument', [
+    for (final w in [400, 500, 600, 700]) 'assets/fonts/Instrument-$w.ttf',
+  ]);
 }
 
 /// A soft "photo" so image items have something real to show.
@@ -91,18 +135,23 @@ void writePhoto(String path) {
   final im = img.Image(width: 900, height: 700);
   for (var y = 0; y < im.height; y++) {
     for (var x = 0; x < im.width; x++) {
-      final t = y / im.height;
-      img.drawPixel(im, x, y, img.ColorRgb8((236 - 30 * t).round(), (238 - 24 * t).round(), (240 - 10 * t).round()));
+      final t = (x / im.width) * 0.5 + (y / im.height) * 0.5;
+      final v = (238 - 26 * t).round();
+      img.drawPixel(im, x, y, img.ColorRgb8(v, v, v - 4));
     }
   }
-  img.fillRect(im, x1: 80, y1: 110, x2: 300, y2: 260, color: img.ColorRgb8(74, 54, 245), radius: 14);
-  img.fillRect(im, x1: 360, y1: 110, x2: 580, y2: 260, color: img.ColorRgb8(31, 122, 140), radius: 14);
-  img.fillRect(im, x1: 640, y1: 110, x2: 840, y2: 260, color: img.ColorRgb8(176, 103, 12), radius: 14);
-  for (final x in [300, 580]) {
-    img.drawLine(im, x1: x + 6, y1: 185, x2: x + 52, y2: 185, color: img.ColorRgb8(40, 40, 50), thickness: 6);
+  final marker = img.ColorRgb8(30, 30, 34);
+  final blue = img.ColorRgb8(28, 64, 150);
+  for (final x in [80, 360, 640]) {
+    img.drawRect(im, x1: x, y1: 120, x2: x + 200, y2: 250, color: marker, thickness: 5);
+  }
+  for (final x in [280, 560]) {
+    img.drawLine(im, x1: x + 10, y1: 185, x2: x + 70, y2: 185, color: blue, thickness: 5);
+    img.drawLine(im, x1: x + 58, y1: 173, x2: x + 72, y2: 185, color: blue, thickness: 5);
+    img.drawLine(im, x1: x + 58, y1: 197, x2: x + 72, y2: 185, color: blue, thickness: 5);
   }
   for (var i = 0; i < 5; i++) {
-    img.fillRect(im, x1: 90, y1: 360 + i * 56, x2: 90 + 260 + (i * 97 % 380), y2: 380 + i * 56, color: img.ColorRgb8(60, 60, 75), radius: 8);
+    img.drawLine(im, x1: 90, y1: 370 + i * 56, x2: 90 + 260 + (i * 97 % 380), y2: 372 + i * 56, color: marker, thickness: 4);
   }
   File(path).writeAsBytesSync(img.encodeJpg(im, quality: 85));
 }
@@ -131,33 +180,42 @@ Future<void> pumpApp(WidgetTester t, Widget home, {bool dark = false}) async {
   addTearDown(t.view.reset);
   // Decode the photo for real before any widget asks for it under the fake clock.
   await t.runAsync(() async {
-    for (final w in [600, null]) {
+    for (final w in [900, 132, null]) {
       final provider = w == null ? FileImage(File(photoPath)) as ImageProvider : ResizeImage(FileImage(File(photoPath)), width: w);
       final done = Completer<void>();
-      provider.resolve(ImageConfiguration.empty).addListener(ImageStreamListener((_, _) {
-        if (!done.isCompleted) done.complete();
-      }, onError: (_, _) {
-        if (!done.isCompleted) done.complete();
-      }));
+      provider
+          .resolve(ImageConfiguration.empty)
+          .addListener(
+            ImageStreamListener(
+              (_, _) {
+                if (!done.isCompleted) done.complete();
+              },
+              onError: (_, _) {
+                if (!done.isCompleted) done.complete();
+              },
+            ),
+          );
       await done.future;
     }
   });
-  await t.pumpWidget(RepaintBoundary(
-    key: const ValueKey('shot'),
-    child: MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => ThemeProvider()),
-        ChangeNotifierProvider(create: (_) => VaultModel(listen: false)),
-      ],
-      child: MaterialApp(
-        debugShowCheckedModeBanner: false,
-        theme: buildVsTheme(Brightness.light),
-        darkTheme: buildVsTheme(Brightness.dark),
-        themeMode: dark ? ThemeMode.dark : ThemeMode.light,
-        home: home,
+  await t.pumpWidget(
+    RepaintBoundary(
+      key: const ValueKey('shot'),
+      child: MultiProvider(
+        providers: [
+          ChangeNotifierProvider(create: (_) => ThemeProvider()),
+          ChangeNotifierProvider(lazy: false, create: (_) => VaultModel(listen: false)),
+        ],
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: buildVsTheme(Brightness.light),
+          darkTheme: buildVsTheme(Brightness.dark),
+          themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+          home: home,
+        ),
       ),
     ),
-  ));
+  );
   addTearDown(() => t.pumpWidget(const SizedBox()));
   await settle(t);
 }
@@ -200,102 +258,99 @@ void main() {
     await shot(t, 'splash_locked');
   });
 
-  for (var p = 0; p < 4; p++) {
-    testWidgets('onboarding_${p + 1}', (t) async {
-      await loadFonts();
-      await pumpApp(t, OnboardingScreen(initialPage: p));
-      await shot(t, 'onboarding_${p + 1}');
-    });
-  }
+  testWidgets('onboarding', (t) async {
+    await loadFonts();
+    await pumpApp(t, const OnboardingScreen());
+    await shot(t, 'onboarding');
+  });
 
-  testWidgets('stream', (t) async {
+  testWidgets('index', (t) async {
     await loadFonts();
     await withItems();
-    await pumpApp(t, const AppShell());
-    await shot(t, 'stream');
-    await t.drag(find.byType(CustomScrollView).first, const Offset(0, -700));
+    await pumpApp(t, const IndexScreen());
+    await shot(t, 'index');
+    await t.drag(find.byType(ListView).first, const Offset(0, -600));
     await settle(t, ms: 100);
-    await shot(t, 'stream_scrolled');
+    await shot(t, 'index_scrolled');
   });
 
-  testWidgets('stream_night', (t) async {
+  testWidgets('index_night', (t) async {
     await loadFonts();
     await withItems();
-    await pumpApp(t, const AppShell(), dark: true);
-    await shot(t, 'stream_night');
+    await pumpApp(t, const IndexScreen(), dark: true);
+    await shot(t, 'index_night');
   });
 
-  testWidgets('stream_empty', (t) async {
+  testWidgets('index_empty', (t) async {
     await loadFonts();
-    await pumpApp(t, const AppShell());
-    await shot(t, 'stream_empty');
+    await pumpApp(t, const IndexScreen());
+    await shot(t, 'index_empty');
   });
 
-  testWidgets('stream_select', (t) async {
+  testWidgets('index_select', (t) async {
     await loadFonts();
     await withItems();
-    await pumpApp(t, const AppShell());
-    final vault = Provider.of<VaultModel>(ctxOf<StreamScreen>(t), listen: false);
+    await pumpApp(t, const IndexScreen());
+    final vault = Provider.of<VaultModel>(ctxOf<IndexScreen>(t), listen: false);
     vault.toggle('1');
     vault.toggle('3');
     await settle(t, ms: 100);
-    await shot(t, 'stream_select');
+    await shot(t, 'index_select');
   });
 
-  testWidgets('capture', (t) async {
+  testWidgets('index_recent', (t) async {
     await loadFonts();
     await withItems();
-    await pumpApp(t, const AppShell());
-    openCapture(ctxOf<StreamScreen>(t), initialText: 'https://sqlite.org/lang_upsert.html');
+    await pumpApp(t, const IndexScreen(focusField: true));
+    await shot(t, 'index_recent');
+  });
+
+  for (final c in [
+    ('index_typing_link', 'https://sqlite.org/lang_upsert.html', false),
+    ('index_typing_note', 'Book the dentist for after the 20th', false),
+    ('index_search', 'work', false),
+    ('index_search_night', 'sqlite', true),
+    ('index_search_none', 'zebra crossing', false),
+  ]) {
+    testWidgets(c.$1, (t) async {
+      await loadFonts();
+      await withItems();
+      await pumpApp(t, IndexScreen(initialQuery: c.$2), dark: c.$3);
+      await settle(t);
+      await shot(t, c.$1);
+    });
+  }
+
+  testWidgets('index_links', (t) async {
+    await loadFonts();
+    await withItems();
+    await pumpApp(t, const IndexScreen(initialKind: Kind.link));
+    await shot(t, 'index_links');
+  });
+
+  testWidgets('index_shelf', (t) async {
+    await loadFonts();
+    await withItems();
+    await pumpApp(t, const IndexScreen(initialShelf: 'work'));
+    await shot(t, 'index_shelf');
+  });
+
+  testWidgets('sheet_add', (t) async {
+    await loadFonts();
+    await withItems();
+    await pumpApp(t, const IndexScreen());
+    await t.tap(find.text('Add'));
     await settle(t);
-    await shot(t, 'capture');
+    await shot(t, 'sheet_add');
   });
 
-  testWidgets('capture_note', (t) async {
+  testWidgets('sheet_shelves', (t) async {
     await loadFonts();
-    await pumpApp(t, const AppShell());
-    openCapture(ctxOf<StreamScreen>(t), initialText: 'Book the dentist for after the 20th.\nAsk about the night guard.');
+    await withItems();
+    await pumpApp(t, const IndexScreen());
+    await t.tap(find.text('Shelves'));
     await settle(t);
-    await shot(t, 'capture_note');
-  });
-
-  testWidgets('recall', (t) async {
-    await loadFonts();
-    await withItems();
-    await pumpApp(t, const AppShell(initialTab: 1));
-    await shot(t, 'recall');
-  });
-
-  testWidgets('recall_night', (t) async {
-    await loadFonts();
-    await withItems();
-    await pumpApp(t, const AppShell(initialTab: 1), dark: true);
-    await shot(t, 'recall_night');
-  });
-
-  testWidgets('recall_results', (t) async {
-    await loadFonts();
-    await withItems();
-    await pumpApp(t, const AppShell(initialTab: 1));
-    await t.enterText(find.descendant(of: find.byType(RecallScreen), matching: find.byType(TextField)), 'work');
-    await settle(t);
-    FocusManager.instance.primaryFocus?.unfocus();
-    await settle(t, ms: 100);
-    await shot(t, 'recall_results');
-  });
-
-  testWidgets('collection_shelf', (t) async {
-    await loadFonts();
-    await withItems();
-    await pumpApp(t, const CollectionScreen(shelf: 'work'));
-    await shot(t, 'collection_shelf');
-  });
-
-  testWidgets('collection_kind', (t) async {
-    await loadFonts();
-    await withItems();
-    await pumpApp(t, const CollectionScreen(kind: Kind.link));
-    await shot(t, 'collection_kind');
+    await shot(t, 'sheet_shelves');
   });
 
   testWidgets('item_link', (t) async {
@@ -330,16 +385,25 @@ void main() {
     await loadFonts();
     await withItems();
     await pumpApp(t, ItemScreen(item: sample()[1], loadRelated: false));
-    await t.tap(find.byTooltip('Edit'));
+    await t.tap(find.text('Edit'));
     await settle(t, ms: 100);
     await shot(t, 'item_edit');
+  });
+
+  testWidgets('sheet_confirm', (t) async {
+    await loadFonts();
+    await withItems();
+    await pumpApp(t, ItemScreen(item: sample()[1], loadRelated: false));
+    await t.tap(find.text('Trash'));
+    await settle(t);
+    await shot(t, 'sheet_confirm');
   });
 
   testWidgets('shelf_picker', (t) async {
     await loadFonts();
     await withItems();
     await pumpApp(t, ItemScreen(item: sample()[1]));
-    pickShelf(ctxOf<ItemScreen>(t), title: 'Add to a shelf');
+    pickShelf(ctxOf<ItemScreen>(t));
     await settle(t);
     await shot(t, 'shelf_picker');
   });
@@ -357,7 +421,7 @@ void main() {
     await loadFonts();
     await withItems();
     await VoidStore.addRaw([it('t1', 'note', 'Old draft', at(40, 9, 0), deleted: true)]);
-    await pumpApp(t, const AppShell(initialTab: 2));
+    await pumpApp(t, const VaultScreen());
     await shot(t, 'vault');
     await t.drag(find.byType(ListView).first, const Offset(0, -1200));
     await settle(t, ms: 100);
@@ -367,7 +431,7 @@ void main() {
   testWidgets('vault_night', (t) async {
     await loadFonts();
     await withItems();
-    await pumpApp(t, const AppShell(initialTab: 2), dark: true);
+    await pumpApp(t, const VaultScreen(), dark: true);
     await shot(t, 'vault_night');
   });
 
@@ -382,21 +446,28 @@ void main() {
     await shot(t, 'trash');
   });
 
+  testWidgets('trash_empty', (t) async {
+    await loadFonts();
+    await pumpApp(t, const TrashScreen());
+    await shot(t, 'trash_empty');
+  });
+
   testWidgets('about', (t) async {
     await loadFonts();
     await pumpApp(t, const AboutScreen());
     await shot(t, 'about');
   });
 
-  testWidgets('share_drop', (t) async {
-    await loadFonts();
-    await pumpApp(t, const ShareDropScreen(preview: (DropPhase.dropped, 'SQLite WAL mode explained', Kind.link)));
-    await shot(t, 'share_drop');
-  });
-
-  testWidgets('share_drop_duplicate', (t) async {
-    await loadFonts();
-    await pumpApp(t, const ShareDropScreen(preview: (DropPhase.duplicate, 'How Flutter renders a frame', Kind.link)));
-    await shot(t, 'share_drop_duplicate');
-  });
+  for (final c in [
+    ('share_drop', DropPhase.dropped, 'SQLite WAL mode explained'),
+    ('share_drop_keeping', DropPhase.dropping, null),
+    ('share_drop_duplicate', DropPhase.duplicate, 'How Flutter renders a frame'),
+    ('share_drop_failed', DropPhase.failed, null),
+  ]) {
+    testWidgets(c.$1, (t) async {
+      await loadFonts();
+      await pumpApp(t, ShareDropScreen(preview: (c.$2, c.$3, Kind.link)));
+      await shot(t, c.$1);
+    });
+  }
 }

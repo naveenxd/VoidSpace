@@ -6,13 +6,14 @@ import '../../services/model_manager.dart';
 import '../../services/security_service.dart';
 import '../kit/widgets.dart';
 import '../onboarding/onboarding_screen.dart';
-import '../shell/app_shell.dart';
+import '../index/index_screen.dart';
 import '../theme/vs_theme.dart';
-import '../vault/about_screen.dart';
 
 enum _Gate { opening, locked, failed }
 
-/// Opens the database, then either unlocks, onboards or goes to Stream.
+/// Opens the database, then unlocks, onboards or goes to the index.
+/// The field's rule draws across while it opens and stays where the
+/// index's field will be.
 /// A failed fingerprint check waits here with an Unlock button.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key, this.autoStart = true, this.showLocked = false});
@@ -26,7 +27,7 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
-  late final _drop = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..forward();
+  late final _drop = AnimationController(vsync: this, duration: const Duration(milliseconds: 700))..forward();
   late _Gate _gate = widget.showLocked ? _Gate.locked : _Gate.opening;
 
   @override
@@ -66,10 +67,10 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
 
   void _enter() {
     if (!mounted) return;
-    final next = PreferencesStore.isOnboardingComplete ? const AppShell() : const OnboardingScreen();
+    final next = PreferencesStore.isOnboardingComplete ? const IndexScreen() : const OnboardingScreen();
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 450),
+        transitionDuration: const Duration(milliseconds: 220),
         pageBuilder: (_, _, _) => next,
         transitionsBuilder: (_, a, _, child) => FadeTransition(
           opacity: CurvedAnimation(parent: a, curve: Curves.easeOut),
@@ -82,49 +83,45 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   @override
   Widget build(BuildContext context) {
     final vs = Vs.of(context);
-    final curve = CurvedAnimation(parent: _drop, curve: Curves.easeOutBack);
+    final line = CurvedAnimation(parent: _drop, curve: Curves.easeInOutCubic);
     return Scaffold(
-      backgroundColor: vs.ground,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(32, 0, 32, 32),
-          child: SizedBox(
-            width: double.infinity,
-            child: Column(
-              children: [
-                const Spacer(flex: 3),
-                AnimatedBuilder(
-                  animation: curve,
-                  builder: (_, child) => Opacity(
-                    opacity: _drop.value.clamp(0, 1),
-                    child: Transform.translate(offset: Offset(0, -24 * (1 - curve.value)), child: child),
-                  ),
-                  child: const VsMark(size: 88),
-                ),
-                const SizedBox(height: 28),
-                Text('VoidSpace', style: VsType.hero(vs.ink).copyWith(fontSize: 44)),
-                const SizedBox(height: 8),
-                Text('Drop it in. Recall it later.', style: VsType.body(vs.slate)),
-                const Spacer(flex: 4),
-                if (_gate == _Gate.locked) ...[
-                  Icon(Icons.lock_outline_rounded, color: vs.slate),
-                  const SizedBox(height: 10),
-                  Text('VoidSpace is locked', style: VsType.label(vs.ink).copyWith(fontSize: 16)),
-                  const SizedBox(height: 18),
-                  VsButton(label: 'Unlock', icon: Icons.fingerprint_rounded, expand: true, onPressed: _unlock),
-                ] else if (_gate == _Gate.failed) ...[
-                  Text(
-                    'The vault could not be opened. Free some storage space, then try again.',
-                    textAlign: TextAlign.center,
-                    style: VsType.body(vs.slate),
-                  ),
-                  const SizedBox(height: 18),
-                  VsButton(label: 'Try again', expand: true, onPressed: _open),
-                ] else
-                  const SizedBox(height: 50),
-              ],
+      backgroundColor: vs.paper,
+      body: Padding(
+        padding: EdgeInsets.fromLTRB(VsGrid.margin, MediaQuery.of(context).padding.top + 48, VsGrid.margin, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 6, bottom: 14),
+              child: Text(_gate == _Gate.locked ? 'Locked' : 'VoidSpace', style: VsType.field(_gate == _Gate.opening ? vs.grey : vs.ink)),
             ),
-          ),
+            AnimatedBuilder(
+              animation: line,
+              builder: (_, _) => Align(
+                alignment: Alignment.centerLeft,
+                child: FractionallySizedBox(
+                  widthFactor: line.value,
+                  child: Container(height: 2, color: vs.ink),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            if (_gate == _Gate.locked) ...[
+              Text('Fingerprint or screen lock to open.', style: VsType.body(vs.grey)),
+              const SizedBox(height: 22),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Block('Unlock', onTap: _unlock),
+              ),
+            ] else if (_gate == _Gate.failed) ...[
+              Text('The vault didn’t open. Free some storage, then try again.', style: VsType.body(vs.grey)),
+              const SizedBox(height: 22),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Block('Try again', onTap: _open),
+              ),
+            ],
+          ],
         ),
       ),
     );

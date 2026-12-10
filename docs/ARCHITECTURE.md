@@ -12,12 +12,13 @@ lib/
     stores/void_store.dart  static facade the UI uses (search, embeddings, trash, purge)
     stores/preferences_store.dart  SharedPreferences wrapper
   services/                 embeddings (isolate worker), model download, AI, backup, stats, share
-  services/capture_service  one save path for the Drop sheet, Quick note and the share sheet
-  ui/                       Drop & Recall interface (see docs/REDESIGN.md)
-    shell/                  three-place bottom navigation: Stream, Recall, Vault
-    stream/ recall/ vault/  the three places; item/, collection/, capture/ are pushed pages and sheets
-    kit/                    shared components (ItemRow with the time spine, kinds, sheets, buttons)
-    theme/vs_theme.dart     colour roles (Mist/Night) and type scale; fonts bundled in assets/fonts
+  services/capture_service  one save path for the index field, Add and the share sheet
+  ui/                       Find or keep interface (see docs/REDESIGN.md)
+    index/                  the app's one main screen: find-or-keep field, filters, list, selection
+    recall/recall_engine    keyword + on-device semantic search with a reason per hit
+    item/ vault/            pushed pages (item record, share; vault settings, trash, about)
+    kit/                    hanging-label grid (Hang, Line), ItemRow, words, blocks, sheets
+    theme/vs_theme.dart     colour roles (day/night), grid and type scale; Instrument Sans in assets/fonts
     vault_model.dart        live item list, shelves, kinds, resurfacing and selection for every screen
 ```
 
@@ -32,4 +33,4 @@ lib/
 * **Backups**: `BackupService` writes/reads a zip (`vault.json` + `media/`), and still imports legacy `.json`.
 * **Tests**: `flutter test` (repository on in-memory SQLite, migration, backup, model download, search).
   `test/tool/screens_test.dart` renders every screen, sheet and both themes to `build/screenshots/` (set `SHOT_DIR`).
-  The committed set is in `docs/screenshots/from-scratch/`, with before/after pairs in its `before-after/` folder.
+  The committed set is in `docs/screenshots/crafted/`, with before/after pairs in its `before-after/` folder.

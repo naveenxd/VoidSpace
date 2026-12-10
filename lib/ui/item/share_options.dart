@@ -10,7 +10,11 @@ import '../kit/widgets.dart';
 
 /// How to send an item out of the vault.
 Future<void> showShareOptions(BuildContext context, VoidItem item) {
-  return showVsSheet<void>(context, title: 'Share', builder: (ctx) => ShareOptions(item: item, hostContext: context));
+  return showVsSheet<void>(
+    context,
+    title: 'Share',
+    builder: (ctx) => ShareOptions(item: item, hostContext: context),
+  );
 }
 
 class ShareOptions extends StatelessWidget {
@@ -40,50 +44,48 @@ class ShareOptions extends StatelessWidget {
   Widget build(BuildContext context) {
     final local = hasLocalFile(item) && File((item.imageUrl ?? '').replaceFirst('file://', '')).existsSync();
     final kind = Kind.of(item);
-    return VsGroup(children: [
-      if (local)
-        VsRow(
-          icon: Icons.insert_drive_file_outlined,
-          title: kind == Kind.image ? 'The photo itself' : 'The original file',
-          subtitle: 'Exactly as you dropped it',
-          onTap: () => _run(context, () async {
-            await SharePlus.instance.share(ShareParams(files: [XFile(item.imageUrl!.replaceFirst('file://', ''))]));
-          }, 'The original file is missing.'),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (local)
+          SheetChoice(
+            title: kind == Kind.image ? 'The photo' : 'The file',
+            note: 'Exactly as kept',
+            onTap: () => _run(context, () async {
+              await SharePlus.instance.share(ShareParams(files: [XFile(item.imageUrl!.replaceFirst('file://', ''))]));
+            }, 'The original file is missing.'),
+          ),
+        SheetChoice(
+          title: 'Text',
+          note: 'Title, gist, content, shelves',
+          onTap: () => _run(context, () => SharePlus.instance.share(ShareParams(text: _asText(), subject: item.title)), 'Not shared.'),
         ),
-      VsRow(
-        icon: Icons.notes_rounded,
-        title: 'As text',
-        subtitle: 'Title, gist, content and shelves',
-        onTap: () => _run(context, () => SharePlus.instance.share(ShareParams(text: _asText(), subject: item.title)), 'Could not share.'),
-      ),
-      VsRow(
-        icon: Icons.tag_rounded,
-        title: 'Markdown file',
-        subtitle: 'For notes apps and editors',
-        onTap: () => _run(context, () async {
-          final f = await VoidShareService.generateMarkdownFile(item);
-          await SharePlus.instance.share(ShareParams(files: [XFile(f.path)]));
-        }, 'Could not create the Markdown file.'),
-      ),
-      VsRow(
-        icon: Icons.picture_as_pdf_outlined,
-        title: 'PDF',
-        subtitle: 'A printable page, made on this phone',
-        onTap: () => _run(context, () async {
-          final f = await VoidShareService.generatePdfFile(item);
-          await SharePlus.instance.share(ShareParams(files: [XFile(f.path)]));
-        }, 'Could not create the PDF.'),
-      ),
-      if (kind == Kind.note || kind == Kind.link)
-        VsRow(
-          icon: Icons.public_rounded,
-          title: 'Web page',
-          subtitle: 'Uploads a copy to x.devh.in and shares its link',
+        SheetChoice(
+          title: 'Markdown',
+          note: 'A .md file for notes apps',
           onTap: () => _run(context, () async {
-            final url = await VoidShareService.shareAsWebsite(item);
-            await SharePlus.instance.share(ShareParams(text: url, subject: item.title));
-          }, 'Could not publish the page. Check your connection.'),
+            final f = await VoidShareService.generateMarkdownFile(item);
+            await SharePlus.instance.share(ShareParams(files: [XFile(f.path)]));
+          }, 'Markdown file not made.'),
         ),
-    ]);
+        SheetChoice(
+          title: 'PDF',
+          note: 'A printable page, made on this phone',
+          onTap: () => _run(context, () async {
+            final f = await VoidShareService.generatePdfFile(item);
+            await SharePlus.instance.share(ShareParams(files: [XFile(f.path)]));
+          }, 'PDF not made.'),
+        ),
+        if (kind == Kind.note || kind == Kind.link)
+          SheetChoice(
+            title: 'Web page',
+            note: 'Uploads a copy to x.devh.in and shares the link',
+            onTap: () => _run(context, () async {
+              final url = await VoidShareService.shareAsWebsite(item);
+              await SharePlus.instance.share(ShareParams(text: url, subject: item.title));
+            }, 'Not published. Check the connection.'),
+          ),
+      ],
+    );
   }
 }

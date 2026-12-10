@@ -23,7 +23,7 @@ Void Space isn't another productivity tool. It's a quiet digital room for your l
 Find your thoughts naturally. Void Space runs a local [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) ONNX model on-device to generate 384-dimensional embeddings, powering cosine-similarity search with automatic keyword fallback.
 
 ### ⚡ Frictionless Capture
-Share links, text, photos and files to VoidSpace from any app: a small sheet confirms the drop over the sending app and closes itself. Inside the app, the Drop bar on Stream takes a link, a thought, a photo or a file in one tap.
+Share links, text, photos and files to VoidSpace from any app: a strip along the bottom confirms it over the sending app and closes itself. Inside the app, the one field at the top takes a link or a line of text (Keep), and Add brings in a photo or a file.
 
 ### 🤖 AI-Powered Analysis
 Content is automatically analyzed using Cloudflare Workers AI (Llama 3.2) to extract:
@@ -40,14 +40,15 @@ When you save a URL, Void Space scrapes Open Graph metadata (title, description,
 ### 🔐 Biometric Lock
 Optional biometric/PIN authentication via the `local_auth` package. If the check fails, VoidSpace waits on a lock screen with an Unlock button.
 
-### 🧭 Drop & Recall interface
-Three places instead of a card wall and a drawer (concept in [docs/REDESIGN.md](docs/REDESIGN.md)):
-- **Stream**: everything on a time spine grouped by day, one older item resurfaced daily, multi-select to shelve or trash
-- **Recall**: one question field; every result says why it matched; kinds and shelves (tags) to browse
-- **Vault**: what the library holds, smart search model, cloud summaries, lock, backup, appearance, Trash
-- Item pages with the gist, editable shelves and related items; shelves can be renamed or dissolved
+### 🧭 Find or keep interface
+One screen and one field (spec in [docs/REDESIGN.md](docs/REDESIGN.md)):
+- **Index**: type to find, press Keep to save what you typed; filters for kinds and shelves; everything listed by day, with one older item to revisit
+- Search results say why they matched (title, shelf, gist, text, meaning) and highlight the match
+- **Item** pages set out as a record: facts, gist, text, editable shelves, related items
+- **Vault**: holdings, smart search model, cloud summaries, lock, backup, day/night, Trash
+- Black and white, one typeface (Instrument Sans), a highlighter for matches and selection
 
-Screenshots: [docs/screenshots/from-scratch](docs/screenshots/from-scratch).
+Screenshots: [docs/screenshots/crafted](docs/screenshots/crafted).
 
 ### 📦 Data Portability
 Back up and restore your entire vault (items and their files) as one .zip — keep full ownership of your data.

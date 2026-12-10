@@ -5,187 +5,124 @@ import '../theme/vs_theme.dart';
 import 'kind.dart';
 import 'widgets.dart';
 
-/// Where a row sits on the time spine, if it is on one.
-enum SpinePos { none, first, middle, last, only }
-
-/// One saved thing. On Stream it hangs off the time spine; elsewhere it
-/// leads with its kind glyph.
+/// One kept thing in a list. The hanging column carries the day (first row of
+/// a day only) and the time, or why a search found it. Title, then one grey
+/// line of source or gist, and a small square picture when there is one.
 class ItemRow extends StatelessWidget {
   const ItemRow({
     super.key,
     required this.item,
-    this.onTap,
+    required this.onTap,
     this.onLongPress,
-    this.spine = SpinePos.none,
+    this.label,
+    this.sub,
+    this.labelColor,
+    this.query = '',
     this.selected = false,
-    this.selecting = false,
-    this.reason,
-    this.reasonIsMeaning = false,
-    this.trailingNote,
+    this.fresh = false,
+    this.trailing,
+    this.meta,
   });
 
   final VoidItem item;
-  final VoidCallback? onTap, onLongPress;
-  final SpinePos spine;
-  final bool selected, selecting;
-  final String? reason;
-  final bool reasonIsMeaning;
-  final String? trailingNote;
+  final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+  final String? label, sub;
+  final Color? labelColor;
+  final String query;
+  final bool selected, fresh;
+  final Widget? trailing;
+
+  /// Replaces the grey line, e.g. to show the shelf a search matched.
+  final String? meta;
+
+  /// The grey line: where a link is from, else the gist, else the kind.
+  static String metaOf(VoidItem item) {
+    final kind = Kind.of(item);
+    final host = hostOf(item);
+    final gist = gistOf(item);
+    return switch (kind) {
+      Kind.link => [host, gist].whereType<String>().join('  ').trim(),
+      Kind.note => gist ?? 'Note',
+      Kind.image => gist ?? 'Image',
+      Kind.file => gist == null ? typeLabel(item.type) : '${typeLabel(item.type)}  $gist',
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
     final vs = Vs.of(context);
     final kind = Kind.of(item);
-    final host = hostOf(item);
-    final gist = gistOf(item);
-    final showThumb = (item.imageUrl ?? '').isNotEmpty && (kind == Kind.image || kind == Kind.link);
-    final onSpine = spine != SpinePos.none;
+    final showPicture = (item.imageUrl ?? '').isNotEmpty && (kind == Kind.image || (kind == Kind.link && item.imageUrl!.startsWith('http')));
+    final title = item.title.trim().isEmpty ? 'Untitled' : item.title.trim();
 
-    final source = host ?? (kind == Kind.note ? null : typeLabel(item.type));
-
-    final content = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      if (source != null) ...[
-        Text(source, maxLines: 1, overflow: TextOverflow.ellipsis, style: VsType.meta(kind.color(vs))),
-        const SizedBox(height: 4),
-      ],
-      Text(item.title.isEmpty ? 'Untitled' : item.title,
-          maxLines: 2, overflow: TextOverflow.ellipsis, style: VsType.itemTitle(vs.ink)),
-      if (gist != null) ...[
-        const SizedBox(height: 4),
-        Text(gist, maxLines: 2, overflow: TextOverflow.ellipsis, style: VsType.small(vs.slate)),
-      ],
-      if (reason != null) ...[
-        const SizedBox(height: 8),
-        _Reason(reason!, meaning: reasonIsMeaning),
-      ],
-    ]);
+    final row = Hang(
+      label: label,
+      sub: sub,
+      labelColor: labelColor,
+      top: 9,
+      bottom: 9,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Marked(title, query: query, maxLines: 2, style: VsType.title(vs.ink)),
+                const SizedBox(height: 2),
+                Marked(meta ?? metaOf(item), query: query, maxLines: 1, style: VsType.small(vs.grey)),
+              ],
+            ),
+          ),
+          if (showPicture) ...[
+            const SizedBox(width: 14),
+            Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: SizedBox(width: 40, height: 40, child: ItemPicture(item)),
+            ),
+          ],
+          if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+        ],
+      ),
+    );
 
     return Semantics(
-      selected: selected,
       button: true,
-      label: '${kind.label}: ${item.title}${onSpine ? ', saved ${clock(item.createdAt)}' : ''}',
-      excludeSemantics: false,
-      child: Material(
-        color: selected ? vs.signalWash : Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          onLongPress: onLongPress,
-          child: IntrinsicHeight(
-            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              if (onSpine) ...[
-                SizedBox(
-                  width: 58,
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 17),
-                    child: Text(clock(item.createdAt), textAlign: TextAlign.right, style: VsType.meta(vs.slate)),
-                  ),
-                ),
-                SizedBox(width: 34, child: _SpineNode(pos: spine, color: kind.color(vs), selected: selected, selecting: selecting)),
-              ] else
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 14, 0),
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    child: selecting ? _Check(selected: selected) : KindGlyph(kind, size: 36),
-                  ),
-                ),
-              Expanded(child: Padding(padding: EdgeInsets.fromLTRB(onSpine ? 4 : 0, 14, 0, 16), child: content)),
-              if (showThumb)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 16, 20, 16),
-                  child: Align(alignment: Alignment.topCenter, child: ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: SizedBox(width: 64, height: 64, child: ItemPicture(item)),
-                  )),
-                )
-              else if (trailingNote != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 17, 20, 0),
-                  child: Text(trailingNote!, style: VsType.meta(vs.slate)),
-                )
-              else
-                const SizedBox(width: 20),
-            ]),
-          ),
+      selected: selected,
+      label: '$title. ${kind.label}${label != null ? ', $label' : ''}${sub != null ? ', $sub' : ''}',
+      excludeSemantics: trailing == null,
+      child: InkWell(
+        onTap: onTap,
+        onLongPress: onLongPress,
+        child: _Wash(on: selected, fresh: fresh, child: row),
+      ),
+    );
+  }
+}
+
+/// Selected rows sit on the highlighter wash; a just-kept row starts on it
+/// and lets it fade, so you see where the new thing landed.
+class _Wash extends StatelessWidget {
+  const _Wash({required this.on, required this.fresh, required this.child});
+  final bool on, fresh;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final vs = Vs.of(context);
+    if (fresh && !on) {
+      return TweenAnimationBuilder<double>(
+        tween: Tween(begin: 1, end: 0),
+        duration: const Duration(milliseconds: 1800),
+        curve: const Interval(0.35, 1, curve: Curves.easeOut),
+        builder: (_, t, c) => ColoredBox(
+          color: vs.wash.withValues(alpha: t),
+          child: c,
         ),
-      ),
-    );
-  }
-}
-
-class _Reason extends StatelessWidget {
-  const _Reason(this.text, {required this.meaning});
-  final String text;
-  final bool meaning;
-
-  @override
-  Widget build(BuildContext context) {
-    final vs = Vs.of(context);
-    final c = meaning ? vs.signal : vs.slate;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: meaning ? vs.signalWash : vs.sunk,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(meaning ? Icons.blur_on_rounded : Icons.text_fields_rounded, size: 14, color: c),
-        const SizedBox(width: 6),
-        Text(text, style: VsType.meta(c)),
-      ]),
-    );
-  }
-}
-
-class _Check extends StatelessWidget {
-  const _Check({required this.selected});
-  final bool selected;
-  @override
-  Widget build(BuildContext context) {
-    final vs = Vs.of(context);
-    return Container(
-      width: 36,
-      height: 36,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: selected ? vs.signal : Colors.transparent,
-        border: Border.all(color: selected ? vs.signal : vs.rule, width: 2),
-      ),
-      child: selected ? Icon(Icons.check_rounded, size: 20, color: vs.onSignal) : null,
-    );
-  }
-}
-
-class _SpineNode extends StatelessWidget {
-  const _SpineNode({required this.pos, required this.color, required this.selected, required this.selecting});
-  final SpinePos pos;
-  final Color color;
-  final bool selected, selecting;
-
-  @override
-  Widget build(BuildContext context) {
-    final vs = Vs.of(context);
-    const nodeTop = 20.0;
-    final lineAbove = pos == SpinePos.middle || pos == SpinePos.last;
-    final lineBelow = pos == SpinePos.middle || pos == SpinePos.first;
-    final size = selecting ? 22.0 : 12.0;
-    return Stack(alignment: Alignment.topCenter, children: [
-      if (lineAbove) Positioned(top: 0, height: nodeTop, child: Container(width: 2, color: vs.rule)),
-      if (lineBelow) Positioned(top: nodeTop, bottom: 0, child: Container(width: 2, color: vs.rule)),
-      Positioned(
-        top: nodeTop + 1 - size / 2 + 2,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: selected ? vs.signal : (selecting ? vs.ground : color),
-            border: Border.all(color: selected ? vs.signal : (selecting ? vs.slate : vs.ground), width: selecting ? 2 : 3),
-          ),
-          child: selected ? Icon(Icons.check_rounded, size: 14, color: vs.onSignal) : null,
-        ),
-      ),
-    ]);
+        child: child,
+      );
+    }
+    return AnimatedContainer(duration: const Duration(milliseconds: 120), color: on ? vs.wash : vs.wash.withValues(alpha: 0), child: child);
   }
 }

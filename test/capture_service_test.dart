@@ -24,7 +24,8 @@ void main() {
     expect(Kind.ofType('social'), Kind.link);
     expect(Kind.ofType('text'), Kind.note);
     expect(dayLabel(DateTime(2026, 12, 9, 23), now: DateTime(2026, 12, 10, 1)), 'Yesterday');
-    expect(dayLabel(DateTime(2026, 12, 1), now: DateTime(2026, 12, 10)), '1 December');
-    expect(dayLabel(DateTime(2025, 12, 1), now: DateTime(2026, 12, 10)), '1 December 2025');
+    expect(dayLabel(DateTime(2026, 12, 1), now: DateTime(2026, 12, 10)), '1 Dec');
+    expect(dayLabel(DateTime(2026, 12, 8), now: DateTime(2026, 12, 10)), 'Tue');
+    expect(dayLabel(DateTime(2025, 12, 1), now: DateTime(2026, 12, 10)), '1 Dec ’25');
   });
 }

@@ -1,72 +1,55 @@
-import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
-/// Colour roles. One action colour (signal); kind hues only mark kinds.
+/// Colour roles. Black and white do the work; [mark] is a highlighter and
+/// only ever means "this is the one": a search match, a selection, the
+/// thing you just kept.
 @immutable
 class Vs extends ThemeExtension<Vs> {
   const Vs({
-    required this.ground,
-    required this.sheet,
-    required this.sunk,
+    required this.paper,
     required this.ink,
-    required this.slate,
+    required this.grey,
     required this.faint,
-    required this.rule,
-    required this.signal,
-    required this.onSignal,
-    required this.signalWash,
+    required this.mark,
+    required this.markInk,
+    required this.wash,
     required this.danger,
-    required this.link,
-    required this.note,
-    required this.image,
-    required this.file,
     required this.isDark,
   });
 
-  final Color ground, sheet, sunk, ink, slate, faint, rule;
-  final Color signal, onSignal, signalWash, danger;
-  final Color link, note, image, file;
+  /// Ground, primary text, secondary text, disabled text and the odd rule.
+  final Color paper, ink, grey, faint;
+
+  /// Highlighter, the text that sits on it, and the row-sized wash of it.
+  final Color mark, markInk, wash;
+  final Color danger;
   final bool isDark;
 
-  static const mist = Vs(
-    ground: Color(0xFFEEEDF3),
-    sheet: Color(0xFFFFFFFF),
-    sunk: Color(0xFFE3E1EC),
-    ink: Color(0xFF1D1A2B),
-    slate: Color(0xFF5C5871),
-    faint: Color(0xFF8B87A0),
-    rule: Color(0xFFDAD7E4),
-    signal: Color(0xFF4A36F5),
-    onSignal: Color(0xFFFFFFFF),
-    signalWash: Color(0xFFE6E2FF),
-    danger: Color(0xFFC2352B),
-    link: Color(0xFF1F7A8C),
-    note: Color(0xFFB0670C),
-    image: Color(0xFFB8436A),
-    file: Color(0xFF55743A),
+  static const day = Vs(
+    paper: Color(0xFFFFFFFF),
+    ink: Color(0xFF000000),
+    grey: Color(0xFF6F6F6F),
+    faint: Color(0xFFBDBDBD),
+    mark: Color(0xFFFFE94D),
+    markInk: Color(0xFF000000),
+    wash: Color(0xFFFFF4A8),
+    danger: Color(0xFFC8102E),
     isDark: false,
   );
 
   static const night = Vs(
-    ground: Color(0xFF16141F),
-    sheet: Color(0xFF211E2E),
-    sunk: Color(0xFF1B1927),
-    ink: Color(0xFFECEAF4),
-    slate: Color(0xFFA9A5BC),
-    faint: Color(0xFF7D7992),
-    rule: Color(0xFF332F45),
-    signal: Color(0xFF9A8CFF),
-    onSignal: Color(0xFF16141F),
-    signalWash: Color(0xFF2C2752),
-    danger: Color(0xFFFF8A7E),
-    link: Color(0xFF5FB7C9),
-    note: Color(0xFFE3A04A),
-    image: Color(0xFFE57A9C),
-    file: Color(0xFF9CC070),
+    paper: Color(0xFF000000),
+    ink: Color(0xFFFFFFFF),
+    grey: Color(0xFF8F8F8F),
+    faint: Color(0xFF474747),
+    mark: Color(0xFFFFE14D),
+    markInk: Color(0xFF000000),
+    wash: Color(0xFF3B3510),
+    danger: Color(0xFFFF6B6B),
     isDark: true,
   );
 
-  static Vs of(BuildContext context) => Theme.of(context).extension<Vs>() ?? mist;
+  static Vs of(BuildContext context) => Theme.of(context).extension<Vs>() ?? day;
 
   @override
   Vs copyWith() => this;
@@ -76,82 +59,119 @@ class Vs extends ThemeExtension<Vs> {
     if (other is! Vs) return this;
     Color l(Color a, Color b) => Color.lerp(a, b, t)!;
     return Vs(
-      ground: l(ground, other.ground),
-      sheet: l(sheet, other.sheet),
-      sunk: l(sunk, other.sunk),
+      paper: l(paper, other.paper),
       ink: l(ink, other.ink),
-      slate: l(slate, other.slate),
+      grey: l(grey, other.grey),
       faint: l(faint, other.faint),
-      rule: l(rule, other.rule),
-      signal: l(signal, other.signal),
-      onSignal: l(onSignal, other.onSignal),
-      signalWash: l(signalWash, other.signalWash),
+      mark: l(mark, other.mark),
+      markInk: l(markInk, other.markInk),
+      wash: l(wash, other.wash),
       danger: l(danger, other.danger),
-      link: l(link, other.link),
-      note: l(note, other.note),
-      image: l(image, other.image),
-      file: l(file, other.file),
       isDark: t < 0.5 ? isDark : other.isDark,
     );
   }
 }
 
-/// Type scale. Bricolage Grotesque speaks (titles, days), Instrument Sans reads.
+/// Layout constants. Every screen hangs its labels in a fixed left column
+/// (day, time, field name, match reason) and sets content to its right.
+class VsGrid {
+  VsGrid._();
+  static const margin = 20.0;
+  static const label = 60.0;
+  static const gap = 14.0;
+  static const content = margin + label + gap;
+}
+
+/// One face, Instrument Sans, five sizes (12.5 / 15 / 17 / 22 / 30) and three
+/// weights. Numbers that line up use tabular figures.
 class VsType {
   VsType._();
-  static const display = 'Bricolage';
-  static const text = 'Instrument';
+  static const family = 'Instrument';
+  static const _tnum = [FontFeature.tabularFigures()];
 
-  static TextStyle hero(Color c) =>
-      TextStyle(fontFamily: display, fontSize: 38, height: 1.02, fontWeight: FontWeight.w800, letterSpacing: -1.2, color: c);
-  static TextStyle title(Color c) =>
-      TextStyle(fontFamily: display, fontSize: 28, height: 1.08, fontWeight: FontWeight.w700, letterSpacing: -0.7, color: c);
-  static TextStyle day(Color c) =>
-      TextStyle(fontFamily: display, fontSize: 22, height: 1.1, fontWeight: FontWeight.w700, letterSpacing: -0.4, color: c);
-  static TextStyle itemTitle(Color c) =>
-      TextStyle(fontFamily: display, fontSize: 17.5, height: 1.22, fontWeight: FontWeight.w600, letterSpacing: -0.2, color: c);
-  static TextStyle body(Color c) => TextStyle(fontFamily: text, fontSize: 16, height: 1.5, fontWeight: FontWeight.w400, color: c);
-  static TextStyle reading(Color c) => TextStyle(fontFamily: text, fontSize: 17, height: 1.62, fontWeight: FontWeight.w400, color: c);
-  static TextStyle small(Color c) => TextStyle(fontFamily: text, fontSize: 14, height: 1.4, fontWeight: FontWeight.w400, color: c);
-  static TextStyle label(Color c) => TextStyle(fontFamily: text, fontSize: 14, height: 1.2, fontWeight: FontWeight.w600, color: c);
-  static TextStyle meta(Color c) => TextStyle(fontFamily: text, fontSize: 12.5, height: 1.3, fontWeight: FontWeight.w500, color: c);
-  static TextStyle count(Color c) =>
-      TextStyle(fontFamily: display, fontSize: 30, height: 1, fontWeight: FontWeight.w700, letterSpacing: -0.8, color: c);
+  static TextStyle _s(double size, double height, FontWeight w, Color c, [double ls = 0]) =>
+      TextStyle(fontFamily: family, fontSize: size, height: height, fontWeight: w, letterSpacing: ls, color: c);
+
+  /// Record title on an item page.
+  static TextStyle display(Color c) => _s(30, 1.12, FontWeight.w600, c, -0.6);
+
+  /// The find-or-keep field.
+  static TextStyle field(Color c) => _s(22, 1.3, FontWeight.w500, c, -0.25);
+
+  /// Item titles in lists, sheet titles.
+  static TextStyle title(Color c) => _s(17, 1.3, FontWeight.w500, c, -0.1);
+
+  /// Long text: notes, summaries.
+  static TextStyle reading(Color c) => _s(17, 1.55, FontWeight.w400, c);
+
+  static TextStyle body(Color c) => _s(15, 1.45, FontWeight.w400, c);
+
+  /// Tappable words.
+  static TextStyle word(Color c) => _s(15, 1.2, FontWeight.w600, c);
+
+  /// Hanging labels, metadata, counts.
+  static TextStyle small(Color c) => _s(12.5, 1.35, FontWeight.w500, c).copyWith(fontFeatures: _tnum);
+  static TextStyle smallStrong(Color c) => _s(12.5, 1.35, FontWeight.w600, c).copyWith(fontFeatures: _tnum);
+}
+
+class _FadeTransitions extends PageTransitionsBuilder {
+  const _FadeTransitions();
+
+  @override
+  Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
+    final a = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+    return FadeTransition(
+      opacity: a,
+      child: SlideTransition(
+        position: Tween(begin: const Offset(0, 0.015), end: Offset.zero).animate(a),
+        child: child,
+      ),
+    );
+  }
 }
 
 ThemeData buildVsTheme(Brightness b) {
-  final vs = b == Brightness.dark ? Vs.night : Vs.mist;
-  final scheme = ColorScheme.fromSeed(seedColor: vs.signal, brightness: b).copyWith(
-    primary: vs.signal,
-    onPrimary: vs.onSignal,
-    surface: vs.sheet,
-    onSurface: vs.ink,
-    error: vs.danger,
-  );
+  final vs = b == Brightness.dark ? Vs.night : Vs.day;
+  final scheme = ColorScheme.fromSeed(
+    seedColor: const Color(0xFF808080),
+    brightness: b,
+    dynamicSchemeVariant: DynamicSchemeVariant.monochrome,
+  ).copyWith(primary: vs.ink, onPrimary: vs.paper, secondary: vs.ink, surface: vs.paper, onSurface: vs.ink, surfaceTint: Colors.transparent, error: vs.danger);
+  const fade = _FadeTransitions();
   return ThemeData(
     useMaterial3: true,
     brightness: b,
     colorScheme: scheme,
-    scaffoldBackgroundColor: vs.ground,
-    fontFamily: VsType.text,
+    scaffoldBackgroundColor: vs.paper,
+    canvasColor: vs.paper,
+    fontFamily: VsType.family,
     extensions: [vs],
-    splashFactory: InkSparkle.splashFactory,
+    splashFactory: NoSplash.splashFactory,
+    highlightColor: vs.ink.withValues(alpha: 0.06),
+    hoverColor: vs.ink.withValues(alpha: 0.04),
     textSelectionTheme: TextSelectionThemeData(
-      cursorColor: vs.signal,
-      selectionColor: vs.signal.withValues(alpha: 0.25),
-      selectionHandleColor: vs.signal,
+      cursorColor: vs.ink,
+      selectionColor: vs.mark.withValues(alpha: vs.isDark ? 0.45 : 0.9),
+      selectionHandleColor: vs.ink,
     ),
-    switchTheme: SwitchThemeData(
-      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? vs.onSignal : vs.faint),
-      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? vs.signal : vs.sunk),
-      trackOutlineColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? vs.signal : vs.rule),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: vs.ink, linearTrackColor: vs.faint.withValues(alpha: 0.4)),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: vs.paper,
+      modalBackgroundColor: vs.paper,
+      elevation: 0,
+      modalElevation: 0,
+      shape: const RoundedRectangleBorder(),
+      showDragHandle: false,
     ),
-    progressIndicatorTheme: ProgressIndicatorThemeData(color: vs.signal, linearTrackColor: vs.sunk),
-    bottomSheetTheme: const BottomSheetThemeData(backgroundColor: Colors.transparent, elevation: 0),
-    pageTransitionsTheme: const PageTransitionsTheme(builders: {
-      TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
-      TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-      TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
-    }),
+    snackBarTheme: SnackBarThemeData(
+      backgroundColor: vs.ink,
+      contentTextStyle: VsType.body(vs.paper),
+      behavior: SnackBarBehavior.fixed,
+      elevation: 0,
+      shape: const RoundedRectangleBorder(),
+    ),
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {TargetPlatform.android: fade, TargetPlatform.iOS: fade, TargetPlatform.linux: fade, TargetPlatform.macOS: fade, TargetPlatform.windows: fade},
+    ),
   );
 }

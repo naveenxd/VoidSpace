@@ -1,123 +1,99 @@
-# VoidSpace, from scratch: Drop & Recall
+# VoidSpace: Find or keep
 
-## What it is for
+VoidSpace keeps the links, notes, photos and files you send it, on the phone, and finds them again.
+This document is the design spec. It replaces "Drop & Recall" (commit 07fd711).
 
-VoidSpace is a pocket memory. You throw in the things you mean to come back to: a link from a feed,
-a thought on the bus, a screenshot, a PDF. Weeks later you ask for it by roughly what it was about,
-and it comes back. Everything stays on the phone; the search model runs on the phone.
+## Why the last version went
 
-**Who**: one person, phone in hand, saving in two-second bursts from other apps and
-retrieving in short, slightly impatient sessions. Not a note-taking power user and not a team.
+"Drop & Recall" read as generated. Concretely:
 
-**Core loop**: three verbs, and the app is organised around them instead of around a gallery.
+- Indigo primary, soft rounded cards, pill buttons, icons in tinted squares, four kind hues.
+- Chatty copy: "You dropped this 8 days ago", "2 drops", "Ask your vault".
+- Big friendly headings on every screen, and the same padding everywhere.
+- Three tabs (Stream, Recall, Vault) for what is one job. Recall was a second list of the
+  same things with a search box on top, and Stream had a capture sheet of its own.
 
-| Verb | Moment | Where it lives |
-|------|--------|----------------|
-| **Drop** | "keep this" | Android share sheet, the Drop bar on Stream, the Quick note shortcut |
-| **Recall** | "where was that thing about…" | Recall tab: one question field, results explain why they matched |
-| **Revisit** | "oh, I saved that" | Resurfaced item on Stream, Related items in every item view |
+Stream / Recall / Vault did not survive review. Finding and keeping start the same way, with
+something typed, so they share one field.
 
-The old app was a masonry wall of cards with a drawer. A wall is good for browsing a mood board,
-bad for "I saved it last Tuesday" and bad for "find the one about WAL mode". The new structure
-treats time and questions as the two ways in.
-
-## Information architecture
+## Structure
 
 ```
-Shell (bottom navigation, 3 places)
-├── Stream     everything, newest first, on a time spine grouped by day
-│   ├── Resurfaced: one older item a day, Revisit or Not now
-│   ├── Drop bar: write/paste, Photo, File  → Capture sheet
-│   └── long-press → selection: Shelve, Trash
-├── Recall     ask the vault
-│   ├── no query: Kinds (Links/Notes/Images/Files with counts), Shelves (tags), Recent questions
-│   ├── query: results with a reason ("same idea", "in title", "on shelf #db")
-│   └── Kind / Shelf → Collection screen (rename or dissolve a shelf)
-└── Vault      the library itself
-    ├── what's in it (composition bar, size on disk)
-    ├── Smart search model, Cloud summaries, Lock, Backup, Appearance
-    ├── Trash, About
-    └── Erase everything
-Item view (pushed from anywhere): reader + gist + shelves + related + actions
-Capture sheet (modal from Drop bar / shortcut)
-Onboarding (first run) → setup choices inline
-Splash / lock gate
-Share drop (separate engine for the Android share sheet)
+Index (the app)
+├── top line      count ("7 kept", "2 of 7, by words", "2 selected")       Vault
+├── the field     Find or keep ......................................... Add | Keep
+├── under it      filters: All, Links, Notes, Images, Files, Shelves
+│                 or, while typing, what Keep would save ("Keep saves a link to sqlite.org")
+└── list          no text: Revisit row, then everything by day
+                  text: matches, each with why it matched (Title, Shelf, Gist, Text, Meaning)
+Item              record: title, facts (Kind, From, File, Kept, Shelves), gist, text, Related
+Vault             holdings sentence, then settings groups: You, Search, Privacy, Backup, Display, More
+Trash, About      same grid
+Onboarding        one page: two sentences, name, smart search, cloud summaries, Start
+Splash / lock     the field's rule draws across, then the index takes its place
+Share strip       a bottom strip over the sending app: Keeping, Kept, Already, Failed
 ```
 
-Tags are called **shelves** in the interface: a plain word for "things kept together".
-Types are called **kinds**.
+Typing filters the list as you type. Keep saves the text as a link or a note. Add brings in a
+photo or a file, or pastes. Long-press selects; the top line changes to Shelve, Trash, Done.
 
-## Navigation model
+## Visual language
 
-- A three-place bottom bar: Stream, Recall, Vault. Each keeps its scroll state (IndexedStack).
-- The drawer is gone. Settings, Trash and About are inside Vault, where people look for
-  "the app's own stuff".
-- Item view and Collection are pushed pages with a back arrow. Capture is a sheet, because it
-  is a short interruption you return from.
-- Android back: closes selection first, then returns to Stream, then exits.
+**Point of view.** A plain index. Black and white do all the work. One device sets out every
+screen: a label hanging in a fixed left column, content to its right. A highlighter marks what
+you are looking at, and nothing else gets colour.
 
-## Visual system
+**Colour roles**
 
-- **Type**: Bricolage Grotesque for titles and day headers (the voice), Instrument Sans for
-  everything you read and tap. Both bundled, no network.
-- **Colour**, light ("Mist") is the default; dark ("Night") follows the same roles.
+| Role | Day | Night | Used for |
+|------|-----|-------|----------|
+| paper | `#FFFFFF` | `#000000` | ground; there are no surfaces on top of it |
+| ink | `#000000` | `#FFFFFF` | text, the field rule, the one solid button per view |
+| grey | `#6F6F6F` | `#8F8F8F` | secondary text, inactive words |
+| faint | `#BDBDBD` | `#474747` | disabled, counts on inactive filters |
+| mark | `#FFE94D` | `#FFE14D` | search matches in text (black text on it in both themes) |
+| wash | `#FFF4A8` | `#3B3510` | selected rows; a just-kept row starts on it and fades |
+| danger | `#C8102E` | `#FF6B6B` | Trash, Erase, failure |
 
-  | Role | Mist | Night |
-  |------|------|-------|
-  | ground | `#EEEDF3` | `#16141F` |
-  | sheet | `#FFFFFF` | `#211E2E` |
-  | ink | `#1D1A2B` | `#ECEAF4` |
-  | slate (secondary) | `#625E77` | `#9C98B0` |
-  | rule | `#DAD7E4` | `#312D42` |
-  | signal (the one action colour) | `#4A36F5` | `#9A8CFF` |
+No kind colours and no tinted backgrounds. Pure black and white, not tinted near-blacks.
 
-  Kind marks: link teal, note amber, image rose, file moss. Kind colour appears only on the
-  spine node and kind glyph, never as a fill behind text.
-- **Signature**: the time spine on Stream. Times sit in a left gutter, each item hangs off a
-  node coloured by its kind, days are set large. Everything else stays quiet.
-- No card wall. Rows on a spine, one Resurfaced panel, grouped settings.
+**Type.** One family, Instrument Sans, three weights (400, 500, 600). Five sizes: 12.5 (labels,
+metadata), 15 (body, words), 17 (titles, reading), 22 (the field), 30 (an item's title). Times,
+counts and dates use tabular figures. Sentence case everywhere. No all-caps, no monospace, no
+tracked eyebrows.
 
-## Screen by screen
+**Grid.** 20 margin, 60 label column, 14 gap: content starts at 94. Labels sit on the first line
+of what they label. A day label appears once, on the first row of that day. A group label appears
+once, on the first line of its group. Spacing varies on purpose: 2 between title and meta, 18
+between rows, 18 more between days and groups.
 
-**Splash / lock**: the mark and wordmark. If the vault is locked, it stays here with an Unlock
-button until the fingerprint check passes, instead of bouncing.
+**Edges.** No cards, no shadows, no radius. There are two lines: the field's 2 px ink rule, and
+the 2 px ink top edge of a sheet. The item toolbar has a faint 1 px rule.
 
-**Onboarding**: three pages that use the real row and search components as illustrations
-(Drop, Recall, Stays here), then a setup page: your name, and whether to fetch the smart search
-model now. One primary button per page.
+**Controls.** Actions are words (15/600). Primary actions are in ink, secondary ones in grey,
+destructive ones in danger. Each view has at most one solid block: Keep, Open, Start, Unlock, or
+the confirm in a sheet. Toggles are the words On and Off, with no switch track.
 
-**Stream (home)**: title and today's date, Resurfaced panel (older than a week, one per day),
-day groups on the time spine, Drop bar pinned above the navigation. Long-press any row to select;
-the Drop bar turns into a selection bar (Shelve, Trash, Cancel). Pull to refresh.
+**Icons.** One: the back arrow. Everything else is a word. Pictures of items are square and
+show as 40 px thumbnails in lists.
 
-**Capture sheet**: a big writing field that tells you what it will save as while you type
-("Link from sqlite.org", "Note, 3 lines"). Paste, Photo and File are one tap each. Photos and
-files are copied into the vault and analysed the same way as shared ones. Duplicate drops say
-so plainly.
+**Motion.** It answers an action and shows what changed:
+- Splash: the field rule draws left to right (700 ms) and the index takes its place in that spot.
+- Keep: the new row lands at the top on the wash, which fades over 1.8 s.
+- Selection: the row's wash comes in at 120 ms, and the field dims while you select.
+- Toggle: the word slides up 30% as it swaps (140 ms).
+- Pages fade in with a 1.5% rise (easeOutCubic). There is no idle motion.
 
-**Recall**: one field, "Ask your vault". Below it, a line telling you how it searches (by meaning
-and keywords, or keywords only with a link to get the model). Empty: Kinds grid with counts,
-Shelves with counts, Recent questions. With a query: result rows, each with the reason it
-matched; meaning-matches are marked in the signal colour.
+**Copy.** Short and literal. "7 kept". "2 of 7, by words". "Nothing has "zebra"". "Already
+kept". "Trash 3?". "Keep saves a link to sqlite.org". It describes what happens and avoids
+mascot voice.
 
-**Collection** (a kind or a shelf): name, count, rows. For shelves: Rename (rewrites the tag on
-every item) and Dissolve (removes the tag, keeps the items).
+## States covered
 
-**Item view**: kind and source line, large title (tap to edit), primary open action for links
-and files, the gist as a pull-quote, note body as readable text with Edit, shelves inline with
-Add, Related items from the embedding index, and a bottom toolbar: Share, Re-read (AI refresh),
-Trash. Share opens an options sheet (text, Markdown, PDF, web page, original file).
+Empty vault, empty filter, no matches (with or without smart search), typing a link, typing a
+note, recent searches when the field is focused, selection, locked, failed to open, share:
+keeping, kept, already kept, failed. Trash: empty or not. Smart search: off, downloading with
+progress, failed, ready. All of these exist in day and night.
 
-**Vault (settings)**: "XD's vault", what it holds as a composition bar with counts and disk size,
-then grouped rows: Smart search model (state, progress, get/remove), Cloud summaries (what is
-sent and where), Lock, Export and Import backup, Appearance (Mist / Night), Trash with count,
-About, Erase everything.
-
-**Trash**: rows with Restore; Empty trash and Restore all at the top; confirmation before
-permanent deletion.
-
-**About**: what VoidSpace is, what stays on the device, version, the stack, the developer.
-
-**Share drop**: a compact sheet at the bottom of the screen over the sending app: "Dropping…",
-then "Dropped: <title>" or "Already in your vault", then it closes itself.
+Screens: `docs/screenshots/crafted/`. Before and after against the previous pass:
+`docs/screenshots/crafted/before-after/`.

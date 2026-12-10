@@ -55,8 +55,7 @@ class VaultModel extends ChangeNotifier {
         m[t] = (m[t] ?? 0) + 1;
       }
     }
-    return m.entries.toList()
-      ..sort((a, b) => b.value != a.value ? b.value.compareTo(a.value) : a.key.toLowerCase().compareTo(b.key.toLowerCase()));
+    return m.entries.toList()..sort((a, b) => b.value != a.value ? b.value.compareTo(a.value) : a.key.toLowerCase().compareTo(b.key.toLowerCase()));
   }
 
   Map<Kind, int> get kindCounts {

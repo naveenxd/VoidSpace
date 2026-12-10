@@ -21,6 +21,7 @@ String? cardSnippet(String type, String title, String content, String? tldr, Str
     final t = s?.replaceAll(RegExp(r'\s+'), ' ').trim();
     return (t == null || t.isEmpty) ? null : t;
   }
+
   final one = clean(tldr) ?? clean(summary);
   if (one != null) return one;
   if (type == 'note') {
