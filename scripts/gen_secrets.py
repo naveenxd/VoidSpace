@@ -6,7 +6,7 @@ Usage:
   python3 scripts/gen_secrets.py <YOUR_TOKEN>
 
 Example:
-  python3 scripts/gen_secrets.py xdv_b4b2373d34277015a1eb5c663eb1b4b28178c8989cabc863
+  python3 scripts/gen_secrets.py xdv_<your-token-here>
 
 Then copy the printed _T list into lib/app/secrets.dart.
 Do NOT commit the raw token anywhere.
