@@ -16,7 +16,6 @@ import 'package:share_plus/share_plus.dart';
 import '../../data/stores/void_store.dart';
 import '../../data/stores/preferences_store.dart';
 import '../../data/models/void_item.dart';
-import '../../data/database/void_database.dart';
 import '../../services/security_service.dart';
 import '../../services/backup_service.dart';
 import '../../services/haptic_service.dart';
@@ -543,17 +542,11 @@ class _ProfileScreenState extends State<ProfileScreen>
                   Navigator.pop(ctx);
                   int added = 0;
                   int skipped = 0;
-                  final existingIds = VoidDatabase.box.keys.toSet();
-                  for (var item in importedItems) {
-                    try {
-                      if (!existingIds.contains(item.id)) {
-                        await VoidDatabase.insertItem(item);
-                        added++;
-                      } else {
-                        skipped++;
-                      }
-                    } catch (_) { skipped++; }
-                  }
+                  final existingIds = await VoidStore.existingIds();
+                  final fresh = importedItems.where((i) => !existingIds.contains(i.id)).toList();
+                  await VoidStore.addRaw(fresh);
+                  added = fresh.length;
+                  skipped = importedItems.length - fresh.length;
                   if (!context.mounted) return;
                   VoidSnackBar.show(
                     context,
@@ -616,9 +609,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                   HapticService.heavy();
                   Navigator.pop(ctx);
                   await VoidStore.clear();
-                  for (var item in importedItems) {
-                    await VoidDatabase.insertItem(item);
-                  }
+                  await VoidStore.addRaw(importedItems);
                   if (!context.mounted) return;
                   VoidSnackBar.show(
                     context,

@@ -1,40 +1,27 @@
 import 'dart:convert';
-import 'package:hive/hive.dart';
-part 'void_item.g.dart';
 
-@HiveType(typeId: 0)
-class VoidItem extends HiveObject {
-  @HiveField(0)
+/// Domain model for a saved item. Persistence lives in `data/db` (Drift).
+class VoidItem {
   final String id;
 
-  @HiveField(1)
   final String type;
 
-  @HiveField(2)
   final String content;
 
-  @HiveField(3)
   final String title;
 
-  @HiveField(4)
   final String? summary;
 
-  @HiveField(5)
   final String? imageUrl;
 
-  @HiveField(9)
   final String? tldr;
 
-  @HiveField(6)
   final DateTime createdAt;
 
-  @HiveField(7)
   final List<String> tags;
 
-  @HiveField(8)
   final List<double>? embedding;
 
-  @HiveField(10, defaultValue: false)
   final bool isDeleted;
 
   VoidItem({

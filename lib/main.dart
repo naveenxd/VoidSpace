@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:void_space/data/database/void_database.dart';
 import 'package:void_space/ui/share/share_loader_screen.dart';
 import 'package:void_space/data/stores/preferences_store.dart';
 import 'package:void_space/data/stores/void_store.dart';
@@ -30,7 +29,7 @@ void main() async {
 void shareMain() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Initialize Hive for share flow before showing UI
-  await VoidDatabase.init();
+  await VoidStore.init();
   await PreferencesStore.init();
   runApp(const ShareApp());
 }
