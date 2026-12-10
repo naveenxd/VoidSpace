@@ -16,6 +16,7 @@ class HomeController extends ChangeNotifier {
   bool _loading = true;
   
   List<VoidItem> get filteredItems => _filteredItems;
+  int get totalCount => _allItems.length;
   bool get loading => _loading;
   bool get isEmpty => _allItems.isEmpty;
 

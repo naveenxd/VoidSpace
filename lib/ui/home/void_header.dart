@@ -10,6 +10,7 @@ import '../utils/transitions.dart';
 
 class VoidHeader extends StatelessWidget {
   final double blurOpacity;
+  final int itemCount;
   final List<String> availableTags;
   final Set<String> selectedTags;
   final VoidCallback onClearFilters;
@@ -20,6 +21,7 @@ class VoidHeader extends StatelessWidget {
   const VoidHeader({
     super.key,
     this.blurOpacity = 0.0,
+    this.itemCount = 0,
     this.availableTags = const [],
     this.selectedTags = const {},
     required this.onClearFilters,
@@ -95,6 +97,19 @@ class VoidHeader extends StatelessWidget {
                             ),
                           ),
                         ),
+                        if (itemCount > 0) ...[
+                          const SizedBox(width: 10),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Text(
+                              '$itemCount saved',
+                              style: GoogleFonts.ibmPlexSans(
+                                fontSize: 13,
+                                color: theme.textTertiary,
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                     StatefulBuilder(
@@ -116,8 +131,8 @@ class VoidHeader extends StatelessWidget {
                           child: Hero(
                             tag: 'profile_icon_hero',
                             child: Container(
-                              width: 36,
-                              height: 36,
+                              width: 44,
+                              height: 44,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 color: theme.textPrimary.withValues(alpha: 0.1),

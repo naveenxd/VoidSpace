@@ -62,7 +62,7 @@ class _TrashScreenState extends State<TrashScreen> {
     HapticService.warning();
     final bool? confirm = await VoidDialog.show(
       context: context,
-      title: "PERMANENTLY DELETE?",
+      title: "Delete forever?",
       message: "This item will be gone forever.",
       confirmText: "Delete",
     );
@@ -88,9 +88,9 @@ class _TrashScreenState extends State<TrashScreen> {
     HapticService.warning();
     final bool? confirm = await VoidDialog.show(
       context: context,
-      title: "EMPTY TRASH BIN?",
+      title: "Empty the trash?",
       message:
-          "Are you sure? This will permanently delete ${_trashItems.length} items from limbo.",
+          "This permanently deletes ${_trashItems.length} items. It cannot be undone.",
       confirmText: "Empty",
     );
 
@@ -116,24 +116,25 @@ class _TrashScreenState extends State<TrashScreen> {
         scrolledUnderElevation: 0,
         centerTitle: false,
         titleSpacing: 24,
+        toolbarHeight: 84,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               'Trash',
-              style: GoogleFonts.ibmPlexSans(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.4,
+              style: GoogleFonts.dmSerifDisplay(
+                fontSize: 34,
+                height: 1.05,
                 color: theme.textPrimary,
               ),
             ),
+            const SizedBox(height: 2),
             Text(
-              'Deleted items',
+              _trashItems.isEmpty
+                  ? 'Removed items wait here.'
+                  : 'Tap an item to restore it or delete it for good.',
               style: GoogleFonts.ibmPlexSans(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.4,
+                fontSize: 13,
                 color: theme.textTertiary,
               ),
             ),
@@ -149,7 +150,7 @@ class _TrashScreenState extends State<TrashScreen> {
                 center: const Alignment(0, -0.6),
                 radius: 1.5,
                 colors: isDark 
-                    ? [const Color(0xFF123238), const Color(0xFF0C2226)]
+                    ? [theme.bgCard, theme.bgPrimary]
                     : [const Color(0xFFF8FBFA), const Color(0xFFE9F0ED)],
               ),
             ),
@@ -193,33 +194,34 @@ class _TrashScreenState extends State<TrashScreen> {
       ),
       child: Row(
         children: [
-          Icon(Icons.info_outline_rounded, color: theme.textTertiary, size: 20),
+          Icon(Icons.delete_outline_rounded, color: theme.textTertiary, size: 22),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              '${_trashItems.length} items in trash',
+              _trashItems.length == 1 ? '1 item in trash' : '${_trashItems.length} items in trash',
               style: GoogleFonts.ibmPlexSans(
-                color: theme.textSecondary,
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
+                color: theme.textPrimary,
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
           TextButton(
             onPressed: _emptyTrash,
             style: TextButton.styleFrom(
-              backgroundColor: Color(0xFFFF7A6B).withValues(alpha: 0.1),
-              foregroundColor: Color(0xFFFF7A6B),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              backgroundColor: VoidTheme.coral.withValues(alpha: 0.14),
+              foregroundColor: VoidTheme.coral,
+              minimumSize: const Size(48, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
             child: Text(
-              'Purge all',
+              'Empty trash',
               style: GoogleFonts.ibmPlexSans(
                 fontWeight: FontWeight.w700,
-                fontSize: 12,
+                fontSize: 14,
               ),
             ),
           ),
@@ -241,23 +243,21 @@ class _TrashScreenState extends State<TrashScreen> {
             ),
             child: Icon(
               Icons.auto_delete_rounded,
-              size: 64,
-              color: theme.textMuted.withValues(alpha: 0.3),
+              size: 56,
+              color: theme.accent.withValues(alpha: 0.7),
             ),
           ),
           const SizedBox(height: 32),
           Text(
-            "Trash is empty",
-            style: GoogleFonts.ibmPlexSans(
+            "Nothing to throw away",
+            style: GoogleFonts.dmSerifDisplay(
               color: theme.textPrimary,
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.4,
+              fontSize: 28,
             ),
           ),
           const SizedBox(height: 12),
           Text(
-            "Nothing in the trash.",
+            "Deleted items land here first, so nothing is lost by accident.",
             style: GoogleFonts.ibmPlexSans(
               color: theme.textTertiary,
               fontSize: 15,
@@ -271,7 +271,7 @@ class _TrashScreenState extends State<TrashScreen> {
   Widget _buildTrashGrid(VoidTheme theme, bool isDark) {
     return RefreshIndicator(
       onRefresh: _loadTrash,
-      color: const Color(0xFFFFC23D),
+      color: theme.accent,
       backgroundColor: theme.bgCard,
       child: MasonryGridView.count(
         crossAxisCount: 2,
@@ -307,25 +307,6 @@ class _TrashScreenState extends State<TrashScreen> {
                           onUpdate: () async {},
                           onSelect: (_) {},
                           searchFocusNode: _dummyFocusNode,
-                        ),
-                      ),
-                      Positioned(
-                        top: 12,
-                        right: 12,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.4),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            'Trash',
-                            style: GoogleFonts.ibmPlexSans(
-                              color: Colors.white,
-                              fontSize: 8,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
                         ),
                       ),
                     ],
@@ -373,9 +354,9 @@ class _TrashScreenState extends State<TrashScreen> {
                       theme: theme,
                       isDark: isDark,
                       icon: Icons.restore_rounded,
-                      iconColor: const Color(0xFFFFC23D),
-                      title: 'Restore Node',
-                      subtitle: 'Bring this item back to your active nodes.',
+                      iconColor: theme.accent,
+                      title: 'Restore',
+                      subtitle: 'Put it back in your vault.',
                       onTap: () {
                         Navigator.pop(context);
                         _restoreItem(item);
@@ -387,9 +368,9 @@ class _TrashScreenState extends State<TrashScreen> {
                       theme: theme,
                       isDark: isDark,
                       icon: Icons.delete_forever_rounded,
-                      iconColor: Color(0xFFFF7A6B),
-                      title: 'Purge Forever',
-                      subtitle: 'This node will be lost to the void.',
+                      iconColor: VoidTheme.coral,
+                      title: 'Delete forever',
+                      subtitle: 'This cannot be undone.',
                       isDestructive: true,
                       onTap: () {
                         Navigator.pop(context);
@@ -421,12 +402,12 @@ class _TrashScreenState extends State<TrashScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Material(
-        color: isDark ? const Color(0xFF1E1E1E).withValues(alpha: 0.6) : Colors.white.withValues(alpha: 0.6),
+        color: theme.bgRaised,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(24),
           side: BorderSide(
              color: isDestructive 
-                 ? Color(0xFFFF7A6B).withValues(alpha: 0.2) 
+                 ? VoidTheme.coral.withValues(alpha: 0.2) 
                  : theme.borderSubtle.withValues(alpha: 0.3)
           ),
         ),
@@ -455,7 +436,7 @@ class _TrashScreenState extends State<TrashScreen> {
                       Text(
                         title,
                         style: GoogleFonts.ibmPlexSans(
-                          color: isDestructive ? Color(0xFFFF7A6B) : theme.textPrimary,
+                          color: isDestructive ? VoidTheme.coral : theme.textPrimary,
                           fontWeight: FontWeight.w700,
                           fontSize: 16,
                           letterSpacing: -0.3,

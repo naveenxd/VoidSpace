@@ -67,58 +67,68 @@ class _ShareSheetState extends State<ShareSheet> {
               ),
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 22),
           Text(
-            'Share as',
-            style: GoogleFonts.ibmPlexSans(
-              color: theme.textSecondary,
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 0.4,
+            'Send this on',
+            style: GoogleFonts.dmSerifDisplay(
+              color: theme.textPrimary,
+              fontSize: 28,
+              height: 1.1,
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 4),
+          Text(
+            widget.item.title.isEmpty ? 'Untitled' : widget.item.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.ibmPlexSans(
+              color: theme.textTertiary,
+              fontSize: 14,
+            ),
+          ),
+          const SizedBox(height: 14),
           // 1. FILE MODE (Image, PDF File, generic File)
           if (isFileType(widget.item.type)) ...[
             _option(
               icon: getIconForType(widget.item.type),
-              label: 'Original ${widget.item.type.toUpperCase()}',
+              label: 'Original ${widget.item.type}',
+              hint: 'The file exactly as you saved it',
               onTap: () {
                 Navigator.pop(context);
                 widget.onOriginalFile();
               },
             ),
-            const SizedBox(height: 12),
           ],
 
           // 2. LINK MODE
           if (widget.item.type == 'link') ...[
             _option(
               icon: Icons.link_rounded,
-              label: 'Share Original Link',
+              label: 'Share the link',
+              hint: 'Opens your share menu with the URL',
               onTap: () {
                 Navigator.pop(context);
                 SharePlus.instance.share(ShareParams(text: widget.item.content));
               },
             ),
-            const SizedBox(height: 12),
             _option(
               icon: Icons.copy_all_rounded,
               label: 'Copy URL',
+              hint: 'Puts it on the clipboard',
               onTap: () {
                 Navigator.pop(context);
                 Clipboard.setData(ClipboardData(text: widget.item.content));
                 VoidSnackBar.show(context, message: 'URL copied to clipboard');
               },
             ),
-            const SizedBox(height: 12),
           ],
 
           // 3. DOCUMENT EXPORTS (Notes and Images)
           if (widget.item.type == 'note' || widget.item.type == 'image') ...[
             _option(
               icon: Icons.picture_as_pdf_rounded,
-              label: 'PDF Document',
+              label: 'PDF',
+              hint: 'A clean, printable copy',
               isLoading: _sharingPdf,
               onTap: () async {
                 if (_sharingPdf) return;
@@ -127,23 +137,23 @@ class _ShareSheetState extends State<ShareSheet> {
                 if (mounted) setState(() => _sharingPdf = false);
               },
             ),
-            const SizedBox(height: 12),
             _option(
               icon: Icons.description_outlined,
-              label: 'Markdown Document (.md)',
+              label: 'Markdown (.md)',
+              hint: 'Plain text that opens anywhere',
               onTap: () {
                 Navigator.pop(context);
                 widget.onMarkdown();
               },
             ),
-            const SizedBox(height: 12),
           ],
 
           // 4. SHARED WEB PREVIEW (Notes, Links, and Images)
           if (widget.item.type == 'note' || widget.item.type == 'link' || widget.item.type == 'image') ...[
             _option(
               icon: Icons.public_rounded,
-              label: 'Share as Website',
+              label: 'Web page',
+              hint: 'A read-only page anyone can open',
               isLoading: _sharingWeb,
               onTap: () async {
                 if (_sharingWeb) return;
@@ -152,10 +162,10 @@ class _ShareSheetState extends State<ShareSheet> {
                 if (mounted) setState(() => _sharingWeb = false);
               },
             ),
-            const SizedBox(height: 12),
             _option(
               icon: Icons.text_fields_rounded,
-              label: 'Rich Text Message',
+              label: 'Message',
+              hint: 'Formatted text for chat apps',
               onTap: () {
                 Navigator.pop(context);
                 widget.onText();
@@ -172,48 +182,63 @@ class _ShareSheetState extends State<ShareSheet> {
   Widget _option({
     required IconData icon,
     required String label,
+    required String hint,
     required VoidCallback onTap,
     bool isLoading = false,
   }) {
     final theme = VoidTheme.of(context);
-    return GestureDetector(
+    return InkWell(
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: theme.textPrimary.withValues(alpha: 0.05),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: theme.borderSubtle),
-        ),
-        child: Row(
-          children: [
-            if (isLoading)
-              SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(theme.textPrimary),
+      borderRadius: BorderRadius.circular(14),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 64),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: theme.accent.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(14),
                 ),
-              )
-            else
-              Icon(icon, color: theme.textPrimary, size: 24),
-            const SizedBox(width: 16),
-            Text(
-              label,
-              style: GoogleFonts.ibmPlexSans(
-                color: theme.textPrimary,
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
+                child: isLoading
+                    ? Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(theme.accent),
+                        ),
+                      )
+                    : Icon(icon, color: theme.accent, size: 22),
               ),
-            ),
-            const Spacer(),
-            Icon(
-              Icons.arrow_forward_ios_rounded,
-              color: theme.textPrimary.withValues(alpha: 0.24),
-              size: 16,
-            ),
-          ],
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: GoogleFonts.ibmPlexSans(
+                        color: theme.textPrimary,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      hint,
+                      style: GoogleFonts.ibmPlexSans(
+                        color: theme.textTertiary,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

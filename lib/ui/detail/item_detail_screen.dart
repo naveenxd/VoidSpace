@@ -731,22 +731,12 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       children: [
         Row(
           children: [
-            Container(
-              width: 3,
-              height: 14,
-              decoration: BoxDecoration(
-                color: theme.textPrimary.withValues(alpha: 0.24),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(width: 10),
             Text(
-              'Description',
+              'Your note',
               style: GoogleFonts.ibmPlexSans(
-                color: theme.textPrimary.withValues(alpha: 0.35),
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 0.4,
+                color: theme.textSecondary,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],
@@ -756,17 +746,16 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           width: double.infinity,
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: theme.textPrimary.withValues(alpha: 0.02),
+            color: theme.bgCard.withValues(alpha: 0.6),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: theme.borderSubtle),
           ),
           child: SelectableText(
             _editedItem.content,
             style: GoogleFonts.ibmPlexSans(
-              color: theme.textSecondary,
-              fontSize: 16,
-              height: 1.8,
-              letterSpacing: 0.1,
+              color: theme.textPrimary.withValues(alpha: 0.92),
+              fontSize: 17,
+              height: 1.65,
             ),
           ),
         ),

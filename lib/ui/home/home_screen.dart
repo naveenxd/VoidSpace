@@ -185,6 +185,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         right: 0,
                         child: VoidHeader(
                           blurOpacity: blurValue,
+                          itemCount: controller.totalCount,
                           availableTags: controller.availableTags,
                           selectedTags: controller.selectedTags,
                           onClearFilters: controller.clearTagFilters,

@@ -3,6 +3,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:void_space/ui/theme/void_theme.dart';
 
 class TagDialog extends StatefulWidget {
   final Function(String) onAddTag;
@@ -57,164 +58,150 @@ class _TagDialogState extends State<TagDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = VoidTheme.of(context);
     return Center(
       child: Material(
         color: Colors.transparent,
         child: Container(
-          width: MediaQuery.of(context).size.width * 0.85,
-          padding: const EdgeInsets.all(24),
+          width: MediaQuery.of(context).size.width * 0.88,
+          padding: const EdgeInsets.fromLTRB(24, 26, 24, 22),
           decoration: BoxDecoration(
-            color: const Color(0xFF0D0D0D),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.1),
-              width: 1,
-            ),
+            color: theme.bgRaised,
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: theme.borderMedium),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.5),
-                blurRadius: 30,
+                color: Colors.black.withValues(alpha: 0.45),
+                blurRadius: 40,
+                offset: const Offset(0, 16),
               ),
             ],
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header
-              Row(
+          child: ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _controller,
+            builder: (context, value, _) {
+              final text = value.text.trim();
+              final ready = text.isNotEmpty;
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(
-                      Icons.local_offer_rounded,
-                      color: Colors.white70,
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
                   Text(
-                    'Add Tag',
+                    'Name this tag',
+                    style: GoogleFonts.dmSerifDisplay(
+                      color: theme.textPrimary,
+                      fontSize: 26,
+                      height: 1.1,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Tags let you find this again from the filter row.',
                     style: GoogleFonts.ibmPlexSans(
-                      color: Colors.white,
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
+                      color: theme.textTertiary,
+                      fontSize: 13,
+                      height: 1.4,
                     ),
                   ),
-                ],
-              ),
-
-              const SizedBox(height: 24),
-
-              // Input field
-              TextField(
-                controller: _controller,
-                autofocus: true,
-                style: GoogleFonts.ibmPlexSans(
-                  color: Colors.white,
-                  fontSize: 16,
-                ),
-                textCapitalization: TextCapitalization.words,
-                decoration: InputDecoration(
-                  hintText: 'Enter tag name...',
-                  hintStyle: GoogleFonts.ibmPlexSans(
-                    color: Colors.white24,
-                    fontSize: 16,
-                  ),
-                  prefixIcon: const Icon(
-                    Icons.tag_rounded,
-                    color: Colors.white30,
-                    size: 20,
-                  ),
-                  filled: true,
-                  fillColor: Colors.white.withValues(alpha: 0.05),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 18,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.1),
+                  const SizedBox(height: 20),
+                  TextField(
+                    controller: _controller,
+                    autofocus: true,
+                    cursorColor: theme.accent,
+                    style: GoogleFonts.ibmPlexSans(
+                      color: theme.textPrimary,
+                      fontSize: 17,
                     ),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.1),
+                    decoration: InputDecoration(
+                      hintText: 'e.g. recipes',
+                      hintStyle: GoogleFonts.ibmPlexSans(
+                        color: theme.textTertiary,
+                        fontSize: 17,
+                      ),
+                      prefixIcon: Icon(Icons.tag_rounded,
+                          color: theme.accent, size: 20),
+                      filled: true,
+                      fillColor: theme.bgPrimary.withValues(alpha: 0.55),
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 18),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide(color: theme.borderMedium),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide(color: theme.borderMedium),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide(color: theme.accent, width: 1.5),
+                      ),
                     ),
+                    onSubmitted: (_) => _submit(),
                   ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.3),
-                      width: 1.5,
-                    ),
-                  ),
-                ),
-                onSubmitted: (_) => _submit(),
-              ),
-
-              const SizedBox(height: 24),
-
-              // Action buttons
-              Row(
-                children: [
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () => Navigator.pop(context),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.05),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.08),
-                          ),
-                        ),
-                        child: Center(
-                          child: Text(
-                            'Cancel',
-                            style: GoogleFonts.ibmPlexSans(
-                              color: Colors.white38,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
+                  const SizedBox(height: 14),
+                  AnimatedOpacity(
+                    duration: const Duration(milliseconds: 150),
+                    opacity: ready ? 1 : 0,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: theme.accent.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(30),
+                      ),
+                      child: Text(
+                        '#${text.isEmpty ? 'tag' : text}',
+                        style: GoogleFonts.ibmPlexSans(
+                          color: theme.accent,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: _submit,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Center(
-                          child: Text(
-                            'Add',
-                            style: GoogleFonts.ibmPlexSans(
-                              color: Colors.black,
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                            ),
+                  const SizedBox(height: 22),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size.fromHeight(52),
+                            foregroundColor: theme.textSecondary,
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16)),
                           ),
+                          child: Text('Cancel',
+                              style: GoogleFonts.ibmPlexSans(
+                                  fontSize: 15, fontWeight: FontWeight.w600)),
                         ),
                       ),
-                    ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        flex: 2,
+                        child: FilledButton(
+                          onPressed: ready ? _submit : null,
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size.fromHeight(52),
+                            backgroundColor: theme.accent,
+                            foregroundColor: theme.onAccent,
+                            disabledBackgroundColor:
+                                theme.textPrimary.withValues(alpha: 0.08),
+                            disabledForegroundColor: theme.textMuted,
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16)),
+                          ),
+                          child: Text('Add tag',
+                              style: GoogleFonts.ibmPlexSans(
+                                  fontSize: 15, fontWeight: FontWeight.w700)),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
-              ),
-            ],
+              );
+            },
           ),
         ),
       ),

@@ -184,22 +184,35 @@ class _ProfileScreenState extends State<ProfileScreen>
   }
 
   Widget _buildHeader(BuildContext context, VoidTheme theme) {
-    return GestureDetector(
-      onTap: () => Navigator.of(context).pop(),
-      child: Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: theme.textPrimary.withValues(alpha: 0.05),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+    return Row(
+      children: [
+        GestureDetector(
+          onTap: () => Navigator.of(context).pop(),
+          child: Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: theme.textPrimary.withValues(alpha: 0.06),
+              border: Border.all(color: theme.borderMedium),
+            ),
+            child: Icon(
+              Icons.arrow_back_ios_new_rounded,
+              size: 16,
+              color: theme.textPrimary,
+            ),
+          ),
         ),
-        child: Icon(
-          Icons.arrow_back_ios_new_rounded,
-          size: 16,
-          color: theme.textSecondary,
+        const SizedBox(width: 16),
+        Text(
+          'Settings',
+          style: GoogleFonts.dmSerifDisplay(
+            fontSize: 34,
+            height: 1.1,
+            color: theme.textPrimary,
+          ),
         ),
-      ),
+      ],
     );
   }
 
@@ -514,27 +527,12 @@ class _ProfileScreenState extends State<ProfileScreen>
   Widget _buildSectionTitle(String title, VoidTheme theme) {
     return Padding(
       padding: const EdgeInsets.only(left: VoidDesign.spaceXS),
-      child: Row(
-        children: [
-          Container(
-            width: 3,
-            height: 12,
-            decoration: BoxDecoration(
-              color: theme.textTertiary,
-              borderRadius: BorderRadius.circular(VoidDesign.spaceXS),
-            ),
-          ),
-          const SizedBox(width: VoidDesign.spaceMD),
-          Text(
-            title,
-            style: GoogleFonts.ibmPlexSans(
-              fontSize: 11,
-              letterSpacing: 0.4,
-              color: theme.textTertiary,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
+      child: Text(
+        title,
+        style: GoogleFonts.dmSerifDisplay(
+          fontSize: 22,
+          color: theme.textPrimary,
+        ),
       ),
     );
   }
@@ -544,8 +542,8 @@ class _ProfileScreenState extends State<ProfileScreen>
       child: Text(
         'void v1.0.0',
         style: GoogleFonts.ibmPlexSans(
-          fontSize: 10,
-          color: theme.textPrimary.withValues(alpha: 0.1),
+          fontSize: 12,
+          color: theme.textTertiary,
           letterSpacing: 0.4,
         ),
       ),

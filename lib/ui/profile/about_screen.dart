@@ -303,10 +303,9 @@ class AboutScreen extends StatelessWidget {
           ),
           const Spacer(),
           Text(
-            "VOID SPACE",
-            style: GoogleFonts.ibmPlexSans(
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
+            "Void Space",
+            style: GoogleFonts.dmSerifDisplay(
+              fontSize: 22,
               color: theme.textPrimary,
             ),
           ),
@@ -340,11 +339,10 @@ class AboutScreen extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            "BUILD 2026.12",
+            "Build 2026.12",
             style: GoogleFonts.ibmPlexSans(
-              fontSize: 9,
+              fontSize: 12,
               color: theme.textTertiary,
-              letterSpacing: 0.4,
             ),
           ),
         ],
@@ -375,11 +373,11 @@ class AboutScreen extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                ">_ STACK",
+                "Built with",
                 style: GoogleFonts.ibmPlexSans(
-                  fontSize: 10,
-                  color: theme.textTertiary,
-                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                  color: theme.textSecondary,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               Icon(Icons.layers_outlined, size: 14, color: theme.textPrimary.withValues(alpha: 0.24)),

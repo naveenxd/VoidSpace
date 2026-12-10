@@ -27,22 +27,12 @@ class SummarySection extends StatelessWidget {
       children: [
         Row(
           children: [
-            Container(
-              width: 3,
-              height: 14,
-              decoration: BoxDecoration(
-                color: Color(0xFF7DB9FF).withValues(alpha: 0.6),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(width: 10),
             Text(
               'Summary',
               style: GoogleFonts.ibmPlexSans(
-                color: theme.textSecondary.withValues(alpha: theme.brightness == Brightness.dark ? 0.35 : 0.5),
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 0.4,
+                color: theme.textSecondary,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
               ),
             ),
             const Spacer(),

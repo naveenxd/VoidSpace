@@ -217,11 +217,11 @@ class _ManualEntryOverlayState extends State<ManualEntryOverlay> with SingleTick
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               color: _isProcessing 
-                                ? Colors.orangeAccent.withValues(alpha: _pulseAnimation.value)
-                                : (_isVideo ? Color(0xFFB9A2FF) : (_isSocial ? Colors.pinkAccent : (_isLink ? Color(0xFF7DB9FF) : Color(0xFF6FE3B0)))).withValues(alpha: 0.6),
+                                ? theme.accent.withValues(alpha: _pulseAnimation.value)
+                                : (_isVideo ? Color(0xFFA8B8FF) : (_isSocial ? VoidTheme.coral : (_isLink ? Color(0xFF7DB9FF) : theme.accent))).withValues(alpha: 0.6),
                               boxShadow: _isProcessing ? [
                                 BoxShadow(
-                                  color: Colors.orangeAccent.withValues(alpha: _pulseAnimation.value * 0.5),
+                                  color: theme.accent.withValues(alpha: _pulseAnimation.value * 0.5),
                                   blurRadius: 8,
                                   spreadRadius: 2,
                                 ),
@@ -237,11 +237,10 @@ class _ManualEntryOverlayState extends State<ManualEntryOverlay> with SingleTick
                           : (_isVideo ? "Video detected" : (_isSocial ? "Social detected" : (_isLink ? "Link detected" : "New item"))),
                         style: GoogleFonts.ibmPlexSans(
                           color: _isProcessing 
-                            ? Colors.orangeAccent 
-                            : theme.textSecondary.withValues(alpha: 0.5),
-                          fontSize: 10,
+                            ? theme.accent 
+                            : theme.textSecondary,
+                          fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          letterSpacing: 0.4,
                         ),
                       ),
                       const Spacer(),
@@ -249,7 +248,7 @@ class _ManualEntryOverlayState extends State<ManualEntryOverlay> with SingleTick
                         GestureDetector(
                           onTap: _pasteFromClipboard,
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                             decoration: BoxDecoration(
                               color: Color(0xFF7DB9FF).withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(12),
@@ -258,13 +257,13 @@ class _ManualEntryOverlayState extends State<ManualEntryOverlay> with SingleTick
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.content_paste_rounded, size: 12, color: Color(0xFF7DB9FF)),
-                                const SizedBox(width: 4),
+                                Icon(Icons.content_paste_rounded, size: 15, color: Color(0xFF7DB9FF)),
+                                const SizedBox(width: 6),
                                 Text(
                                   'Paste',
                                   style: GoogleFonts.ibmPlexSans(
                                     color: Color(0xFF7DB9FF),
-                                    fontSize: 10,
+                                    fontSize: 13,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
@@ -299,15 +298,15 @@ class _ManualEntryOverlayState extends State<ManualEntryOverlay> with SingleTick
                       enabled: !_isProcessing,
                       style: GoogleFonts.ibmPlexSans(
                         color: theme.textPrimary,
-                        fontSize: 16,
+                        fontSize: 18,
                         height: 1.5,
                       ),
-                      cursorColor: _isLink ? Color(0xFF7DB9FF) : theme.textPrimary,
+                      cursorColor: theme.accent,
                       decoration: InputDecoration(
                         hintText: "Paste a link or type a note...",
                         hintStyle: GoogleFonts.ibmPlexSans(
-                          color: theme.textPrimary.withValues(alpha: 0.15),
-                          fontSize: 16,
+                          color: theme.textTertiary,
+                          fontSize: 18,
                         ),
                         border: InputBorder.none,
                         contentPadding: const EdgeInsets.symmetric(vertical: 12),
@@ -329,8 +328,8 @@ class _ManualEntryOverlayState extends State<ManualEntryOverlay> with SingleTick
                           child: Text(
                             '${_controller.text.length} chars',
                             style: GoogleFonts.ibmPlexSans(
-                              color: theme.textSecondary.withValues(alpha: 0.3),
-                              fontSize: 10,
+                              color: theme.textTertiary,
+                              fontSize: 12,
                             ),
                           ),
                         ),
@@ -343,16 +342,16 @@ class _ManualEntryOverlayState extends State<ManualEntryOverlay> with SingleTick
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 300),
                           curve: Curves.easeOutCubic,
-                          width: _hasContent ? 100 : 48,
-                          height: 48,
+                          width: 120,
+                          height: 52,
                           decoration: BoxDecoration(
                             color: _hasContent 
-                              ? (_isLink ? Color(0xFF7DB9FF) : theme.textPrimary)
-                              : theme.textPrimary.withValues(alpha: 0.05),
-                            borderRadius: BorderRadius.circular(_hasContent ? 24 : 24),
+                              ? theme.accent
+                              : theme.textPrimary.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(26),
                             boxShadow: _hasContent ? [
                               BoxShadow(
-                                color: (_isLink ? Color(0xFF7DB9FF) : theme.textPrimary).withValues(alpha: 0.2),
+                                color: theme.accent.withValues(alpha: 0.3),
                                 blurRadius: 12,
                                 offset: const Offset(0, 4),
                               ),
@@ -365,25 +364,21 @@ class _ManualEntryOverlayState extends State<ManualEntryOverlay> with SingleTick
                                   height: 20,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    color: theme.bgCard,
+                                    color: theme.onAccent,
                                   ),
                                 ),
                               )
                             : Center(
-                                child: _hasContent
-                                  ? Text(
-                                      'Save',
-                                      style: GoogleFonts.ibmPlexSans(
-                                        color: _isLink ? Colors.white : theme.bgCard,
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    )
-                                  : Icon(
-                                      Icons.add_rounded,
-                                      size: 20,
-                                      color: theme.textPrimary.withValues(alpha: 0.24),
-                                    ),
+                                child: Text(
+                                  'Save',
+                                  style: GoogleFonts.ibmPlexSans(
+                                    color: _hasContent
+                                        ? theme.onAccent
+                                        : theme.textMuted,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
                               ),
                         ),
                       ),

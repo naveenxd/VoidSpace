@@ -512,29 +512,29 @@ class _MessyCardState extends State<MessyCard> with TickerProviderStateMixin {
                                     runSpacing: 5,
                                     children: [
                                       ...widget.item.tags.take(1).map((tag) => Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                                         decoration: BoxDecoration(
-                                          color: typeColor.withValues(alpha: 0.1),
-                                          borderRadius: BorderRadius.circular(6),
+                                          color: typeColor.withValues(alpha: 0.14),
+                                          borderRadius: BorderRadius.circular(8),
                                         ),
                                         child: Text(
                                           '#$tag',
                                           style: GoogleFonts.ibmPlexSans(
-                                            color: typeColor.withValues(alpha: 0.6),
-                                            fontSize: 7.5,
+                                            color: typeColor,
+                                            fontSize: 11,
                                             fontWeight: FontWeight.w600,
                                           ),
                                         ),
                                       )),
                                       if (widget.item.tags.length > 1)
                                         Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                                           child: Text(
-                                            '...',
+                                            '+${widget.item.tags.length - 1}',
                                             style: GoogleFonts.ibmPlexSans(
-                                              color: theme.textTertiary,
-                                              fontSize: 9,
-                                              fontWeight: FontWeight.bold,
+                                              color: theme.textSecondary,
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w600,
                                             ),
                                           ),
                                         ),

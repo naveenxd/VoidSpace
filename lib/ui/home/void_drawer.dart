@@ -81,11 +81,9 @@ class _VoidDrawerState extends State<VoidDrawer> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Digital vault',
+                  'Everything you save, kept here.',
                   style: GoogleFonts.ibmPlexSans(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.4,
+                    fontSize: 14,
                     color: theme.textTertiary,
                   ),
                 ),
@@ -154,37 +152,39 @@ class _VoidDrawerState extends State<VoidDrawer> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                   Row(
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
                     children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFFFC23D),
-                          shape: BoxShape.circle,
+                      Text(
+                        _isLoadingStats ? '–' : _activeNodesCount.toString(),
+                        style: GoogleFonts.dmSerifDisplay(
+                          fontSize: 44,
+                          height: 1,
+                          color: theme.textPrimary,
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Text(
-                        'Vault secure',
-                        style: GoogleFonts.ibmPlexSans(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.4,
-                          color: theme.textPrimary,
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          _activeNodesCount == 1 ? 'thing kept' : 'things kept',
+                          style: GoogleFonts.ibmPlexSans(
+                            fontSize: 15,
+                            color: theme.textSecondary,
+                          ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 20),
-                  _buildStatRow(
-                    'Total items', 
-                    _isLoadingStats ? '...' : _activeNodesCount.toString(), 
-                    theme
+                  const SizedBox(height: 6),
+                  Text(
+                    'All stored on this device.',
+                    style: GoogleFonts.ibmPlexSans(
+                      fontSize: 13,
+                      color: theme.textTertiary,
+                    ),
                   ),
-                  const SizedBox(height: 8),
-                  _buildStatRow('State', 'Local Only', theme),
-                  
+
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 20),
                     child: Divider(color: theme.borderSubtle, height: 1),
@@ -218,7 +218,7 @@ class _VoidDrawerState extends State<VoidDrawer> {
                             ),
                             const SizedBox(width: 12),
                             Text(
-                              "Trash Bin",
+                              "Trash",
                               style: GoogleFonts.ibmPlexSans(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w500,
@@ -246,30 +246,6 @@ class _VoidDrawerState extends State<VoidDrawer> {
     );
   }
 
-  Widget _buildStatRow(String label, String value, VoidTheme theme) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          label,
-          style: GoogleFonts.ibmPlexSans(
-            fontSize: 12,
-            color: theme.textTertiary,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-        Text(
-          value,
-          style: GoogleFonts.ibmPlexSans(
-            fontSize: 12,
-            color: theme.textSecondary,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _buildDrawerItem(
     BuildContext context, {
     required IconData icon,
@@ -293,18 +269,15 @@ class _VoidDrawerState extends State<VoidDrawer> {
             duration: const Duration(milliseconds: 200),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(
-              color: isSelected ? activeColor.withValues(alpha: 0.05) : Colors.transparent,
+              color: isSelected ? theme.accent.withValues(alpha: 0.10) : Colors.transparent,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: isSelected ? theme.borderSubtle : Colors.transparent,
-              ),
             ),
             child: Row(
               children: [
                 Icon(
                   icon,
                   size: 22,
-                  color: isSelected ? activeColor : inactiveColor,
+                  color: isSelected ? theme.accent : inactiveColor,
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -319,10 +292,10 @@ class _VoidDrawerState extends State<VoidDrawer> {
                 ),
                 if (isSelected)
                   Container(
-                    width: 4,
-                    height: 4,
+                    width: 6,
+                    height: 6,
                     decoration: BoxDecoration(
-                      color: activeColor,
+                      color: theme.accent,
                       shape: BoxShape.circle,
                     ),
                   ),

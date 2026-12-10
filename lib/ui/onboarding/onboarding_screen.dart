@@ -37,7 +37,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
     _contents = [
       OnboardingContent(
-        title: "VOID SPACE",
+        title: "Void Space",
         subtitle: "Your digital vault",
         description:
             "A sanctuary for your thoughts,\nlinks, and files.",
@@ -60,7 +60,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       ),
       if (isAiEnabled)
         OnboardingContent(
-          title: "Ai powered",
+          title: "Find by meaning",
           subtitle: "Intelligent search",
           description:
               "Semantic search and auto-summarization.\nLet AI understand your content.",
@@ -346,9 +346,9 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                     child: Opacity(
                       opacity: subtitleEntry,
                       child: Text(
-                        "IDENTITY",
+                        "Identity",
                         style: GoogleFonts.ibmPlexSans(
-                          fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 2.2, color: theme.accent,
+                          fontSize: 15, fontWeight: FontWeight.w500, color: theme.accent,
                         ),
                       ),
                     ),
@@ -360,7 +360,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                   child: Opacity(
                     opacity: entry,
                     child: Text(
-                      "WHO ARE YOU?",
+                      "What should we call you?",
                       style: GoogleFonts.dmSerifDisplay(
                         fontSize: 24, letterSpacing: -0.3, color: theme.textPrimary,
                       ),
@@ -490,11 +490,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                   child: Opacity(
                     opacity: subtitleEntry,
                     child: Text(
-                      content.subtitle.toUpperCase(),
+                      content.subtitle,
                       style: GoogleFonts.ibmPlexSans(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 2.2,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
                         color: theme.accent,
                       ),
                     ),
@@ -652,11 +651,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      isLast ? "Get started" : "NEXT",
+                      isLast ? "Get started" : "Continue",
                       style: GoogleFonts.ibmPlexSans(
-                        fontSize: 13,
+                        fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        letterSpacing: 0.4,
                         color: showSolid ? theme.onAccent : theme.textPrimary.withValues(alpha: 0.5),
                       ),
                     ),
