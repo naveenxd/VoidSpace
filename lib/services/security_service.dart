@@ -23,7 +23,7 @@ class SecurityService {
       if (!canAuthenticate) return true; 
 
       return await _auth.authenticate(
-        localizedReason: 'Handshake required to enter the void',
+        localizedReason: 'Unlock VoidSpace',
         biometricOnly: false, // Allows PIN/Pattern fallback
         persistAcrossBackgrounding: true,
       );

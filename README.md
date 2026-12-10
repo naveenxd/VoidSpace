@@ -23,7 +23,7 @@ Void Space isn't another productivity tool. It's a quiet digital room for your l
 Find your thoughts naturally. Void Space runs a local [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) ONNX model on-device to generate 384-dimensional embeddings, powering cosine-similarity search with automatic keyword fallback.
 
 ### ⚡ Frictionless Capture
-Save links, text, and images instantly from any app using Android's native Share Intent. A dedicated share entry point (`shareMain`) launches a lightweight floating orb UI — so saving content feels instantaneous.
+Share links, text, photos and files to VoidSpace from any app: a small sheet confirms the drop over the sending app and closes itself. Inside the app, the Drop bar on Stream takes a link, a thought, a photo or a file in one tap.
 
 ### 🤖 AI-Powered Analysis
 Content is automatically analyzed using Cloudflare Workers AI (Llama 3.2) to extract:
@@ -38,18 +38,19 @@ Falls back to keyword-based heuristics when AI is unavailable.
 When you save a URL, Void Space scrapes Open Graph metadata (title, description, image) and auto-classifies the link type — `video`, `social`, or generic `link` — based on the domain.
 
 ### 🔐 Biometric Lock
-Optional biometric/PIN authentication via the `local_auth` package. The lock screen prompt reads *"Handshake required to enter the void."*
+Optional biometric/PIN authentication via the `local_auth` package. If the check fails, VoidSpace waits on a lock screen with an Unlock button.
 
-### 🎨 Polished UI
-- Staggered grid layout with shimmer loading states
-- Inline editing for titles, tags, and notes
-- Custom animations and pull-to-refresh
-- Dark/Light mode with system detection
-- Onboarding flow with profile setup
-- Custom painters and glass-morphism effects
+### 🧭 Drop & Recall interface
+Three places instead of a card wall and a drawer (concept in [docs/REDESIGN.md](docs/REDESIGN.md)):
+- **Stream**: everything on a time spine grouped by day, one older item resurfaced daily, multi-select to shelve or trash
+- **Recall**: one question field; every result says why it matched; kinds and shelves (tags) to browse
+- **Vault**: what the library holds, smart search model, cloud summaries, lock, backup, appearance, Trash
+- Item pages with the gist, editable shelves and related items; shelves can be renamed or dissolved
+
+Screenshots: [docs/screenshots/from-scratch](docs/screenshots/from-scratch).
 
 ### 📦 Data Portability
-Import and export your entire vault as JSON — keep full ownership of your data.
+Back up and restore your entire vault (items and their files) as one .zip — keep full ownership of your data.
 
 
 ## Tech Stack
@@ -93,7 +94,7 @@ flutter run
 - Toolchain verified in CI-like conditions: Flutter 3.50.2, AGP 9.3.1, Kotlin 2.4.20, Gradle 9.5.0 (debug and release `--split-per-abi` APKs build). Use a JDK 17+.
 - Generated Drift code (`lib/data/db/app_database.g.dart`) is committed; run `dart run build_runner build` only if you change the schema in `lib/data/db/app_database.dart` (and bump `schemaVersion` with a migration).
 - `lib/app/secrets.dart` holds the share-service token (see `scripts/gen_secrets.py`); the release keystore password is also committed in `android/app/build.gradle.kts`. Rotate both.
-- `flutter analyze` reports ~49 info-level hints (mostly the `material.dart` deprecation), no errors/warnings. Use `--no-fatal-infos` for a zero exit code.
+- `flutter analyze` reports ~23 info-level hints (mostly the `material.dart` deprecation), no errors/warnings. Use `--no-fatal-infos` for a zero exit code.
 - Not yet checked on a real device: the isolate-based model loading, R8 behaviour at runtime and the launcher shortcut.
 
 ### Backup

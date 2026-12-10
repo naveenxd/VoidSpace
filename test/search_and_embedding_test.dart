@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:void_space/data/models/void_item.dart';
 import 'package:void_space/services/embedding_service.dart';
 import 'package:void_space/services/rag_service.dart';
-import 'package:void_space/ui/home/controllers/home_controller.dart';
+import 'package:void_space/ui/recall/recall_engine.dart';
 
 VoidItem item(String id, {String title = '', String content = '', List<String> tags = const [], String? summary}) =>
     VoidItem(id: id, type: 'note', content: content, title: title, summary: summary, createdAt: DateTime(2026), tags: tags);
@@ -40,10 +40,10 @@ void main() {
 
   test('match reason names the field that matched', () {
     final i = item('x', title: 'Flutter', tags: ['dart'], summary: 'about widgets', content: 'body text');
-    expect(HomeController.textMatchReason(i, 'flut'), 'matched in title');
-    expect(HomeController.textMatchReason(i, 'dart'), 'matched tag #dart');
-    expect(HomeController.textMatchReason(i, 'widgets'), 'matched in summary');
-    expect(HomeController.textMatchReason(i, 'body'), 'matched in content');
-    expect(HomeController.textMatchReason(i, 'zzz'), isNull);
+    expect(RecallEngine.textMatchReason(i, 'flut'), 'in the title');
+    expect(RecallEngine.textMatchReason(i, 'dart'), 'on shelf dart');
+    expect(RecallEngine.textMatchReason(i, 'widgets'), 'in the gist');
+    expect(RecallEngine.textMatchReason(i, 'body'), 'in the text');
+    expect(RecallEngine.textMatchReason(i, 'zzz'), isNull);
   });
 }

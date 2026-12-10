@@ -1,409 +1,131 @@
-import 'dart:async';
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import '../../services/security_service.dart';
-import '../../data/stores/void_store.dart';
-import '../../data/stores/preferences_store.dart';
-import '../home/home_screen.dart';
-import '../onboarding/onboarding_screen.dart';
-import '../theme/void_theme.dart';
-import 'splash_painters.dart';
-import '../../services/model_manager.dart';
 
+import '../../data/stores/preferences_store.dart';
+import '../../data/stores/void_store.dart';
+import '../../services/model_manager.dart';
+import '../../services/security_service.dart';
+import '../kit/widgets.dart';
+import '../onboarding/onboarding_screen.dart';
+import '../shell/app_shell.dart';
+import '../theme/vs_theme.dart';
+import '../vault/about_screen.dart';
+
+enum _Gate { opening, locked, failed }
+
+/// Opens the database, then either unlocks, onboards or goes to Stream.
+/// A failed fingerprint check waits here with an Unlock button.
 class SplashScreen extends StatefulWidget {
-  const SplashScreen({super.key});
+  const SplashScreen({super.key, this.autoStart = true, this.showLocked = false});
+  final bool autoStart;
+
+  /// Screenshot preview of the lock gate.
+  final bool showLocked;
+
   @override
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMixin {
-  bool _showLogo = false;
-  bool _showProgress = false;
-  bool _needsRetry = false;
-  double _lineProgress = 0.0;
-  String _statusText = "INITIALIZING";
-  
-  late AnimationController _pulseController;
-  late AnimationController _rotateController;
-  late AnimationController _glowController;
-  
+class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
+  late final _drop = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..forward();
+  late _Gate _gate = widget.showLocked ? _Gate.locked : _Gate.opening;
+
   @override
   void initState() {
     super.initState();
-    
-    _pulseController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2000),
-    )..repeat(reverse: true);
-    
-    _rotateController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 20),
-    )..repeat();
-    
-    _glowController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 3000),
-    )..repeat(reverse: true);
-    
-    _runSequence();
+    if (widget.autoStart) _open();
   }
 
   @override
   void dispose() {
-    _pulseController.dispose();
-    _rotateController.dispose();
-    _glowController.dispose();
+    _drop.dispose();
     super.dispose();
   }
 
-  Future<void> _runSequence() async {
-    if (!mounted) return;
-    setState(() { 
-      _needsRetry = false;
-      _showLogo = false;
-      _showProgress = false;
-      _lineProgress = 0.0;
-      _statusText = "INITIALIZING";
-    });
-
-    await Future.delayed(const Duration(milliseconds: 100));
-    setState(() => _showLogo = true);
-    
-    await Future.delayed(const Duration(milliseconds: 300));
-    setState(() => _showProgress = true);
-    
-    // Initialize and animate progress
+  Future<void> _open() async {
+    setState(() => _gate = _Gate.opening);
     try {
-      // Initialize database
       await VoidStore.init();
       await PreferencesStore.init();
-      
-      // Embedding model is loaded lazily on first search/save (see ModelManager).
       await ModelManager.instance.refresh();
-      
-      for (int i = 0; i <= 90; i += 10) {
-        if (!mounted) return;
-        setState(() => _lineProgress = i / 100);
-        await Future.delayed(const Duration(milliseconds: 8));
-      }
-      
-      setState(() => _statusText = "VAULT ONLINE");
-      
-      // Give it a tiny bit of time for progress bar aesthetic, then move on
-      await Future.delayed(const Duration(milliseconds: 150));
-
-      for (int i = 90; i <= 100; i += 2) {
-        if (!mounted) return;
-        setState(() => _lineProgress = i / 100);
-        await Future.delayed(const Duration(milliseconds: 10));
-      }
-    } catch (e) {
-      setState(() {
-        _statusText = "INIT FAILED";
-        _needsRetry = true;
-      });
+    } catch (_) {
+      if (mounted) setState(() => _gate = _Gate.failed);
       return;
     }
-
-    await Future.delayed(const Duration(milliseconds: 100));
-
-    // Security check
-    final bool isLocked = await SecurityService.isLockEnabled();
-    if (isLocked) {
-      setState(() => _statusText = "AUTHENTICATE");
-      final bool authenticated = await SecurityService.authenticate();
-      if (!authenticated) {
-        if (mounted) {
-          setState(() {
-            _statusText = "AUTH FAILED";
-            _needsRetry = true;
-          });
-        }
-        return;
-      }
-      setState(() => _statusText = "ACCESS GRANTED");
+    if (await SecurityService.isLockEnabled()) {
+      await _unlock();
+    } else {
+      _enter();
     }
+  }
 
-    await Future.delayed(const Duration(milliseconds: 300));
-    
-    if (mounted) {
-      // Check onboarding status
-      final bool onboarded = PreferencesStore.isOnboardingComplete;
-      final Widget nextScreen = onboarded ? const HomeScreen() : const OnboardingScreen();
+  Future<void> _unlock() async {
+    final ok = await SecurityService.authenticate();
+    if (!mounted) return;
+    ok ? _enter() : setState(() => _gate = _Gate.locked);
+  }
 
-      Navigator.of(context).pushReplacement(
-        PageRouteBuilder(
-          transitionDuration: const Duration(milliseconds: 800),
-          pageBuilder: (context, animation, secondaryAnimation) => nextScreen,
-          transitionsBuilder: (context, anim, secondaryAnim, child) {
-            return FadeTransition(
-              opacity: CurvedAnimation(parent: anim, curve: Curves.easeOut),
-              child: child,
-            );
-          },
+  void _enter() {
+    if (!mounted) return;
+    final next = PreferencesStore.isOnboardingComplete ? const AppShell() : const OnboardingScreen();
+    Navigator.of(context).pushReplacement(
+      PageRouteBuilder(
+        transitionDuration: const Duration(milliseconds: 450),
+        pageBuilder: (_, _, _) => next,
+        transitionsBuilder: (_, a, _, child) => FadeTransition(
+          opacity: CurvedAnimation(parent: a, curve: Curves.easeOut),
+          child: child,
         ),
-      );
-    }
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = VoidTheme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
+    final vs = Vs.of(context);
+    final curve = CurvedAnimation(parent: _drop, curve: Curves.easeOutBack);
     return Scaffold(
-      backgroundColor: theme.bgPrimary,
-      body: Stack(
-        children: [
-          // Subtle rotating grid background
-          Positioned.fill(
-            child: AnimatedBuilder(
-              animation: _rotateController,
-              builder: (context, child) {
-                return CustomPaint(
-                  painter: GridPainter(
-                    rotation: _rotateController.value * 2 * math.pi * 0.02,
-                    opacity: isDark ? 0.03 : 0.05,
-                    color: theme.textPrimary,
-                  ),
-                );
-              },
-            ),
-          ),
-          
-          // Center glow
-          Center(
-            child: AnimatedBuilder(
-              animation: _glowController,
-              builder: (context, child) {
-                final glow = Curves.easeInOut.transform(_glowController.value);
-                return Container(
-                  width: 300 + (50 * glow),
-                  height: 300 + (50 * glow),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [
-                        theme.textPrimary.withValues(alpha: (isDark ? 0.03 : 0.05) + (0.02 * glow)),
-                        Colors.transparent,
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-          
-          // Main content
-          Center(
+      backgroundColor: vs.ground,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(32, 0, 32, 32),
+          child: SizedBox(
+            width: double.infinity,
             child: Column(
-              mainAxisSize: MainAxisSize.min,
               children: [
-                // Animated ring with logo
-                AnimatedOpacity(
-                  duration: const Duration(milliseconds: 600),
-                  opacity: _showLogo ? 1.0 : 0.0,
-                  child: AnimatedScale(
-                    scale: _showLogo ? 1.0 : 0.8,
-                    duration: const Duration(milliseconds: 800),
-                    curve: Curves.easeOutCubic,
-                    child: SizedBox(
-                      width: 120,
-                      height: 120,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          // Outer rotating ring
-                          AnimatedBuilder(
-                            animation: _rotateController,
-                            builder: (context, child) {
-                              return Transform.rotate(
-                                angle: _rotateController.value * 2 * math.pi,
-                                child: CustomPaint(
-                                  size: const Size(120, 120),
-                                  painter: RingPainter(
-                                    progress: _lineProgress,
-                                    color: theme.accent,
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                          
-                          // Inner pulsing circle
-                          AnimatedBuilder(
-                            animation: _pulseController,
-                            builder: (context, child) {
-                              final pulse = Curves.easeInOut.transform(_pulseController.value);
-                              return Container(
-                                width: 60 + (8 * pulse),
-                                height: 60 + (8 * pulse),
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: theme.bgCard,
-                                  border: Border.all(
-                                    color: theme.accent.withValues(alpha: 0.35 + (0.2 * pulse)),
-                                    width: 1,
-                                  ),
-                                ),
-                                child: Center(
-                                  child: Container(
-                                    width: 12,
-                                    height: 12,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: theme.accent,
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: theme.accent.withValues(alpha: 0.4 * pulse),
-                                          blurRadius: 20,
-                                          spreadRadius: 5,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
+                const Spacer(flex: 3),
+                AnimatedBuilder(
+                  animation: curve,
+                  builder: (_, child) => Opacity(
+                    opacity: _drop.value.clamp(0, 1),
+                    child: Transform.translate(offset: Offset(0, -24 * (1 - curve.value)), child: child),
                   ),
+                  child: const VsMark(size: 88),
                 ),
-                
-                const SizedBox(height: 48),
-                
-                // Brand text
-                AnimatedOpacity(
-                  duration: const Duration(milliseconds: 600),
-                  opacity: _showLogo ? 1.0 : 0.0,
-                  child: AnimatedSlide(
-                    offset: _showLogo ? Offset.zero : const Offset(0, 0.2),
-                    duration: const Duration(milliseconds: 800),
-                    curve: Curves.easeOutCubic,
-                    child: Hero(
-                      tag: 'void_brand',
-                      child: Material(
-                        type: MaterialType.transparency,
-                        child: Text(
-                          "VOID",
-                          style: GoogleFonts.dmSerifDisplay(
-                            color: theme.textPrimary,
-                            fontSize: 32,
-                            letterSpacing: -0.3,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                
+                const SizedBox(height: 28),
+                Text('VoidSpace', style: VsType.hero(vs.ink).copyWith(fontSize: 44)),
                 const SizedBox(height: 8),
-                
-                // Tagline
-                AnimatedOpacity(
-                  duration: const Duration(milliseconds: 600),
-                  opacity: _showLogo ? 1.0 : 0.0,
-                  child: Text(
-                    "SPACE",
-                    style: GoogleFonts.ibmPlexSans(
-                      color: theme.textSecondary.withValues(alpha: 0.5),
-                      fontSize: 11,
-                      fontWeight: FontWeight.w400,
-                      letterSpacing: 8,
-                    ),
+                Text('Drop it in. Recall it later.', style: VsType.body(vs.slate)),
+                const Spacer(flex: 4),
+                if (_gate == _Gate.locked) ...[
+                  Icon(Icons.lock_outline_rounded, color: vs.slate),
+                  const SizedBox(height: 10),
+                  Text('VoidSpace is locked', style: VsType.label(vs.ink).copyWith(fontSize: 16)),
+                  const SizedBox(height: 18),
+                  VsButton(label: 'Unlock', icon: Icons.fingerprint_rounded, expand: true, onPressed: _unlock),
+                ] else if (_gate == _Gate.failed) ...[
+                  Text(
+                    'The vault could not be opened. Free some storage space, then try again.',
+                    textAlign: TextAlign.center,
+                    style: VsType.body(vs.slate),
                   ),
-                ),
-                
-                const SizedBox(height: 80),
-                
-                // Progress section
-                AnimatedOpacity(
-                  duration: const Duration(milliseconds: 400),
-                  opacity: _showProgress ? 1.0 : 0.0,
-                  child: Column(
-                    children: [
-                      // Progress bar
-                      Container(
-                        width: 160,
-                        height: 2,
-                        decoration: BoxDecoration(
-                          color: theme.textPrimary.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(1),
-                        ),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 80),
-                            width: 160 * _lineProgress,
-                            height: 2,
-                            decoration: BoxDecoration(
-                              color: theme.accent,
-                              borderRadius: BorderRadius.circular(1),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: theme.accent.withValues(alpha: 0.5),
-                                  blurRadius: 8,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      
-                      const SizedBox(height: 20),
-                      
-                      // Status text
-                      AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 200),
-                        child: Text(
-                          _statusText,
-                          key: ValueKey(_statusText),
-                          style: GoogleFonts.ibmPlexSans(
-                            color: _statusText.contains("FAILED") 
-                                ? Colors.redAccent.withValues(alpha: 0.7)
-                                : theme.textPrimary.withValues(alpha: 0.3),
-                            fontSize: 9,
-                            letterSpacing: 3,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                
-                // Retry button
-                if (_needsRetry)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 40),
-                    child: GestureDetector(
-                      onTap: _runSequence,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: theme.textPrimary.withValues(alpha: 0.15)),
-                          color: theme.textPrimary.withValues(alpha: 0.03),
-                        ),
-                        child: Text(
-                          "RETRY",
-                          style: GoogleFonts.ibmPlexSans(
-                            color: theme.textSecondary,
-                            fontSize: 11,
-                            letterSpacing: 4,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                  const SizedBox(height: 18),
+                  VsButton(label: 'Try again', expand: true, onPressed: _open),
+                ] else
+                  const SizedBox(height: 50),
               ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }

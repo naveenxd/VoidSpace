@@ -1,5 +1,5 @@
 name: void_space
-description: "A new Flutter project."
+description: "VoidSpace: an offline pocket memory. Drop things in, recall them by meaning."
 publish_to: "none"
 
 version: 1.1.0+2
@@ -13,8 +13,6 @@ dependencies:
   hive: ^2.2.3
   hive_flutter: ^1.1.0
   path_provider: ^2.1.2
-  google_fonts: ^9.0.0
-  flutter_staggered_grid_view: ^0.7.0
   http: ^1.1.0
   html: ^0.15.4
   url_launcher: ^6.2.1
@@ -22,7 +20,6 @@ dependencies:
   local_auth: ^3.0.2
   shared_preferences: ^2.5.4
   cached_network_image: ^4.1.1
-  shimmer: ^4.0.0
   provider: ^6.1.5+1
   share_plus: ^13.3.1
   image: ^4.2.0
@@ -49,5 +46,26 @@ flutter:
 
   assets:
     - assets/images/
-    - assets/google_fonts/
     - assets/models/tokenizer.json
+
+  fonts:
+    - family: Bricolage
+      fonts:
+        - asset: assets/fonts/Bricolage-500.ttf
+          weight: 500
+        - asset: assets/fonts/Bricolage-600.ttf
+          weight: 600
+        - asset: assets/fonts/Bricolage-700.ttf
+          weight: 700
+        - asset: assets/fonts/Bricolage-800.ttf
+          weight: 800
+    - family: Instrument
+      fonts:
+        - asset: assets/fonts/Instrument-400.ttf
+          weight: 400
+        - asset: assets/fonts/Instrument-500.ttf
+          weight: 500
+        - asset: assets/fonts/Instrument-600.ttf
+          weight: 600
+        - asset: assets/fonts/Instrument-700.ttf
+          weight: 700

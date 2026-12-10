@@ -52,6 +52,26 @@ class PreferencesStore {
     await _prefs?.setBool(_keyModelPromptShown, true);
   }
 
+  static const String _keyRecent = 'recent_queries';
+  static const String _keyResurfaceHidden = 'resurface_hidden_on';
+
+  /// Last questions asked in Recall, newest first (at most 6).
+  static List<String> get recentQueries => _prefs?.getStringList(_keyRecent) ?? const [];
+
+  static Future<void> addRecentQuery(String q) async {
+    final t = q.trim();
+    if (t.length < 2) return;
+    final list = [t, ...recentQueries.where((e) => e.toLowerCase() != t.toLowerCase())].take(6).toList();
+    await _prefs?.setStringList(_keyRecent, list);
+  }
+
+  static Future<void> clearRecentQueries() async => _prefs?.remove(_keyRecent);
+
+  /// Day (yyyy-mm-dd) on which the Resurfaced item was dismissed.
+  static String? get resurfaceHiddenOn => _prefs?.getString(_keyResurfaceHidden);
+
+  static Future<void> hideResurfaceOn(String day) async => _prefs?.setString(_keyResurfaceHidden, day);
+
   static String get userSystemId {
     String? id = _prefs?.getString(_keySystemId);
     if (id == null) {

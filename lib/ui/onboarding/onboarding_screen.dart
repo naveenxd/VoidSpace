@@ -1,695 +1,301 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:void_space/data/stores/preferences_store.dart';
-import 'package:void_space/services/haptic_service.dart';
-import 'package:void_space/app/feature_flags.dart';
-import 'package:void_space/ui/theme/void_theme.dart';
-import 'onboarding_painters.dart';
 
+import '../../data/models/void_item.dart';
+import '../../data/stores/preferences_store.dart';
+import '../../services/haptic_service.dart';
+import '../../services/model_manager.dart';
+import '../kit/item_row.dart';
+import '../kit/widgets.dart';
+import '../shell/app_shell.dart';
+import '../theme/vs_theme.dart';
+import '../vault/about_screen.dart';
+
+/// First run: three pages that show the real thing, then setup choices.
 class OnboardingScreen extends StatefulWidget {
-  const OnboardingScreen({super.key});
+  const OnboardingScreen({super.key, this.initialPage = 0});
+  final int initialPage;
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
-class _OnboardingScreenState extends State<OnboardingScreen>
-    with TickerProviderStateMixin {
-  final PageController _pageController = PageController();
-  int _currentPage = 0;
+class _OnboardingScreenState extends State<OnboardingScreen> {
+  late final _pages = PageController(initialPage: widget.initialPage);
+  late int _page = widget.initialPage;
+  final _name = TextEditingController();
+  bool _getModel = true;
+  bool _cloud = PreferencesStore.aiAnalysisEnabled;
 
-  // Animation controllers
-  late AnimationController _bgRotateController;
-  late AnimationController _pulseController;
-  late AnimationController _particleController;
-  late AnimationController _entryController;
-  late AnimationController _initialRevealController;
-
-  late final List<OnboardingContent> _contents;
-
-  final TextEditingController _nameController = TextEditingController();
-  String? _profileImagePath;
-
-  @override
-  void initState() {
-    super.initState();
-
-    _contents = [
-      OnboardingContent(
-        title: "Void Space",
-        subtitle: "Your digital vault",
-        description:
-            "A sanctuary for your thoughts,\nlinks, and files.",
-        painterBuilder: (progress, pulse, color) => ConcentricRingsPainter(
-          progress: progress,
-          pulse: pulse,
-          color: color,
-        ),
-      ),
-      OnboardingContent(
-        title: "Organize",
-        subtitle: "Everything in one place",
-        description:
-            "Images, PDFs, Links, and Notes\n— all safe in your void.",
-        painterBuilder: (progress, pulse, color) => OrbitGridPainter(
-          progress: progress,
-          pulse: pulse,
-          color: color,
-        ),
-      ),
-      if (isAiEnabled)
-        OnboardingContent(
-          title: "Find by meaning",
-          subtitle: "Intelligent search",
-          description:
-              "Semantic search and auto-summarization.\nLet AI understand your content.",
-          painterBuilder: (progress, pulse, color) => NeuralNetPainter(
-            progress: progress,
-            pulse: pulse,
-            color: color,
-          ),
-        ),
-      OnboardingContent(
-        isProfileSetup: true,
-      ),
-    ];
-
-    _bgRotateController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 30),
-    )..repeat();
-
-    _pulseController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 3500),
-    )..repeat(reverse: true);
-
-    _particleController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 10),
-    )..repeat();
-
-    _entryController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 800),
-    );
-
-    // Initial cinematic reveal — screen fades in from black
-    _initialRevealController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1200),
-    );
-
-    // Sequence: reveal first, then entry
-    _runInitialSequence();
-  }
-
-  Future<void> _runInitialSequence() async {
-    await Future.delayed(const Duration(milliseconds: 200));
-    if (!mounted) return;
-    _initialRevealController.forward();
-    await Future.delayed(const Duration(milliseconds: 400));
-    if (!mounted) return;
-    _entryController.forward();
-  }
+  static const _count = 4;
 
   @override
   void dispose() {
-    _pageController.dispose();
-    _bgRotateController.dispose();
-    _pulseController.dispose();
-    _particleController.dispose();
-    _entryController.dispose();
-    _initialRevealController.dispose();
+    _pages.dispose();
+    _name.dispose();
     super.dispose();
   }
 
-  void _onPageChanged(int index) {
-    setState(() => _currentPage = index);
-    HapticService.selection();
-    _entryController.reset();
-    _entryController.forward();
-  }
-
-  void _onNext() {
+  void _next() {
     HapticService.light();
-
-    if (_currentPage < _contents.length - 1) {
-      _pageController.nextPage(
-        duration: const Duration(milliseconds: 500),
-        curve: Curves.easeInOutCubic,
-      );
+    if (_page < _count - 1) {
+      _pages.nextPage(duration: const Duration(milliseconds: 380), curve: Curves.easeOutCubic);
     } else {
-      _completeOnboarding();
+      _finish();
     }
   }
 
-  Future<void> _completeOnboarding() async {
-    HapticService.medium();
-    
-    final name = _nameController.text.trim();
-    if (name.isNotEmpty) {
-      await PreferencesStore.setUserName(name);
-    }
-    if (_profileImagePath != null) {
-      await PreferencesStore.setUserProfilePicture(_profileImagePath!);
-    }
-
+  Future<void> _finish() async {
+    final n = _name.text.trim();
+    if (n.isNotEmpty) await PreferencesStore.setUserName(n);
+    await PreferencesStore.setAiAnalysisEnabled(_cloud);
+    await PreferencesStore.setModelPromptShown();
+    if (_getModel && !ModelManager.instance.isReady) ModelManager.instance.download();
     await PreferencesStore.completeOnboarding();
-    if (mounted) {
-      Navigator.of(context).pushReplacementNamed('/home');
-    }
+    HapticService.success();
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const AppShell()));
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = VoidTheme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
+    final vs = Vs.of(context);
+    final last = _page == _count - 1;
     return Scaffold(
-      backgroundColor: theme.bgPrimary,
-      body: AnimatedBuilder(
-        animation: _initialRevealController,
-        builder: (context, child) {
-          final reveal = Curves.easeOut.transform(
-              _initialRevealController.value);
-
-          return Opacity(
-            opacity: reveal,
-            child: Stack(
+      backgroundColor: vs.ground,
+      resizeToAvoidBottomInset: true,
+      body: SafeArea(
+        child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 12, 12, 0),
+            child: Row(children: [
+              const VsMark(size: 28),
+              const SizedBox(width: 10),
+              Text('VoidSpace', style: VsType.label(vs.ink).copyWith(fontFamily: VsType.display, fontSize: 18)),
+              const Spacer(),
+              if (!last)
+                VsButton(
+                  label: 'Skip',
+                  tone: VsButtonTone.plain,
+                  onPressed: () => _pages.animateToPage(_count - 1, duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic),
+                ),
+            ]),
+          ),
+          Expanded(
+            child: PageView(
+              controller: _pages,
+              onPageChanged: (p) => setState(() => _page = p),
               children: [
-                // ── LAYER 1: Rotating grid background ──
-                Positioned.fill(
-                  child: AnimatedBuilder(
-                    animation: _bgRotateController,
-                    builder: (context, child) {
-                      return CustomPaint(
-                        painter: OnboardingGridPainter(
-                          rotation:
-                              _bgRotateController.value * 2 * math.pi * 0.02,
-                          opacity: isDark ? 0.025 : 0.04,
-                          color: theme.textPrimary,
-                        ),
-                      );
-                    },
-                  ),
+                const _Page(
+                  title: 'Drop anything in.',
+                  body: 'Share a link, a photo or a PDF to VoidSpace from any app, or write a thought down. It lands on your Stream, newest first.',
+                  demo: _StreamDemo(),
                 ),
-
-                // ── LAYER 2: Floating particles ──
-                Positioned.fill(
-                  child: AnimatedBuilder(
-                    animation: _particleController,
-                    builder: (context, child) {
-                      return CustomPaint(
-                        painter: FloatingParticlesPainter(
-                          progress: _particleController.value,
-                          color: theme.textPrimary,
-                        ),
-                      );
-                    },
-                  ),
+                const _Page(
+                  title: 'Ask for it later.',
+                  body: 'Describe what it was about. VoidSpace brings it back and tells you why it matched.',
+                  demo: _RecallDemo(),
                 ),
-
-                // ── LAYER 3: Top & bottom edge vignettes ──
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: Column(
-                      children: [
-                        Container(
-                          height: 120,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                theme.bgPrimary.withValues(alpha: 0.8),
-                                theme.bgPrimary.withValues(alpha: 0.0),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const Spacer(),
-                        Container(
-                          height: 200,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.bottomCenter,
-                              end: Alignment.topCenter,
-                              colors: [
-                                theme.bgPrimary.withValues(alpha: 0.9),
-                                theme.bgPrimary.withValues(alpha: 0.0),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                const _Page(
+                  title: 'It stays on this phone.',
+                  body: 'No account and no sync. Lock it with your fingerprint, and back it all up as one file whenever you like.',
+                  demo: _KeepDemo(),
                 ),
-
-                // ── LAYER 4: Main content ──
-                SafeArea(
-                  child: Column(
-                    children: [
-                      const SizedBox(height: 20),
-
-                      // PageView with hero animations
-                      Expanded(
-                        child: PageView.builder(
-                          controller: _pageController,
-                          onPageChanged: _onPageChanged,
-                          physics: const BouncingScrollPhysics(),
-                          itemCount: _contents.length,
-                          itemBuilder: (context, index) {
-                            return _buildPage(
-                                theme, _contents[index], isDark);
-                          },
-                        ),
-                      ),
-
-                      // Bottom controls
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(28, 0, 28, 48),
-                        child: Column(
-                          children: [
-                            _buildPageIndicator(theme),
-                            const SizedBox(height: 36),
-                            _buildCTAButton(theme, isDark),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+                _Setup(
+                  name: _name,
+                  getModel: _getModel,
+                  cloud: _cloud,
+                  onModel: (v) => setState(() => _getModel = v),
+                  onCloud: (v) => setState(() => _cloud = v),
                 ),
               ],
             ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildPage(
-      VoidTheme theme, OnboardingContent content, bool isDark) {
-    return AnimatedBuilder(
-      animation: Listenable.merge([
-        _bgRotateController,
-        _pulseController,
-        _entryController,
-      ]),
-      builder: (context, child) {
-        final pulse = Curves.easeInOut.transform(_pulseController.value);
-        final entry = Curves.easeOutCubic.transform(_entryController.value);
-
-        if (content.isProfileSetup) {
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 32),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                /*
-                Transform.translate(
-                  offset: Offset(0, -12 * (1 - entry)),
-                  child: Opacity(
-                    opacity: entry,
-                    child: GestureDetector(
-                      onTap: _pickImage,
-                      child: Container(
-                        width: 140,
-                        height: 140,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: theme.textPrimary.withValues(alpha: 0.1), width: 1),
-                          color: theme.textPrimary.withValues(alpha: 0.05),
-                          image: _profileImagePath != null
-                              ? DecorationImage(
-                                  image: FileImage(File(_profileImagePath!)),
-                                  fit: BoxFit.cover,
-                                )
-                              : null,
-                        ),
-                        child: _profileImagePath == null
-                            ? Icon(Icons.add_a_photo_outlined, size: 40, color: theme.textSecondary)
-                            : null,
-                      ),
-                    ),
-                  ),
-                ),
-                */
-                const SizedBox(height: 60),
-                const SizedBox(height: 48),
-                Builder(builder: (context) {
-                  final subtitleEntry = Curves.easeOutCubic.transform((entry * 1.2 - 0.15).clamp(0.0, 1.0));
-                  return Transform.translate(
-                    offset: Offset(0, 12 * (1 - subtitleEntry)),
-                    child: Opacity(
-                      opacity: subtitleEntry,
-                      child: Text(
-                        "Identity",
-                        style: GoogleFonts.ibmPlexSans(
-                          fontSize: 15, fontWeight: FontWeight.w500, color: theme.accent,
-                        ),
-                      ),
-                    ),
-                  );
-                }),
-                const SizedBox(height: 12),
-                Transform.translate(
-                  offset: Offset(0, 18 * (1 - entry)),
-                  child: Opacity(
-                    opacity: entry,
-                    child: Text(
-                      "What should we call you?",
-                      style: GoogleFonts.dmSerifDisplay(
-                        fontSize: 24, letterSpacing: -0.3, color: theme.textPrimary,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 32),
-                Builder(builder: (context) {
-                  final descEntry = Curves.easeOutCubic.transform((entry * 1.4 - 0.4).clamp(0.0, 1.0));
-                  return Transform.translate(
-                    offset: Offset(0, 14 * (1 - descEntry)),
-                    child: Opacity(
-                      opacity: descEntry,
-                      child: TextField(
-                        controller: _nameController,
-                        style: GoogleFonts.ibmPlexSans(fontSize: 18, color: theme.textPrimary),
-                        textAlign: TextAlign.center,
-                        decoration: InputDecoration(
-                          hintText: "Enter your name",
-                          hintStyle: GoogleFonts.ibmPlexSans(color: theme.textSecondary.withValues(alpha: 0.5)),
-                          filled: true,
-                          fillColor: theme.textPrimary.withValues(alpha: 0.05),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(16),
-                            borderSide: BorderSide(color: theme.textPrimary.withValues(alpha: 0.1)),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(16),
-                            borderSide: BorderSide(color: theme.textPrimary.withValues(alpha: 0.1)),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(16),
-                            borderSide: BorderSide(color: theme.textPrimary.withValues(alpha: 0.4)),
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                }),
-              ],
-            ),
-          );
-        }
-
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              // ── Hero visual ──
-              Transform.translate(
-                offset: Offset(0, -12 * (1 - entry)),
-                child: Opacity(
-                  opacity: entry,
-                  child: Transform.scale(
-                    scale: 0.9 + 0.1 * entry,
-                    child: SizedBox(
-                      width: 280,
-                      height: 280,
-                      child: Stack(
-                        children: [
-                          // Multi-layer radial glow
-                          Center(
-                            child: Container(
-                              width: 240 + 30 * pulse,
-                              height: 240 + 30 * pulse,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: RadialGradient(
-                                  colors: [
-                                    theme.textPrimary.withValues(
-                                        alpha: (isDark ? 0.05 : 0.07) +
-                                            0.03 * pulse),
-                                    theme.textPrimary.withValues(
-                                        alpha: (isDark ? 0.015 : 0.025)),
-                                    Colors.transparent,
-                                  ],
-                                  stops: const [0.0, 0.5, 1.0],
-                                ),
-                              ),
-                            ),
-                          ),
-
-                          // Outer faint ring
-                          Center(
-                            child: Container(
-                              width: 260,
-                              height: 260,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: theme.textPrimary
-                                      .withValues(alpha: 0.03 + 0.02 * pulse),
-                                  width: 0.5,
-                                ),
-                              ),
-                            ),
-                          ),
-
-                          // Custom painter
-                          if (content.painterBuilder != null)
-                            Positioned.fill(
-                              child: CustomPaint(
-                                painter: content.painterBuilder!(
-                                  _bgRotateController.value,
-                                  pulse,
-                                  theme.textPrimary,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 52),
-
-              // ── Subtitle (small label above title) ──
-              Builder(builder: (context) {
-                final subtitleEntry = Curves.easeOutCubic
-                    .transform((entry * 1.2 - 0.15).clamp(0.0, 1.0));
-                return Transform.translate(
-                  offset: Offset(0, 12 * (1 - subtitleEntry)),
-                  child: Opacity(
-                    opacity: subtitleEntry,
-                    child: Text(
-                      content.subtitle,
-                      style: GoogleFonts.ibmPlexSans(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w500,
-                        color: theme.accent,
-                      ),
-                    ),
-                  ),
-                );
-              }),
-
-              const SizedBox(height: 12),
-
-              // ── Title ──
-              Transform.translate(
-                offset: Offset(0, 18 * (1 - entry)),
-                child: Opacity(
-                  opacity: entry,
-                  child: Text(
-                    content.title,
-                    style: GoogleFonts.dmSerifDisplay(
-                      fontSize: 28,
-                      letterSpacing: -0.3,
-                      color: theme.textPrimary,
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 6),
-
-              // ── Decorative line under title ──
-              Builder(builder: (context) {
-                final lineEntry = Curves.easeOutCubic
-                    .transform((entry * 1.4 - 0.35).clamp(0.0, 1.0));
-                return Opacity(
-                  opacity: lineEntry * 0.3,
-                  child: Container(
-                    width: 40 * lineEntry,
-                    height: 1,
-                    color: theme.textPrimary,
-                  ),
-                );
-              }),
-
-              const SizedBox(height: 20),
-
-              // ── Description ──
-              Builder(builder: (context) {
-                final descEntry = Curves.easeOutCubic
-                    .transform((entry * 1.4 - 0.4).clamp(0.0, 1.0));
-                return Transform.translate(
-                  offset: Offset(0, 14 * (1 - descEntry)),
-                  child: Opacity(
-                    opacity: descEntry,
-                    child: Text(
-                      content.description,
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.ibmPlexSans(
-                        fontSize: 15,
-                        height: 1.7,
-                        color: theme.textSecondary,
-                        letterSpacing: 0.3,
-                      ),
-                    ),
-                  ),
-                );
-              }),
-            ],
           ),
-        );
-      },
-    );
-  }
-
-  Widget _buildPageIndicator(VoidTheme theme) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: List.generate(
-        _contents.length,
-        (index) {
-          final isActive = _currentPage == index;
-          return AnimatedContainer(
-            duration: const Duration(milliseconds: 400),
-            curve: Curves.easeOutCubic,
-            margin: const EdgeInsets.symmetric(horizontal: 5),
-            height: 3,
-            width: isActive ? 32 : 8,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(1.5),
-              color: isActive
-                  ? theme.textPrimary.withValues(alpha: 0.9)
-                  : theme.textPrimary.withValues(alpha: 0.12),
-              boxShadow: isActive
-                  ? [
-                      BoxShadow(
-                        color: theme.textPrimary.withValues(alpha: 0.25),
-                        blurRadius: 10,
-                        spreadRadius: 1,
-                      ),
-                    ]
-                  : null,
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildCTAButton(VoidTheme theme, bool isDark) {
-    return AnimatedBuilder(
-      animation: _nameController,
-      builder: (context, child) {
-        final isLast = _currentPage == _contents.length - 1;
-        final bool isProfileSetupReady = _nameController.text.trim().isNotEmpty;
-        final bool isClickable = !isLast || isProfileSetupReady;
-        final bool showSolid = isClickable;
-
-        return GestureDetector(
-          onTap: isClickable ? _onNext : null,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 500),
-            curve: Curves.easeOutCubic,
-            width: double.infinity,
-            height: 58,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              color: showSolid
-                  ? theme.accent
-                  : theme.textPrimary.withValues(alpha: isDark ? 0.06 : 0.08),
-              border: Border.all(
-                color: theme.textPrimary
-                    .withValues(alpha: showSolid ? 0.0 : 0.10),
-                width: 1,
-              ),
-              boxShadow: showSolid
-                  ? [
-                      BoxShadow(
-                        color: theme.accent.withValues(alpha: 0.28),
-                        blurRadius: 24,
-                        spreadRadius: 0,
-                        offset: const Offset(0, 6),
-                      ),
-                      BoxShadow(
-                        color: theme.accent.withValues(alpha: 0.10),
-                        blurRadius: 60,
-                        spreadRadius: 0,
-                      ),
-                    ]
-                  : null,
-            ),
-            child: Center(
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 300),
-                switchInCurve: Curves.easeOut,
-                switchOutCurve: Curves.easeIn,
-                child: Row(
-                  key: ValueKey(isLast),
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      isLast ? "Get started" : "Continue",
-                      style: GoogleFonts.ibmPlexSans(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: showSolid ? theme.onAccent : theme.textPrimary.withValues(alpha: 0.5),
-                      ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
+            child: Row(children: [
+              Semantics(
+                label: 'Step ${_page + 1} of $_count',
+                child: Row(children: [
+                  for (var i = 0; i < _count; i++)
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 250),
+                      margin: const EdgeInsets.only(right: 6),
+                      width: i == _page ? 22 : 8,
+                      height: 8,
+                      decoration: BoxDecoration(color: i == _page ? vs.signal : vs.rule, borderRadius: BorderRadius.circular(4)),
                     ),
-                    if (!isLast) ...[
-                      const SizedBox(width: 8),
-                      Icon(
-                        Icons.arrow_forward_rounded,
-                        size: 16,
-                        color: theme.onAccent,
-                      ),
-                    ],
-                  ],
-                ),
+                ]),
               ),
-            ),
+              const Spacer(),
+              VsButton(label: last ? 'Open my Stream' : 'Next', onPressed: _next),
+            ]),
           ),
-        );
-      }
+        ]),
+      ),
     );
   }
 }
 
-class OnboardingContent {
-  final String title;
-  final String subtitle;
-  final String description;
-  final CustomPainter Function(double progress, double pulse, Color color)?
-      painterBuilder;
-  final bool isProfileSetup;
+class _Page extends StatelessWidget {
+  const _Page({required this.title, required this.body, required this.demo});
+  final String title, body;
+  final Widget demo;
 
-  OnboardingContent({
-    this.title = '',
-    this.subtitle = '',
-    this.description = '',
-    this.painterBuilder,
-    this.isProfileSetup = false,
-  });
+  @override
+  Widget build(BuildContext context) {
+    final vs = Vs.of(context);
+    return LayoutBuilder(
+      builder: (context, c) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: c.maxHeight),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              IgnorePointer(child: ExcludeSemantics(child: demo)),
+              const SizedBox(height: 36),
+              Text(title, style: VsType.hero(vs.ink)),
+              const SizedBox(height: 14),
+              Text(body, style: VsType.reading(vs.slate)),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+final _demoNow = DateTime(2026, 12, 10, 9, 42);
+VoidItem _demo(String id, String type, String title, String gist, {String content = '', int minutes = 0}) => VoidItem(
+      id: id,
+      type: type,
+      content: content.isEmpty ? title : content,
+      title: title,
+      tldr: gist,
+      createdAt: _demoNow.subtract(Duration(minutes: minutes)),
+    );
+
+class _DemoFrame extends StatelessWidget {
+  const _DemoFrame({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    final vs = Vs.of(context);
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(color: vs.sheet, borderRadius: BorderRadius.circular(24), border: Border.all(color: vs.rule)),
+      clipBehavior: Clip.antiAlias,
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: child,
+    );
+  }
+}
+
+class _StreamDemo extends StatelessWidget {
+  const _StreamDemo();
+  @override
+  Widget build(BuildContext context) {
+    final vs = Vs.of(context);
+    return _DemoFrame(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(padding: const EdgeInsets.fromLTRB(20, 10, 20, 2), child: Text('Today', style: VsType.day(vs.ink))),
+        ItemRow(
+          item: _demo('a', 'link', 'Why readers do not block writers', 'SQLite WAL mode, explained with diagrams.', content: 'https://sqlite.org/wal.html'),
+          spine: SpinePos.first,
+        ),
+        ItemRow(item: _demo('b', 'note', 'Gift idea for Mira', 'The ceramic pour-over set from the market.', minutes: 75), spine: SpinePos.middle),
+        ItemRow(item: _demo('c', 'pdf', 'Lease agreement.pdf', 'Signed copy, renewal due in March.', minutes: 190), spine: SpinePos.last),
+      ]),
+    );
+  }
+}
+
+class _RecallDemo extends StatelessWidget {
+  const _RecallDemo();
+  @override
+  Widget build(BuildContext context) {
+    final vs = Vs.of(context);
+    return _DemoFrame(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(
+          margin: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          decoration: BoxDecoration(color: vs.ground, borderRadius: BorderRadius.circular(16), border: Border.all(color: vs.rule)),
+          child: Row(children: [
+            Icon(Icons.search_rounded, color: vs.signal),
+            const SizedBox(width: 10),
+            Expanded(child: Text('that thing about database locks', style: VsType.body(vs.ink))),
+          ]),
+        ),
+        ItemRow(
+          item: _demo('a', 'link', 'Why readers do not block writers', 'SQLite WAL mode, explained with diagrams.', content: 'https://sqlite.org/wal.html'),
+          reason: 'same idea',
+          reasonIsMeaning: true,
+        ),
+      ]),
+    );
+  }
+}
+
+class _KeepDemo extends StatelessWidget {
+  const _KeepDemo();
+  @override
+  Widget build(BuildContext context) {
+    return const _DemoFrame(
+      child: Column(children: [
+        VsRow(icon: Icons.phone_android_rounded, title: 'Stored on this phone', subtitle: 'SQLite, no account'),
+        VsRow(icon: Icons.blur_on_rounded, title: 'Search runs offline', subtitle: 'A small on-device model'),
+        VsRow(icon: Icons.fingerprint_rounded, title: 'Locked when you want', subtitle: 'Fingerprint or screen lock'),
+        VsRow(icon: Icons.archive_outlined, title: 'One-file backups', subtitle: 'Every item and its files'),
+      ]),
+    );
+  }
+}
+
+class _Setup extends StatelessWidget {
+  const _Setup({required this.name, required this.getModel, required this.cloud, required this.onModel, required this.onCloud});
+  final TextEditingController name;
+  final bool getModel, cloud;
+  final ValueChanged<bool> onModel, onCloud;
+
+  @override
+  Widget build(BuildContext context) {
+    final vs = Vs.of(context);
+    return ListView(padding: const EdgeInsets.fromLTRB(24, 20, 24, 12), children: [
+      Text('Two choices, then you are in.', style: VsType.hero(vs.ink).copyWith(fontSize: 34)),
+      const SizedBox(height: 12),
+      Text('Both can be changed later in Vault.', style: VsType.body(vs.slate)),
+      const SizedBox(height: 26),
+      Text('Your name', style: VsType.label(vs.slate)),
+      const SizedBox(height: 8),
+      TextField(
+        controller: name,
+        textCapitalization: TextCapitalization.words,
+        style: VsType.body(vs.ink),
+        decoration: InputDecoration(
+          hintText: 'Shown on your Vault, nowhere else',
+          hintStyle: VsType.body(vs.slate),
+          filled: true,
+          fillColor: vs.sheet,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: vs.rule)),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: vs.signal, width: 2)),
+        ),
+      ),
+      const SizedBox(height: 24),
+      VsGroup(children: [
+        VsRow(
+          icon: Icons.blur_on_rounded,
+          title: 'Smart search',
+          subtitle: 'Find things by meaning. Downloads a 23 MB model once; it runs offline.',
+          trailing: Switch(value: getModel, onChanged: onModel),
+        ),
+        VsRow(
+          icon: Icons.cloud_outlined,
+          title: 'Cloud summaries',
+          subtitle: 'New drops are sent to a Cloudflare worker for a title, gist and shelves.',
+          trailing: Switch(value: cloud, onChanged: onCloud),
+        ),
+      ]),
+    ]);
+  }
 }
