@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 
 import '../db/app_database.dart';
@@ -210,5 +212,21 @@ class VoidStore {
 
   static Future<void> clear() async {
     await repo.clear();
+  }
+
+  /// Erase everything, including locally stored attachment files.
+  /// Returns how many items were removed.
+  static Future<int> purgeAll() async {
+    final items = await repo.all(includeDeleted: true);
+    for (final i in items) {
+      final p = i.imageUrl;
+      if (p == null || p.isEmpty || p.startsWith('http')) continue;
+      try {
+        final f = File(p);
+        if (await f.exists()) await f.delete();
+      } catch (_) {}
+    }
+    await repo.clear();
+    return items.length;
   }
 }

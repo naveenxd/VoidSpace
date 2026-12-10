@@ -30,6 +30,7 @@ import 'package:void_space/services/link_metadata_service.dart';
 import 'components/detail_metadata.dart';
 import 'components/edit_item_form.dart';
 import 'components/link_card.dart';
+import 'components/share_sheet.dart';
 import 'components/summary_section.dart';
 
 class ItemDetailScreen extends StatefulWidget {
@@ -193,188 +194,16 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   }
 
   void _showShareMenu() {
-    final theme = VoidTheme.of(context);
     HapticService.medium();
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: theme.bgCard,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (sheetContext) {
-        bool isSharingPdf = false;
-        bool isSharingWebsite = false;
-
-        return StatefulBuilder(
-          builder: (context, setSheetState) {
-            return Container(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: theme.textPrimary.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    'SHARE AS',
-                    style: GoogleFonts.ibmPlexMono(
-                      color: theme.textSecondary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 2,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  // 1. FILE MODE (Image, PDF File, generic File)
-                  if (isFileType(_editedItem.type)) ...[
-                    _buildShareOption(
-                      icon: getIconForType(_editedItem.type),
-                      label: 'Original ${_editedItem.type.toUpperCase()}',
-                      onTap: () {
-                        Navigator.pop(context);
-                        _shareOriginalFile();
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-
-                  // 2. LINK MODE
-                  if (_editedItem.type == 'link') ...[
-                    _buildShareOption(
-                      icon: Icons.link_rounded,
-                      label: 'Share Original Link',
-                      onTap: () {
-                        Navigator.pop(context);
-                        SharePlus.instance.share(ShareParams(text: _editedItem.content));
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    _buildShareOption(
-                      icon: Icons.copy_all_rounded,
-                      label: 'Copy URL',
-                      onTap: () {
-                        Navigator.pop(context);
-                        Clipboard.setData(ClipboardData(text: _editedItem.content));
-                        VoidSnackBar.show(context, message: 'URL copied to clipboard');
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-
-                  // 3. DOCUMENT EXPORTS (Notes and Images)
-                  if (_editedItem.type == 'note' || _editedItem.type == 'image') ...[
-                    _buildShareOption(
-                      icon: Icons.picture_as_pdf_rounded,
-                      label: 'PDF Document',
-                      isLoading: isSharingPdf,
-                      onTap: () async {
-                        if (isSharingPdf) return;
-                        setSheetState(() => isSharingPdf = true);
-                        await _shareAsPdf(sheetContext);
-                        if (context.mounted) setSheetState(() => isSharingPdf = false);
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    _buildShareOption(
-                      icon: Icons.description_outlined,
-                      label: 'Markdown Document (.md)',
-                      onTap: () {
-                        Navigator.pop(context);
-                        _shareAsMarkdown();
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-
-                  // 4. SHARED WEB PREVIEW (Notes, Links, and Images)
-                  if (_editedItem.type == 'note' || _editedItem.type == 'link' || _editedItem.type == 'image') ...[
-                    _buildShareOption(
-                      icon: Icons.public_rounded,
-                      label: 'Share as Website',
-                      isLoading: isSharingWebsite,
-                      onTap: () async {
-                        if (isSharingWebsite) return;
-                        setSheetState(() => isSharingWebsite = true);
-                        await _shareAsWebsite(sheetContext);
-                        if (context.mounted) setSheetState(() => isSharingWebsite = false);
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    _buildShareOption(
-                      icon: Icons.text_fields_rounded,
-                      label: 'Rich Text Message',
-                      onTap: () {
-                        Navigator.pop(context);
-                        _shareAsText();
-                      },
-                    ),
-                  ],
-
-                  SizedBox(height: MediaQuery.of(context).padding.bottom),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Widget _buildShareOption({
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-    bool isLoading = false,
-  }) {
-    final theme = VoidTheme.of(context);
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: theme.textPrimary.withValues(alpha: 0.05),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: theme.borderSubtle),
-        ),
-        child: Row(
-          children: [
-            if (isLoading)
-              SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(theme.textPrimary),
-                ),
-              )
-            else
-              Icon(icon, color: theme.textPrimary, size: 24),
-            const SizedBox(width: 16),
-            Text(
-              label,
-              style: GoogleFonts.ibmPlexSans(
-                color: theme.textPrimary,
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            const Spacer(),
-            Icon(
-              Icons.arrow_forward_ios_rounded,
-              color: theme.textPrimary.withValues(alpha: 0.24),
-              size: 16,
-            ),
-          ],
-        ),
+    ShareSheet.show(
+      context,
+      ShareSheet(
+        item: _editedItem,
+        onOriginalFile: _shareOriginalFile,
+        onMarkdown: _shareAsMarkdown,
+        onText: _shareAsText,
+        onPdf: _shareAsPdf,
+        onWebsite: _shareAsWebsite,
       ),
     );
   }

@@ -15,7 +15,6 @@ import 'package:share_plus/share_plus.dart';
 // import 'about_screen.dart';
 import '../../data/stores/void_store.dart';
 import '../../data/stores/preferences_store.dart';
-import '../../data/models/void_item.dart';
 import '../../services/security_service.dart';
 import '../../services/backup_service.dart';
 import '../../services/haptic_service.dart';
@@ -27,10 +26,13 @@ import '../theme/theme_provider.dart';
 // Extracted components
 import 'components/profile_tiles.dart';
 import 'components/model_tile.dart';
-import 'components/glitchy_404.dart';
+import 'components/import_sheet.dart';
+import 'components/vault_stats_section.dart';
+import '../../services/vault_stats.dart';
 import '../widgets/glass_card.dart';
 import '../painters/custom_painters.dart';
 import '../widgets/void_snackbar.dart';
+import '../widgets/void_dialog.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -41,12 +43,7 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen>
     with TickerProviderStateMixin {
   bool _isLockEnabled = false;
-  int _itemCount = 0;
-  int _linkCount = 0;
-  int _noteCount = 0;
-  int _imageCount = 0;
-  int _fileCount = 0;
-  String _storageSize = "0 KB";
+  VaultStats _stats = VaultStats.empty;
   
   String _displayName = PreferencesStore.userName;
   String _systemId = PreferencesStore.userSystemId;
@@ -98,21 +95,12 @@ class _ProfileScreenState extends State<ProfileScreen>
   Future<void> _loadData() async {
     final enabled = await SecurityService.isLockEnabled();
     final items = await VoidStore.all();
-    final links = items.where((i) => i.type == 'link').length;
-    final notes = items.where((i) => i.type == 'note').length;
-    final images = items.where((i) => i.type == 'image').length;
-    final files = items.where((i) => i.type == 'pdf' || i.type == 'file').length;
-    final size = (items.length * 0.45).toStringAsFixed(1);
+    final stats = await VaultStats.compute(items);
 
     if (!mounted) return;
     setState(() {
       _isLockEnabled = enabled;
-      _itemCount = items.length;
-      _linkCount = links;
-      _noteCount = notes;
-      _imageCount = images;
-      _fileCount = files;
-      _storageSize = "$size KB";
+      _stats = stats;
       _displayName = PreferencesStore.userName;
       _profilePicPath = PreferencesStore.userProfilePicture;
       _systemId = PreferencesStore.userSystemId;
@@ -161,7 +149,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                   const SizedBox(height: 32),
                   _buildSectionTitle("VAULT METRICS", theme),
                   const SizedBox(height: 12),
-                  _buildStatsSection(theme),
+                  VaultStatsSection(stats: _stats, dataStream: _dataStreamController, statsAnim: _statsAnimController),
                   const SizedBox(height: 32),
                   _buildSectionTitle("SECURITY", theme),
                   const SizedBox(height: 12),
@@ -462,7 +450,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         final importedItems = await BackupService.decode(await file.readAsBytes(), mediaDir);
 
         if (mounted) {
-          _showImportBottomSheet(context, VoidTheme.of(context), importedItems);
+          ImportSheet.show(context, importedItems, onChanged: _loadData);
         }
       }
     } catch (e) {
@@ -476,220 +464,21 @@ class _ProfileScreenState extends State<ProfileScreen>
     }
   }
 
-  void _showImportBottomSheet(BuildContext context, VoidTheme theme, List<VoidItem> importedItems) {
-    showModalBottomSheet(
+  Future<void> _purgeVault() async {
+    HapticService.heavy();
+    final confirm = await VoidDialog.show(
       context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (ctx) {
-        return Container(
-          margin: const EdgeInsets.all(16),
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: const Color(0xFF1A1A1C), // Deep premium greyish background
-            borderRadius: BorderRadius.circular(32),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.1), width: 1),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.5),
-                blurRadius: 40,
-                spreadRadius: 10,
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Drag indicator pill
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-              // Header
-              Text(
-                'Import Vault',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.ibmPlexMono(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
-                  letterSpacing: 1.5,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Found ${importedItems.length} items in the backup file.',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.ibmPlexSans(
-                  color: Colors.white.withValues(alpha: 0.6),
-                  fontSize: 14,
-                ),
-              ),
-              const SizedBox(height: 32),
-              
-              // MERGE OPTION
-              GestureDetector(
-                onTap: () async {
-                  HapticService.selection();
-                  Navigator.pop(ctx);
-                  int added = 0;
-                  int skipped = 0;
-                  final existingIds = await VoidStore.existingIds();
-                  final fresh = importedItems.where((i) => !existingIds.contains(i.id)).toList();
-                  await VoidStore.addRaw(fresh);
-                  added = fresh.length;
-                  skipped = importedItems.length - fresh.length;
-                  if (!context.mounted) return;
-                  VoidSnackBar.show(
-                    context,
-                    message: 'Merged. $added added, $skipped skipped.',
-                    icon: Icons.merge_type,
-                  );
-                  _loadData();
-                },
-                child: Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.05),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.1),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.call_merge_rounded, color: Colors.white, size: 24),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Merge Keep Existing',
-                              style: GoogleFonts.ibmPlexSans(
-                                color: Colors.white,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Safely add new items without overwriting current data.',
-                              style: GoogleFonts.ibmPlexSans(
-                                color: Colors.white.withValues(alpha: 0.6),
-                                fontSize: 13,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              
-              const SizedBox(height: 16),
-              
-              // REPLACE OPTION
-              GestureDetector(
-                onTap: () async {
-                  HapticService.heavy();
-                  Navigator.pop(ctx);
-                  await VoidStore.clear();
-                  await VoidStore.addRaw(importedItems);
-                  if (!context.mounted) return;
-                  VoidSnackBar.show(
-                    context,
-                    message: 'Data replaced. ${importedItems.length} loaded.',
-                    icon: Icons.warning_amber_rounded,
-                  );
-                  _loadData();
-                },
-                child: Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: Colors.redAccent.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.redAccent.withValues(alpha: 0.3)),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.redAccent.withValues(alpha: 0.15),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.delete_sweep_rounded, color: Colors.redAccent, size: 24),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Erase & Replace All',
-                              style: GoogleFonts.ibmPlexSans(
-                                color: Colors.redAccent,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Permanently destroy current vault and load backup.',
-                              style: GoogleFonts.ibmPlexSans(
-                                color: Colors.redAccent.withValues(alpha: 0.8),
-                                fontSize: 13,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              
-              const SizedBox(height: 24),
-              // Cancel Button
-              TextButton(
-                onPressed: () {
-                  HapticService.light();
-                  Navigator.pop(ctx);
-                },
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  backgroundColor: Colors.white.withValues(alpha: 0.05),
-                ),
-                child: Text(
-                  'Cancel',
-                  style: GoogleFonts.ibmPlexSans(
-                    color: Colors.white.withValues(alpha: 0.8),
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      }
+      title: 'PURGE VAULT?',
+      message: 'This permanently deletes every item and its attachments. '
+          'Export a backup first if you might want them back. This cannot be undone.',
+      confirmText: 'ERASE EVERYTHING',
+      icon: Icons.delete_forever_rounded,
     );
+    if (confirm != true) return;
+    final removed = await VoidStore.purgeAll();
+    if (!mounted) return;
+    VoidSnackBar.show(context, message: 'Vault purged ($removed items erased).', icon: Icons.delete_forever_rounded);
+    _loadData();
   }
 
   Widget _buildDangerSection(VoidTheme theme) {
@@ -700,10 +489,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         iconColor: Colors.redAccent,
         title: 'Purge Vault',
         subtitle: 'Permanently erase all data',
-        onTap: () {
-          HapticService.heavy();
-          // TODO: Implement purge with confirmation
-        },
+        onTap: _purgeVault,
       ),
     );
   }
@@ -726,305 +512,6 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 */
-
-  Widget _buildStatsSection(VoidTheme theme) {
-    if (_itemCount == 0) {
-      return _buildEmptyStatsPlaceholder();
-    }
-
-    return AnimatedBuilder(
-      animation: _statsAnimController,
-      builder: (context, _) {
-        return Column(
-          children: [
-            // 1. Main Data Core (Full Width)
-            GlassCard(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  theme.textPrimary.withValues(alpha: 0.08),
-                  theme.textPrimary.withValues(alpha: 0.02),
-                ],
-              ),
-              padding: EdgeInsets.zero,
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: CustomPaint(
-                      painter: TechRingPainter(_dataStreamController.value),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildDataCoreHeader(),
-                        const SizedBox(height: 20),
-                        _buildItemCountDisplay(theme),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            
-            // 2. 2x2 Grid of Modules
-            Row(
-              children: [
-                Expanded(
-                  child: _buildStatModule("Links", _linkCount.toString(), Icons.link_rounded, Colors.cyanAccent, theme),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _buildStatModule("Notes", _noteCount.toString(), Icons.sticky_note_2_outlined, Colors.purpleAccent, theme),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildStatModule("Images", _imageCount.toString(), Icons.image_outlined, Colors.orangeAccent, theme),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _buildStatModule("Files", _fileCount.toString(), Icons.insert_drive_file_outlined, Colors.greenAccent, theme),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            _buildStorageBar(theme),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _buildDataCoreHeader() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(
-            color: Colors.cyanAccent.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Icon(Icons.hub_rounded, color: Colors.cyanAccent, size: 14),
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: BoxDecoration(
-            color: Colors.cyanAccent.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 6,
-                height: 6,
-                decoration: BoxDecoration(
-                  color: Colors.cyanAccent,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                "ACTIVE",
-                style: GoogleFonts.ibmPlexMono(
-                  fontSize: 9,
-                  color: Colors.cyanAccent,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildItemCountDisplay(VoidTheme theme) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        TweenAnimationBuilder<int>(
-          tween: IntTween(begin: 0, end: _itemCount),
-          duration: const Duration(seconds: 1),
-          builder: (context, val, _) => Text(
-            val.toString(),
-            style: GoogleFonts.ibmPlexSans(
-              fontSize: 48,
-              fontWeight: FontWeight.bold,
-              color: theme.textPrimary,
-              height: 1.0,
-            ),
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          "Total Items",
-          style: GoogleFonts.ibmPlexMono(
-            fontSize: 11,
-            color: theme.textSecondary,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildStatModule(
-      String label, String value, IconData icon, Color color, VoidTheme theme) {
-    return GlassCard(
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          color.withValues(alpha: 0.08),
-          Colors.transparent,
-        ],
-      ),
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(icon, size: 14, color: color),
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                label,
-                style: GoogleFonts.ibmPlexMono(
-                  fontSize: 11,
-                  color: theme.textSecondary,
-                ),
-              ),
-              Text(
-                value,
-                style: GoogleFonts.ibmPlexSans(
-                  fontSize: 24,
-                  color: theme.textPrimary,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStorageBar(VoidTheme theme) {
-    return GlassCard(
-      gradient: LinearGradient(
-        colors: [theme.textPrimary.withValues(alpha: 0.05), Colors.transparent],
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: Colors.greenAccent.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(Icons.storage_rounded, size: 16, color: Colors.greenAccent),
-          ),
-          const SizedBox(width: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                "Storage",
-                style: GoogleFonts.ibmPlexMono(
-                  fontSize: 11,
-                  color: theme.textSecondary,
-                ),
-              ),
-              Text(
-                _storageSize,
-                style: GoogleFonts.ibmPlexSans(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                  color: theme.textPrimary,
-                ),
-              ),
-            ],
-          ),
-          const Spacer(),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: SizedBox(
-              height: 8,
-              width: 80,
-              child: Row(
-                children: [
-                  Expanded(flex: 3, child: Container(color: Colors.blueAccent)),
-                  const SizedBox(width: 2),
-                  Expanded(flex: 2, child: Container(color: Colors.cyanAccent)),
-                  const SizedBox(width: 2),
-                  Expanded(flex: 5, child: Container(color: theme.textPrimary.withValues(alpha: 0.1))),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildEmptyStatsPlaceholder() {
-    // This widget doesn't strictly need theme since it's an error state using Glitchy404
-    // But for consistency let's update colors if used
-    // Actually it uses Colors.white.withValues, let's fix it if passed theme
-    return Consumer<ThemeProvider>(
-      builder: (context, provider, child) {
-         final theme = VoidTheme.of(context);
-         return GlassCard(
-          padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
-          child: Center(
-            child: Column(
-              children: [
-                const Glitchy404(),
-                const SizedBox(height: 32),
-                Text(
-                  "SIGNAL_LOST",
-                  style: GoogleFonts.ibmPlexMono(
-                    fontSize: 14,
-                    letterSpacing: 6,
-                    fontWeight: FontWeight.bold,
-                    color: theme.textPrimary.withValues(alpha: 0.9),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  "METRICS_UNAVAILABLE // RECOVERY_FAILED",
-                  style: GoogleFonts.ibmPlexMono(
-                    fontSize: 9,
-                    letterSpacing: 1,
-                    color: theme.textTertiary.withValues(alpha: 0.5),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      }
-    );
-  }
 
   Widget _buildSectionTitle(String title, VoidTheme theme) {
     return Padding(
