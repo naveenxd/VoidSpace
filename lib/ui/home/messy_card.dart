@@ -177,23 +177,23 @@ class _MessyCardState extends State<MessyCard> with TickerProviderStateMixin {
     switch (type) {
       case 'image':
         icon = Icons.image_rounded;
-        color = const Color(0xFF00F2AD);
+        color = const Color(0xFF6FE3B0);
         break;
       case 'pdf':
         icon = Icons.picture_as_pdf_rounded;
-        color = const Color(0xFFFF4D4D);
+        color = const Color(0xFFFF7A6B);
         break;
       case 'document':
         icon = Icons.description_rounded;
-        color = const Color(0xFFFFB34D);
+        color = const Color(0xFFF2A65A);
         break;
       case 'video':
         icon = Icons.video_file_rounded;
-        color = const Color(0xFFB34DFF);
+        color = const Color(0xFFB9A2FF);
         break;
       case 'social':
         icon = Icons.share_rounded;
-        color = const Color(0xFFFF4D94);
+        color = const Color(0xFFFF8FB1);
         break;
       default:
         icon = Icons.insert_drive_file_rounded;
@@ -301,7 +301,7 @@ class _MessyCardState extends State<MessyCard> with TickerProviderStateMixin {
                       )
                     else
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: theme.brightness == Brightness.dark ? 0.3 : 0.02),
+                        color: Colors.transparent,
                         blurRadius: 10,
                         offset: const Offset(0, 2),
                       ),
@@ -381,7 +381,7 @@ class _MessyCardState extends State<MessyCard> with TickerProviderStateMixin {
                                           const SizedBox(width: 4),
                                           Text(
                                             widget.item.type.toUpperCase(),
-                                            style: GoogleFonts.ibmPlexMono(
+                                            style: GoogleFonts.ibmPlexSans(
                                               color: typeColor,
                                               fontSize: 7,
                                               fontWeight: FontWeight.bold,
@@ -434,7 +434,7 @@ class _MessyCardState extends State<MessyCard> with TickerProviderStateMixin {
                                       Expanded(
                                         child: Text(
                                           Uri.parse(widget.item.content).host.replaceFirst('www.', '').toLowerCase(),
-                                          style: GoogleFonts.ibmPlexMono(
+                                          style: GoogleFonts.ibmPlexSans(
                                             color: typeColor.withValues(alpha: 0.5),
                                             fontSize: 8,
                                             fontWeight: FontWeight.w600,
@@ -482,8 +482,8 @@ class _MessyCardState extends State<MessyCard> with TickerProviderStateMixin {
                                     widget.matchReason!,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: GoogleFonts.ibmPlexMono(
-                                      color: const Color(0xFF00F2AD).withValues(alpha: 0.8),
+                                    style: GoogleFonts.ibmPlexSans(
+                                      color: const Color(0xFF6FE3B0).withValues(alpha: 0.8),
                                       fontSize: 8,
                                       fontWeight: FontWeight.w600,
                                       letterSpacing: 0.5,
@@ -506,7 +506,7 @@ class _MessyCardState extends State<MessyCard> with TickerProviderStateMixin {
                                         ),
                                         child: Text(
                                           '#$tag',
-                                          style: GoogleFonts.ibmPlexMono(
+                                          style: GoogleFonts.ibmPlexSans(
                                             color: typeColor.withValues(alpha: 0.6),
                                             fontSize: 7.5,
                                             fontWeight: FontWeight.w600,
@@ -518,7 +518,7 @@ class _MessyCardState extends State<MessyCard> with TickerProviderStateMixin {
                                           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
                                           child: Text(
                                             '...',
-                                            style: GoogleFonts.ibmPlexMono(
+                                            style: GoogleFonts.ibmPlexSans(
                                               color: theme.textTertiary,
                                               fontSize: 9,
                                               fontWeight: FontWeight.bold,
@@ -555,7 +555,7 @@ class _MessyCardState extends State<MessyCard> with TickerProviderStateMixin {
                                 child: Text(
                                   _formatDate(widget.item.createdAt),
                                   overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.ibmPlexMono(
+                                  style: GoogleFonts.ibmPlexSans(
                                     color: theme.textMuted,
                                     fontSize: 8,
                                     letterSpacing: 0.5,

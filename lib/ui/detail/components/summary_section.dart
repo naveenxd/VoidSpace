@@ -31,18 +31,18 @@ class SummarySection extends StatelessWidget {
               width: 3,
               height: 14,
               decoration: BoxDecoration(
-                color: Colors.blueAccent.withValues(alpha: 0.6),
+                color: Color(0xFF7DB9FF).withValues(alpha: 0.6),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
             const SizedBox(width: 10),
             Text(
-              'SUMMARY',
-              style: GoogleFonts.ibmPlexMono(
+              'Summary',
+              style: GoogleFonts.ibmPlexSans(
                 color: theme.textSecondary.withValues(alpha: theme.brightness == Brightness.dark ? 0.35 : 0.5),
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
-                letterSpacing: 2.5,
+                letterSpacing: 0.4,
               ),
             ),
             const Spacer(),
@@ -54,10 +54,10 @@ class SummarySection extends StatelessWidget {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: Colors.cyanAccent.withValues(alpha: 0.1),
+                      color: Color(0xFFFFC23D).withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
-                          color: Colors.cyanAccent.withValues(alpha: 0.2)),
+                          color: Color(0xFFFFC23D).withValues(alpha: 0.2)),
                     ),
                     child: Row(
                       children: [
@@ -67,17 +67,17 @@ class SummarySection extends StatelessWidget {
                             height: 10,
                             child: CircularProgressIndicator(
                               strokeWidth: 1.5,
-                              color: Colors.cyanAccent,
+                              color: Color(0xFFFFC23D),
                             ),
                           )
                         else
                           const Icon(Icons.auto_awesome_rounded,
-                              size: 10, color: Colors.cyanAccent),
+                              size: 10, color: Color(0xFFFFC23D)),
                         const SizedBox(width: 6),
                         Text(
-                          isGenerating ? 'THINKING...' : 'REFRESH',
-                          style: GoogleFonts.ibmPlexMono(
-                            color: Colors.cyanAccent,
+                          isGenerating ? 'Thinking...' : 'Refresh',
+                          style: GoogleFonts.ibmPlexSans(
+                            color: Color(0xFFFFC23D),
                             fontSize: 9,
                             fontWeight: FontWeight.bold,
                           ),
@@ -105,15 +105,15 @@ class SummarySection extends StatelessWidget {
                 Row(
                   children: [
                     const Icon(Icons.format_quote_rounded,
-                        color: Colors.cyanAccent, size: 20),
+                        color: Color(0xFFFFC23D), size: 20),
                     const SizedBox(width: 8),
                     Text(
                       'TL;DR',
-                      style: GoogleFonts.ibmPlexMono(
-                        color: Colors.cyanAccent,
+                      style: GoogleFonts.ibmPlexSans(
+                        color: Color(0xFFFFC23D),
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
-                        letterSpacing: 2,
+                        letterSpacing: 0.4,
                       ),
                     ),
                   ],

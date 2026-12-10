@@ -114,14 +114,14 @@ class _TagDialogState extends State<TagDialog> {
               TextField(
                 controller: _controller,
                 autofocus: true,
-                style: GoogleFonts.ibmPlexMono(
+                style: GoogleFonts.ibmPlexSans(
                   color: Colors.white,
                   fontSize: 16,
                 ),
                 textCapitalization: TextCapitalization.words,
                 decoration: InputDecoration(
                   hintText: 'Enter tag name...',
-                  hintStyle: GoogleFonts.ibmPlexMono(
+                  hintStyle: GoogleFonts.ibmPlexSans(
                     color: Colors.white24,
                     fontSize: 16,
                   ),
@@ -179,7 +179,7 @@ class _TagDialogState extends State<TagDialog> {
                         child: Center(
                           child: Text(
                             'Cancel',
-                            style: GoogleFonts.ibmPlexMono(
+                            style: GoogleFonts.ibmPlexSans(
                               color: Colors.white38,
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
@@ -202,7 +202,7 @@ class _TagDialogState extends State<TagDialog> {
                         child: Center(
                           child: Text(
                             'Add',
-                            style: GoogleFonts.ibmPlexMono(
+                            style: GoogleFonts.ibmPlexSans(
                               color: Colors.black,
                               fontSize: 13,
                               fontWeight: FontWeight.bold,

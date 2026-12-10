@@ -119,15 +119,15 @@ class AboutScreen extends StatelessWidget {
               shape: BoxShape.circle,
               color: theme.bgCard,
               border: Border.all(
-                  color: (theme.brightness == Brightness.dark ? Colors.cyanAccent : Colors.cyan).withValues(alpha: theme.brightness == Brightness.dark ? 0.3 : 0.4), width: 2),
+                  color: (theme.brightness == Brightness.dark ? Color(0xFFFFC23D) : Colors.cyan).withValues(alpha: theme.brightness == Brightness.dark ? 0.3 : 0.4), width: 2),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.cyanAccent.withValues(alpha: theme.brightness == Brightness.dark ? 0.1 : 0.05),
+                  color: Color(0xFFFFC23D).withValues(alpha: theme.brightness == Brightness.dark ? 0.1 : 0.05),
                   blurRadius: 30,
                   spreadRadius: 5,
                 ),
                 BoxShadow(
-                  color: Colors.purpleAccent.withValues(alpha: theme.brightness == Brightness.dark ? 0.05 : 0.02),
+                  color: Color(0xFFB9A2FF).withValues(alpha: theme.brightness == Brightness.dark ? 0.05 : 0.02),
                   blurRadius: 50,
                   spreadRadius: 10,
                 ),
@@ -147,20 +147,19 @@ class AboutScreen extends StatelessWidget {
           const SizedBox(height: 24),
           Text(
             "Naveen xD",
-            style: GoogleFonts.ibmPlexSans(
+            style: GoogleFonts.dmSerifDisplay(
               fontSize: 28,
-              fontWeight: FontWeight.bold,
               color: theme.textPrimary,
-              letterSpacing: -0.5,
+              letterSpacing: -0.3,
             ),
           ),
           const SizedBox(height: 8),
           Text(
             "A Developer",
-            style: GoogleFonts.ibmPlexMono(
+            style: GoogleFonts.ibmPlexSans(
               fontSize: 11,
-              color: theme.brightness == Brightness.dark ? Colors.cyanAccent : Colors.cyan[700],
-              letterSpacing: 2,
+              color: theme.brightness == Brightness.dark ? Color(0xFFFFC23D) : Colors.cyan[700],
+              letterSpacing: 0.4,
             ),
           ),
           const SizedBox(height: 16),
@@ -203,8 +202,8 @@ class AboutScreen extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                "CONNECT",
-                style: GoogleFonts.ibmPlexMono(
+                "Connect",
+                style: GoogleFonts.ibmPlexSans(
                   fontSize: 10,
                   color: theme.textTertiary,
                   fontWeight: FontWeight.bold,
@@ -297,15 +296,15 @@ class AboutScreen extends StatelessWidget {
               color: Colors.transparent,
               borderRadius: BorderRadius.circular(12),
               border:
-                  Border.all(color: (theme.brightness == Brightness.dark ? Colors.cyanAccent : Colors.cyan).withValues(alpha: 0.2)),
+                  Border.all(color: (theme.brightness == Brightness.dark ? Color(0xFFFFC23D) : Colors.cyan).withValues(alpha: 0.2)),
             ),
             child: Icon(Icons.rocket_launch_rounded,
-                color: theme.brightness == Brightness.dark ? Colors.cyanAccent : Colors.cyan, size: 20),
+                color: theme.brightness == Brightness.dark ? Color(0xFFFFC23D) : Colors.cyan, size: 20),
           ),
           const Spacer(),
           Text(
             "VOID SPACE",
-            style: GoogleFonts.ibmPlexMono(
+            style: GoogleFonts.ibmPlexSans(
               fontSize: 12,
               fontWeight: FontWeight.bold,
               color: theme.textPrimary,
@@ -316,7 +315,7 @@ class AboutScreen extends StatelessWidget {
             children: [
               Text(
                 "v1.1.0",
-                style: GoogleFonts.ibmPlexMono(
+                style: GoogleFonts.ibmPlexSans(
                   fontSize: 11,
                   color: theme.textSecondary,
                 ),
@@ -325,15 +324,15 @@ class AboutScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: Colors.greenAccent.withValues(alpha: 0.1),
+                  color: Color(0xFF6FE3B0).withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
-                  "STABLE",
-                  style: GoogleFonts.ibmPlexMono(
+                  "Stable",
+                  style: GoogleFonts.ibmPlexSans(
                     fontSize: 8,
                     fontWeight: FontWeight.bold,
-                    color: Colors.greenAccent,
+                    color: Color(0xFF6FE3B0),
                   ),
                 ),
               ),
@@ -342,10 +341,10 @@ class AboutScreen extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             "BUILD 2026.12",
-            style: GoogleFonts.ibmPlexMono(
+            style: GoogleFonts.ibmPlexSans(
               fontSize: 9,
               color: theme.textTertiary,
-              letterSpacing: 1,
+              letterSpacing: 0.4,
             ),
           ),
         ],
@@ -377,7 +376,7 @@ class AboutScreen extends StatelessWidget {
             children: [
               Text(
                 ">_ STACK",
-                style: GoogleFonts.ibmPlexMono(
+                style: GoogleFonts.ibmPlexSans(
                   fontSize: 10,
                   color: theme.textTertiary,
                   fontWeight: FontWeight.bold,
@@ -410,7 +409,7 @@ class AboutScreen extends StatelessWidget {
           children: [
             Text(
               "Made with ",
-              style: GoogleFonts.ibmPlexMono(
+              style: GoogleFonts.ibmPlexSans(
                 fontSize: 14,
                 fontWeight: FontWeight.w400,
                 color: theme.textPrimary.withValues(alpha: 0.5),
@@ -423,7 +422,7 @@ class AboutScreen extends StatelessWidget {
             ),
             Text(
               " by ",
-              style: GoogleFonts.ibmPlexMono(
+              style: GoogleFonts.ibmPlexSans(
                 fontSize: 14,
                 fontWeight: FontWeight.w400,
                 color: theme.textPrimary.withValues(alpha: 0.5),
@@ -431,7 +430,7 @@ class AboutScreen extends StatelessWidget {
             ),
             Text(
               "DEVH",
-              style: GoogleFonts.ibmPlexMono(
+              style: GoogleFonts.ibmPlexSans(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
                 color: theme.textPrimary.withValues(alpha: 0.9),

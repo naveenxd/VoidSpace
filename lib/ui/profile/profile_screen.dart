@@ -46,7 +46,6 @@ class _ProfileScreenState extends State<ProfileScreen>
   VaultStats _stats = VaultStats.empty;
   
   String _displayName = PreferencesStore.userName;
-  String _systemId = PreferencesStore.userSystemId;
   String? _profilePicPath = PreferencesStore.userProfilePicture;
   bool _isEditingName = false;
   final TextEditingController _nameController = TextEditingController();
@@ -103,7 +102,6 @@ class _ProfileScreenState extends State<ProfileScreen>
       _stats = stats;
       _displayName = PreferencesStore.userName;
       _profilePicPath = PreferencesStore.userProfilePicture;
-      _systemId = PreferencesStore.userSystemId;
       _nameController.text = _displayName;
     });
 
@@ -143,20 +141,20 @@ class _ProfileScreenState extends State<ProfileScreen>
                 children: [
                   _buildHeader(context, theme),
                   const SizedBox(height: 24),
-                  _buildSectionTitle("ACCOUNT", theme),
+                  _buildSectionTitle("Account", theme),
                   const SizedBox(height: 12),
                   _buildAccountSection(theme),
                   const SizedBox(height: 32),
-                  _buildSectionTitle("VAULT METRICS", theme),
+                  _buildSectionTitle("Vault metrics", theme),
                   const SizedBox(height: 12),
                   VaultStatsSection(stats: _stats, dataStream: _dataStreamController, statsAnim: _statsAnimController),
                   const SizedBox(height: 32),
-                  _buildSectionTitle("SECURITY", theme),
+                  _buildSectionTitle("Security", theme),
                   const SizedBox(height: 12),
                   _buildSecuritySection(theme),
                   if (isAiEnabled) ...[
                     const SizedBox(height: 28),
-                    _buildSectionTitle("AI SETTINGS", theme),
+                    _buildSectionTitle("Ai settings", theme),
                     const SizedBox(height: 12),
                     _buildAISettingsSection(theme),
                   ],
@@ -165,12 +163,12 @@ class _ProfileScreenState extends State<ProfileScreen>
                   const SizedBox(height: 12),
                   _buildDataSection(theme),
                   const SizedBox(height: 28),
-                  _buildSectionTitle("DANGER ZONE", theme),
+                  _buildSectionTitle("Danger zone", theme),
                   const SizedBox(height: 12),
                   _buildDangerSection(theme),
                   /*
                   const SizedBox(height: 32),
-                  _buildSectionTitle("SYSTEM", theme),
+                  _buildSectionTitle("System", theme),
                   const SizedBox(height: 12),
                   _buildAboutSection(theme),
                   */
@@ -292,11 +290,11 @@ class _ProfileScreenState extends State<ProfileScreen>
                       if (!_isEditingName) ...[
                         const SizedBox(height: 4),
                         Text(
-                          _systemId,
-                          style: GoogleFonts.ibmPlexMono(
-                            fontSize: 10,
+                          'Stored on this device',
+                          style: GoogleFonts.ibmPlexSans(
+                            fontSize: 12,
                             color: theme.textTertiary,
-                            letterSpacing: 1,
+                            letterSpacing: 0.4,
                           ),
                         ),
                       ],
@@ -313,7 +311,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                 icon: themeProvider.isDarkMode 
                     ? Icons.dark_mode_rounded 
                     : Icons.light_mode_rounded,
-                iconColor: themeProvider.isDarkMode ? Colors.purpleAccent : Colors.orangeAccent,
+                iconColor: themeProvider.isDarkMode ? Color(0xFFB9A2FF) : Colors.orangeAccent,
                 title: 'Dark Mode',
                 value: themeProvider.isDarkMode,
                 onChanged: (val) {
@@ -332,7 +330,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     return GlassCard(
       child: ToggleTile(
         icon: Icons.lock_outline_rounded,
-        iconColor: Colors.cyanAccent,
+        iconColor: Color(0xFFFFC23D),
         title: 'Vault Lock',
         value: _isLockEnabled,
         onChanged: (val) async {
@@ -471,7 +469,7 @@ class _ProfileScreenState extends State<ProfileScreen>
       title: 'PURGE VAULT?',
       message: 'This permanently deletes every item and its attachments. '
           'Export a backup first if you might want them back. This cannot be undone.',
-      confirmText: 'ERASE EVERYTHING',
+      confirmText: 'Erase everything',
       icon: Icons.delete_forever_rounded,
     );
     if (confirm != true) return;
@@ -483,10 +481,10 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   Widget _buildDangerSection(VoidTheme theme) {
     return GlassCard(
-      borderColor: Colors.redAccent.withValues(alpha: 0.2),
+      borderColor: Color(0xFFFF7A6B).withValues(alpha: 0.2),
       child: ActionTile(
         icon: Icons.delete_forever_rounded,
-        iconColor: Colors.redAccent,
+        iconColor: Color(0xFFFF7A6B),
         title: 'Purge Vault',
         subtitle: 'Permanently erase all data',
         onTap: _purgeVault,
@@ -529,9 +527,9 @@ class _ProfileScreenState extends State<ProfileScreen>
           const SizedBox(width: VoidDesign.spaceMD),
           Text(
             title,
-            style: GoogleFonts.ibmPlexMono(
+            style: GoogleFonts.ibmPlexSans(
               fontSize: 11,
-              letterSpacing: 3,
+              letterSpacing: 0.4,
               color: theme.textTertiary,
               fontWeight: FontWeight.w500,
             ),
@@ -545,10 +543,10 @@ class _ProfileScreenState extends State<ProfileScreen>
     return Center(
       child: Text(
         'void v1.0.0',
-        style: GoogleFonts.ibmPlexMono(
+        style: GoogleFonts.ibmPlexSans(
           fontSize: 10,
           color: theme.textPrimary.withValues(alpha: 0.1),
-          letterSpacing: 2,
+          letterSpacing: 0.4,
         ),
       ),
     );

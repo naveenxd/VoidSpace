@@ -69,12 +69,12 @@ class _ShareSheetState extends State<ShareSheet> {
           ),
           const SizedBox(height: 24),
           Text(
-            'SHARE AS',
-            style: GoogleFonts.ibmPlexMono(
+            'Share as',
+            style: GoogleFonts.ibmPlexSans(
               color: theme.textSecondary,
               fontSize: 12,
               fontWeight: FontWeight.bold,
-              letterSpacing: 2,
+              letterSpacing: 0.4,
             ),
           ),
           const SizedBox(height: 16),

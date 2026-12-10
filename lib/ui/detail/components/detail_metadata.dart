@@ -50,11 +50,11 @@ class DetailMetadata extends StatelessWidget {
                   const SizedBox(width: 6),
                   Text(
                     item.type.toUpperCase(),
-                    style: GoogleFonts.ibmPlexMono(
+                    style: GoogleFonts.ibmPlexSans(
                       color: typeColor,
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
-                      letterSpacing: 1,
+                      letterSpacing: 0.4,
                     ),
                   ),
                 ],
@@ -79,7 +79,7 @@ class DetailMetadata extends StatelessWidget {
                   const SizedBox(width: 6),
                   Text(
                     formatLivingDate(item.createdAt),
-                    style: GoogleFonts.ibmPlexMono(
+                    style: GoogleFonts.ibmPlexSans(
                       color: theme.textTertiary,
                       fontSize: 10,
                     ),
@@ -117,7 +117,7 @@ class DetailMetadata extends StatelessWidget {
                     ),
                     child: Text(
                       '#$tag',
-                      style: GoogleFonts.ibmPlexMono(
+                      style: GoogleFonts.ibmPlexSans(
                         color: theme.brightness == Brightness.dark 
                            ? typeColor.withValues(alpha: 0.9)
                            : typeColor.withValues(alpha: 1.0),
@@ -145,8 +145,8 @@ class DetailMetadata extends StatelessWidget {
                     Icon(Icons.add_rounded, size: 14, color: theme.textTertiary),
                     const SizedBox(width: 4),
                     Text(
-                      'ADD TAG',
-                      style: GoogleFonts.ibmPlexMono(
+                      'Add tag',
+                      style: GoogleFonts.ibmPlexSans(
                         color: theme.textTertiary,
                         fontSize: 10,
                         fontWeight: FontWeight.bold,

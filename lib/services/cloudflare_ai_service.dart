@@ -244,9 +244,9 @@ Respond ONLY with valid JSON:
             
             // If we still don't have a description, try label extraction
             if (description.isEmpty) {
-              title = _cleanValue(_extractLabel(cleanNested, 'TITLE'));
-              description = _cleanValue(_extractLabel(cleanNested, 'SUMMARY') ?? 
-                           _extractLabel(cleanNested, 'DESCRIPTION') ?? 
+              title = _cleanValue(_extractLabel(cleanNested, 'Title'));
+              description = _cleanValue(_extractLabel(cleanNested, 'Summary') ?? 
+                           _extractLabel(cleanNested, 'Description') ?? 
                            _extractLabel(cleanNested, 'DESC'));
               tldr = _cleanValue(_extractLabel(cleanNested, 'TLDR'));
               

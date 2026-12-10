@@ -72,11 +72,11 @@ class VaultStatsSection extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: _buildStatModule("Links", stats.links.toString(), Icons.link_rounded, Colors.cyanAccent, theme),
+                  child: _buildStatModule("Links", stats.links.toString(), Icons.link_rounded, Color(0xFFFFC23D), theme),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: _buildStatModule("Notes", stats.notes.toString(), Icons.sticky_note_2_outlined, Colors.purpleAccent, theme),
+                  child: _buildStatModule("Notes", stats.notes.toString(), Icons.sticky_note_2_outlined, Color(0xFFB9A2FF), theme),
                 ),
               ],
             ),
@@ -88,7 +88,7 @@ class VaultStatsSection extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: _buildStatModule("Files", stats.files.toString(), Icons.insert_drive_file_outlined, Colors.greenAccent, theme),
+                  child: _buildStatModule("Files", stats.files.toString(), Icons.insert_drive_file_outlined, Color(0xFF6FE3B0), theme),
                 ),
               ],
             ),
@@ -107,39 +107,10 @@ class VaultStatsSection extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
-            color: Colors.cyanAccent.withValues(alpha: 0.1),
+            color: Color(0xFFFFC23D).withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(8),
           ),
-          child: Icon(Icons.hub_rounded, color: Colors.cyanAccent, size: 14),
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: BoxDecoration(
-            color: Colors.cyanAccent.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 6,
-                height: 6,
-                decoration: BoxDecoration(
-                  color: Colors.cyanAccent,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                "ACTIVE",
-                style: GoogleFonts.ibmPlexMono(
-                  fontSize: 9,
-                  color: Colors.cyanAccent,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
+          child: Icon(Icons.hub_rounded, color: Color(0xFFFFC23D), size: 14),
         ),
       ],
     );
@@ -154,9 +125,8 @@ class VaultStatsSection extends StatelessWidget {
           duration: const Duration(seconds: 1),
           builder: (context, val, _) => Text(
             val.toString(),
-            style: GoogleFonts.ibmPlexSans(
+            style: GoogleFonts.dmSerifDisplay(
               fontSize: 48,
-              fontWeight: FontWeight.bold,
               color: theme.textPrimary,
               height: 1.0,
             ),
@@ -165,7 +135,7 @@ class VaultStatsSection extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           "Total Items",
-          style: GoogleFonts.ibmPlexMono(
+          style: GoogleFonts.ibmPlexSans(
             fontSize: 11,
             color: theme.textSecondary,
           ),
@@ -204,17 +174,16 @@ class VaultStatsSection extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: GoogleFonts.ibmPlexMono(
+                style: GoogleFonts.ibmPlexSans(
                   fontSize: 11,
                   color: theme.textSecondary,
                 ),
               ),
               Text(
                 value,
-                style: GoogleFonts.ibmPlexSans(
+                style: GoogleFonts.dmSerifDisplay(
                   fontSize: 24,
                   color: theme.textPrimary,
-                  fontWeight: FontWeight.bold,
                 ),
               ),
             ],
@@ -235,10 +204,10 @@ class VaultStatsSection extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: Colors.greenAccent.withValues(alpha: 0.1),
+              color: Color(0xFF6FE3B0).withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(Icons.storage_rounded, size: 16, color: Colors.greenAccent),
+            child: Icon(Icons.storage_rounded, size: 16, color: Color(0xFF6FE3B0)),
           ),
           const SizedBox(width: 12),
           Column(
@@ -246,7 +215,7 @@ class VaultStatsSection extends StatelessWidget {
             children: [
               Text(
                 "Storage",
-                style: GoogleFonts.ibmPlexMono(
+                style: GoogleFonts.ibmPlexSans(
                   fontSize: 11,
                   color: theme.textSecondary,
                 ),
@@ -260,23 +229,6 @@ class VaultStatsSection extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-          const Spacer(),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: SizedBox(
-              height: 8,
-              width: 80,
-              child: Row(
-                children: [
-                  Expanded(flex: 3, child: Container(color: Colors.blueAccent)),
-                  const SizedBox(width: 2),
-                  Expanded(flex: 2, child: Container(color: Colors.cyanAccent)),
-                  const SizedBox(width: 2),
-                  Expanded(flex: 5, child: Container(color: theme.textPrimary.withValues(alpha: 0.1))),
-                ],
-              ),
-            ),
           ),
         ],
       ),
@@ -298,10 +250,10 @@ class VaultStatsSection extends StatelessWidget {
                 const Glitchy404(),
                 const SizedBox(height: 32),
                 Text(
-                  "SIGNAL_LOST",
-                  style: GoogleFonts.ibmPlexMono(
+                  "Preview unavailable",
+                  style: GoogleFonts.ibmPlexSans(
                     fontSize: 14,
-                    letterSpacing: 6,
+                    letterSpacing: 0.4,
                     fontWeight: FontWeight.bold,
                     color: theme.textPrimary.withValues(alpha: 0.9),
                   ),
@@ -309,9 +261,9 @@ class VaultStatsSection extends StatelessWidget {
                 const SizedBox(height: 12),
                 Text(
                   "METRICS_UNAVAILABLE // RECOVERY_FAILED",
-                  style: GoogleFonts.ibmPlexMono(
+                  style: GoogleFonts.ibmPlexSans(
                     fontSize: 9,
-                    letterSpacing: 1,
+                    letterSpacing: 0.4,
                     color: theme.textTertiary.withValues(alpha: 0.5),
                   ),
                 ),

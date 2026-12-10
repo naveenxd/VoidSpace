@@ -50,7 +50,7 @@ class ShareApp extends StatelessWidget {
       themeMode: ThemeMode.dark,
       darkTheme: ThemeData(
         brightness: Brightness.dark,
-        scaffoldBackgroundColor: Colors.black,
+        scaffoldBackgroundColor: const Color(0xFF0C2226),
       ),
       home: const ShareLoaderScreen(),
     );

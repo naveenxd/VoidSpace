@@ -39,7 +39,7 @@ class ModelTile extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                 child: LinearProgressIndicator(
                   value: mm.progress > 0 ? mm.progress : null,
-                  color: const Color(0xFF00F2AD),
+                  color: const Color(0xFFFFC23D),
                   backgroundColor: theme.textPrimary.withValues(alpha: 0.08),
                 ),
               ),

@@ -2,6 +2,7 @@
 // Card to display link content
 
 import 'package:flutter/material.dart';
+import '../../utils/safe_url.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../theme/void_theme.dart';
@@ -19,7 +20,8 @@ class LinkCard extends StatelessWidget {
     return GestureDetector(
       onTap: () {
         HapticService.light();
-        launchUrl(Uri.parse(item.content));
+        final uri = safeWebUri(item.content);
+        if (uri != null) launchUrl(uri, mode: LaunchMode.externalApplication);
       },
       child: Container(
         padding: const EdgeInsets.all(18),
@@ -28,23 +30,23 @@ class LinkCard extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              Colors.blueAccent.withValues(alpha: 0.08),
-              Colors.blueAccent.withValues(alpha: 0.03),
+              Color(0xFF7DB9FF).withValues(alpha: 0.08),
+              Color(0xFF7DB9FF).withValues(alpha: 0.03),
             ],
           ),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.blueAccent.withValues(alpha: 0.15)),
+          border: Border.all(color: Color(0xFF7DB9FF).withValues(alpha: 0.15)),
         ),
         child: Row(
           children: [
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: Colors.blueAccent.withValues(alpha: 0.15),
+                color: Color(0xFF7DB9FF).withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: const Icon(Icons.open_in_new_rounded,
-                  color: Colors.blueAccent, size: 18),
+                  color: Color(0xFF7DB9FF), size: 18),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -52,12 +54,12 @@ class LinkCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'OPEN LINK',
-                    style: GoogleFonts.ibmPlexMono(
-                      color: Colors.blueAccent,
+                    'Open link',
+                    style: GoogleFonts.ibmPlexSans(
+                      color: Color(0xFF7DB9FF),
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
-                      letterSpacing: 1,
+                      letterSpacing: 0.4,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -65,7 +67,7 @@ class LinkCard extends StatelessWidget {
                     item.content,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.ibmPlexMono(
+                    style: GoogleFonts.ibmPlexSans(
                       color: theme.textSecondary.withValues(alpha: 0.5),
                       fontSize: 11,
                     ),
@@ -74,7 +76,7 @@ class LinkCard extends StatelessWidget {
               ),
             ),
             Icon(Icons.chevron_right_rounded,
-                color: Colors.blueAccent.withValues(alpha: 0.5), size: 20),
+                color: Color(0xFF7DB9FF).withValues(alpha: 0.5), size: 20),
           ],
         ),
       ),

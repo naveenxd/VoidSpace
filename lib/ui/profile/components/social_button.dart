@@ -65,7 +65,7 @@ class SocialButton extends StatelessWidget {
                 if (isFullWidth) const SizedBox(width: 8),
                 Text(
                   label,
-                  style: GoogleFonts.ibmPlexMono(
+                  style: GoogleFonts.ibmPlexSans(
                     fontSize: 13,
                     color: theme.textPrimary,
                     fontWeight: FontWeight.w500,

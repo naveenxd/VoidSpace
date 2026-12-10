@@ -57,7 +57,7 @@ class PreferencesStore {
     if (id == null) {
       final random = math.Random();
       final num = random.nextInt(900) + 100;
-      final suffixes = ['ALPHA', 'BETA', 'GAMMA', 'DELTA', 'OMEGA', 'SIGMA', 'EPSILON', 'ZETA', 'THETA', 'KAPPA'];
+      final suffixes = ['Alpha', 'BETA', 'Gamma', 'Delta', 'Omega', 'Sigma', 'Epsilon', 'ZETA', 'Theta', 'Kappa'];
       final suffix = suffixes[random.nextInt(suffixes.length)];
       id = 'ID: PX-$num-$suffix';
       _prefs?.setString(_keySystemId, id);

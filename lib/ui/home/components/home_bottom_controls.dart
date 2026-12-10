@@ -69,7 +69,7 @@ class HomeBottomControls extends StatelessWidget {
           BoxShadow(
             color: isSelectionMode
                 ? Colors.black.withValues(alpha: 0.1)
-                : Colors.black.withValues(alpha: theme.brightness == Brightness.dark ? 0.4 : 0.08),
+                : Colors.transparent,
             blurRadius: 24,
             offset: const Offset(0, 12),
           )
@@ -140,11 +140,11 @@ class HomeBottomControls extends StatelessWidget {
                   children: [
                     Text(
                       "$selectedCount SELECTED",
-                      style: GoogleFonts.ibmPlexMono(
+                      style: GoogleFonts.ibmPlexSans(
                         color: theme.textPrimary,
                         fontWeight: FontWeight.bold,
                         fontSize: 11,
-                        letterSpacing: 1,
+                        letterSpacing: 0.4,
                       ),
                     ),
                     const Spacer(),
@@ -154,8 +154,8 @@ class HomeBottomControls extends StatelessWidget {
                         onCancelSelection();
                       },
                       child: Text(
-                        "CANCEL",
-                        style: GoogleFonts.ibmPlexMono(
+                        "Cancel",
+                        style: GoogleFonts.ibmPlexSans(
                           color: theme.textTertiary,
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
@@ -180,19 +180,19 @@ class HomeBottomControls extends StatelessWidget {
       height: 52,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: isSelectionMode ? Colors.redAccent : theme.bgCard,
+        color: isSelectionMode ? Color(0xFFFF7A6B) : theme.accent,
         shape: BoxShape.circle,
         border: Border.all(
           color: isSelectionMode
-              ? Colors.redAccent
-              : theme.textPrimary.withValues(alpha: 0.1),
+              ? Color(0xFFFF7A6B)
+              : theme.accent,
           width: 1,
         ),
         boxShadow: [
           BoxShadow(
             color: isSelectionMode
-                ? Colors.redAccent.withValues(alpha: 0.2)
-                : Colors.black.withValues(alpha: theme.brightness == Brightness.dark ? 0.4 : 0.08),
+                ? Color(0xFFFF7A6B).withValues(alpha: 0.2)
+                : Colors.transparent,
             blurRadius: 24,
             offset: const Offset(0, 8),
           )
@@ -211,7 +211,7 @@ class HomeBottomControls extends StatelessWidget {
               child: IgnorePointer(
                 ignoring: isSelectionMode,
                 child: IconButton(
-                  icon: Icon(Icons.add, color: theme.textSecondary, size: 24),
+                  icon: Icon(Icons.add_rounded, color: theme.onAccent, size: 28),
                   onPressed: () {
                     searchFocusNode.unfocus();
                     HapticService.light();
@@ -234,7 +234,7 @@ class HomeBottomControls extends StatelessWidget {
                 ignoring: !isSelectionMode,
                 child: IconButton(
                   icon: Icon(Icons.delete_outline_rounded,
-                      color: theme.textPrimary, size: 22),
+                      color: Colors.white, size: 22),
                   onPressed: onDelete,
                 ),
               ),

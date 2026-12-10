@@ -73,7 +73,7 @@ String get xDevhToken {
   if (_cachedToken != null) return _cachedToken!;
 
   // Layer 1: compile-time injection (preferred)
-  const injected = String.fromEnvironment('XDEVH_TOKEN');
+  const injected = String.fromEnvironment('Xdevh_token');
   if (injected.isNotEmpty) {
     _cachedToken = injected;
     return _cachedToken!;

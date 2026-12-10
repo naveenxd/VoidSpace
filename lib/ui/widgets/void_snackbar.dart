@@ -39,7 +39,7 @@ class VoidSnackBar {
                   padding: const EdgeInsets.only(right: 12.0),
                   child: Icon(
                     isError ? Icons.error_outline : (icon ?? Icons.info_outline),
-                    color: isError ? Colors.redAccent : Colors.white,
+                    color: isError ? Color(0xFFFF7A6B) : Colors.white,
                     size: 20,
                   ),
                 ),

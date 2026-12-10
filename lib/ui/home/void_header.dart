@@ -4,7 +4,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'dart:io';
 import '../profile/profile_screen.dart';
 import '../../data/stores/preferences_store.dart';
-import '../theme/void_design.dart';
 import '../theme/void_theme.dart';
 import '../../services/haptic_service.dart';
 import '../utils/transitions.dart';
@@ -88,10 +87,9 @@ class VoidHeader extends StatelessWidget {
                             type: MaterialType.transparency,
                             child: Text(
                               'void',
-                              style: GoogleFonts.ibmPlexMono(
+                              style: GoogleFonts.dmSerifDisplay(
                                 fontSize: 28,
-                                fontWeight: FontWeight.w400,
-                                letterSpacing: -1.0,
+                                letterSpacing: -0.3,
                                 color: theme.textPrimary,
                               ),
                             ),
@@ -174,20 +172,16 @@ class VoidHeader extends StatelessWidget {
           duration: const Duration(milliseconds: 200),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           decoration: BoxDecoration(
-            color: isAllSelected
-                ? theme.textPrimary.withValues(alpha: 0.15)
-                : theme.textPrimary.withValues(alpha: 0.05),
-            borderRadius: BorderRadius.circular(VoidDesign.radiusMD),
+            color: isAllSelected ? theme.textPrimary : Colors.transparent,
+            borderRadius: BorderRadius.circular(100),
             border: Border.all(
-              color: isAllSelected
-                  ? theme.textPrimary.withValues(alpha: 0.3)
-                  : theme.borderSubtle,
+              color: isAllSelected ? theme.textPrimary : theme.borderMedium,
             ),
           ),
           child: Text(
             "All",
             style: GoogleFonts.ibmPlexSans(
-              color: isAllSelected ? theme.textPrimary : theme.textTertiary,
+              color: isAllSelected ? theme.bgPrimary : theme.textSecondary,
               fontSize: 13,
               fontWeight: isAllSelected ? FontWeight.w600 : FontWeight.w400,
             ),
@@ -212,13 +206,13 @@ class VoidHeader extends StatelessWidget {
             ),
             decoration: BoxDecoration(
               color: isSelected
-                  ? tagColor.withValues(alpha: 0.15)
-                  : theme.textPrimary.withValues(alpha: 0.05),
-              borderRadius: BorderRadius.circular(14),
+                  ? tagColor.withValues(alpha: 0.18)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(100),
               border: Border.all(
                 color: isSelected
                     ? tagColor.withValues(alpha: 0.4)
-                    : theme.textPrimary.withValues(alpha: 0.08),
+                    : theme.borderMedium,
               ),
             ),
             child: Row(
@@ -227,7 +221,7 @@ class VoidHeader extends StatelessWidget {
                 Text(
                   tag,
                   style: GoogleFonts.ibmPlexSans(
-                    color: isSelected ? tagColor : theme.textTertiary,
+                    color: isSelected ? tagColor : theme.textSecondary,
                     fontSize: 13,
                     fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
                   ),

@@ -38,17 +38,17 @@ class VoidDialog {
                       color: Colors.red.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(icon, color: Colors.redAccent, size: 32),
+                    child: Icon(icon, color: Color(0xFFFF7A6B), size: 32),
                   ),
                   const SizedBox(height: 24),
                   Text(
                     title,
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.ibmPlexMono(
+                    style: GoogleFonts.ibmPlexSans(
                       color: theme.textPrimary,
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
-                      letterSpacing: 1.5,
+                      letterSpacing: 0.4,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -73,7 +73,7 @@ class VoidDialog {
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                           ),
                           child: Text(
-                            "CANCEL", 
+                            "Cancel", 
                             style: TextStyle(
                               color: theme.textMuted, 
                               fontSize: 12, 
@@ -87,7 +87,7 @@ class VoidDialog {
                         child: ElevatedButton(
                           onPressed: () => Navigator.pop(context, true),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.redAccent,
+                            backgroundColor: Color(0xFFFF7A6B),
                             foregroundColor: Colors.white,
                             elevation: 0,
                             padding: const EdgeInsets.symmetric(vertical: 16),

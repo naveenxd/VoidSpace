@@ -1,25 +1,32 @@
 import 'package:flutter/material.dart';
 
+/// Design tokens. "Deep sea ledger": ink-teal ground, bone text, one saffron accent.
 class VoidTheme {
   final Color bgPrimary;
   final Color bgCard;
+  final Color bgRaised;
   final Color textPrimary;
   final Color textSecondary;
   final Color textTertiary;
   final Color textMuted;
   final Color borderSubtle;
   final Color borderMedium;
+  final Color accent;
+  final Color onAccent;
   final Brightness brightness;
 
   const VoidTheme({
     required this.bgPrimary,
     required this.bgCard,
+    required this.bgRaised,
     required this.textPrimary,
     required this.textSecondary,
     required this.textTertiary,
     required this.textMuted,
     required this.borderSubtle,
     required this.borderMedium,
+    required this.accent,
+    required this.onAccent,
     required this.brightness,
   });
 
@@ -28,27 +35,37 @@ class VoidTheme {
     return brightness == Brightness.dark ? dark : light;
   }
 
+  static const Color _bone = Color(0xFFEAF5F1);
+
   static final VoidTheme dark = VoidTheme(
-    bgPrimary: Colors.black,
-    bgCard: const Color(0xFF111111),
-    textPrimary: Colors.white,
-    textSecondary: Colors.white.withValues(alpha: 0.7),
-    textTertiary: Colors.white.withValues(alpha: 0.4),
-    textMuted: Colors.white.withValues(alpha: 0.25),
-    borderSubtle: Colors.white.withValues(alpha: 0.08),
-    borderMedium: Colors.white.withValues(alpha: 0.12),
+    bgPrimary: const Color(0xFF0C2226),
+    bgCard: const Color(0xFF123238),
+    bgRaised: const Color(0xFF1A424A),
+    textPrimary: _bone,
+    textSecondary: _bone.withValues(alpha: 0.74),
+    textTertiary: _bone.withValues(alpha: 0.5),
+    textMuted: _bone.withValues(alpha: 0.3),
+    borderSubtle: _bone.withValues(alpha: 0.09),
+    borderMedium: _bone.withValues(alpha: 0.16),
+    accent: const Color(0xFFFFC23D),
+    onAccent: const Color(0xFF1B1400),
     brightness: Brightness.dark,
   );
 
+  static const Color _ink = Color(0xFF0C2226);
+
   static final VoidTheme light = VoidTheme(
-    bgPrimary: const Color(0xFFF2F2F7), // iOS-like light gray
-    bgCard: const Color(0xFFFFFFFF),
-    textPrimary: Colors.black,
-    textSecondary: Colors.black.withValues(alpha: 0.7),
-    textTertiary: Colors.black.withValues(alpha: 0.4),
-    textMuted: Colors.black.withValues(alpha: 0.25),
-    borderSubtle: Colors.black.withValues(alpha: 0.08),
-    borderMedium: Colors.black.withValues(alpha: 0.12),
+    bgPrimary: const Color(0xFFE9F0ED),
+    bgCard: const Color(0xFFF8FBFA),
+    bgRaised: const Color(0xFFFFFFFF),
+    textPrimary: _ink,
+    textSecondary: _ink.withValues(alpha: 0.74),
+    textTertiary: _ink.withValues(alpha: 0.5),
+    textMuted: _ink.withValues(alpha: 0.3),
+    borderSubtle: _ink.withValues(alpha: 0.09),
+    borderMedium: _ink.withValues(alpha: 0.16),
+    accent: const Color(0xFFE8A200),
+    onAccent: const Color(0xFF1B1400),
     brightness: Brightness.light,
   );
 }

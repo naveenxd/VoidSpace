@@ -107,17 +107,17 @@ class VoidDesign {
   static Color getTypeColor(String type) {
     switch (type.toLowerCase()) {
       case 'link':
-        return Colors.blueAccent;
+        return Color(0xFF7DB9FF);
       case 'note':
         return Colors.white70; // This might need to be dynamic later
       case 'image':
         return Colors.tealAccent;
       case 'pdf':
-        return Colors.redAccent;
+        return Color(0xFFFF7A6B);
       case 'document':
         return Colors.orangeAccent;
       case 'video':
-        return Colors.purpleAccent;
+        return Color(0xFFB9A2FF);
       case 'file':
         return Colors.grey;
       default:

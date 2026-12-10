@@ -96,8 +96,8 @@ Future<void> pumpApp(WidgetTester t, Widget home) async {
     create: (_) => ThemeProvider(),
     child: MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(brightness: Brightness.light, scaffoldBackgroundColor: const Color(0xFFF2F2F7), useMaterial3: true),
-      darkTheme: ThemeData(brightness: Brightness.dark, scaffoldBackgroundColor: Colors.black, useMaterial3: true),
+      theme: ThemeData(brightness: Brightness.light, scaffoldBackgroundColor: const Color(0xFFE9F0ED), useMaterial3: true),
+      darkTheme: ThemeData(brightness: Brightness.dark, scaffoldBackgroundColor: const Color(0xFF0C2226), useMaterial3: true),
       themeMode: ThemeMode.dark,
       home: home,
     ),

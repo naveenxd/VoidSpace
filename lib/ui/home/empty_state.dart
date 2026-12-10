@@ -45,16 +45,6 @@ class _VoidEmptyStateState extends State<VoidEmptyState> with TickerProviderStat
       ),
       child: Stack(
         children: [
-          // 1. GHOST MASONRY BACKGROUND (Subtle)
-          Positioned.fill(
-            child: Opacity(
-              opacity: 0.02,
-              child: CustomPaint(
-                painter: _GhostMasonryPainter(color: theme.textPrimary),
-              ),
-            ),
-          ),
-          
           // 2. MAIN CONTENT
           Center(
             child: Column(
@@ -125,10 +115,10 @@ class _VoidEmptyStateState extends State<VoidEmptyState> with TickerProviderStat
                 
                 // MAIN TEXT
                 Text(
-                  "THE VOID IS SILENT",
-                  style: GoogleFonts.ibmPlexMono(
+                  "Nothing here yet",
+                  style: GoogleFonts.ibmPlexSans(
                     fontSize: 13,
-                    letterSpacing: 6,
+                    letterSpacing: 0.4,
                     fontWeight: FontWeight.w400,
                     color: theme.textSecondary,
                   ),
@@ -138,7 +128,7 @@ class _VoidEmptyStateState extends State<VoidEmptyState> with TickerProviderStat
                 
                 // SUBTEXT
                 Text(
-                  "Add a fragment to disturb the peace.",
+                  "Save a link, note or file to start your vault.",
                   style: GoogleFonts.ibmPlexSans(
                     fontSize: 14,
                     color: theme.textSecondary,
@@ -185,44 +175,6 @@ class _RingPainter extends CustomPainter {
     }
   }
   
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class _GhostMasonryPainter extends CustomPainter {
-  final Color color;
-  
-  _GhostMasonryPainter({required this.color});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-
-    // Simulate some masonry card outlines
-    final random = math.Random(42);
-    double currentY = 20;
-    while (currentY < size.height) {
-      double h1 = 100 + random.nextDouble() * 200;
-      double h2 = 100 + random.nextDouble() * 200;
-      
-      // Card 1
-      canvas.drawRRect(
-        RRect.fromLTRBR(20, currentY, size.width / 2 - 10, currentY + h1, const Radius.circular(12)),
-        paint,
-      );
-      // Card 2
-      canvas.drawRRect(
-        RRect.fromLTRBR(size.width / 2 + 10, currentY, size.width - 20, currentY + h2, const Radius.circular(12)),
-        paint,
-      );
-      
-      currentY += math.max(h1, h2) + 20;
-    }
-  }
-
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

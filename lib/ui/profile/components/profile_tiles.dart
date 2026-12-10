@@ -24,7 +24,7 @@ class ToggleTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = VoidTheme.of(context);
-    final effectiveIconColor = iconColor ?? (value ? Colors.greenAccent : theme.textTertiary);
+    final effectiveIconColor = iconColor ?? (value ? Color(0xFF6FE3B0) : theme.textTertiary);
     
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -72,8 +72,8 @@ class ToggleTile extends StatelessWidget {
           Switch.adaptive(
             value: value,
             onChanged: onChanged,
-            activeThumbColor: Colors.greenAccent,
-            activeTrackColor: Colors.greenAccent.withValues(alpha: 0.3),
+            activeThumbColor: Color(0xFF6FE3B0),
+            activeTrackColor: Color(0xFF6FE3B0).withValues(alpha: 0.3),
             inactiveTrackColor: theme.textPrimary.withValues(alpha: 0.1),
             inactiveThumbColor: theme.textTertiary,
           ),

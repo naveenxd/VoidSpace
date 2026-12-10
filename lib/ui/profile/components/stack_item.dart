@@ -38,7 +38,7 @@ class StackItem extends StatelessWidget {
           children: [
             Text(
               label,
-              style: GoogleFonts.ibmPlexMono(
+              style: GoogleFonts.ibmPlexSans(
                 fontSize: 11,
                 color: theme.textSecondary,
               ),
@@ -46,9 +46,9 @@ class StackItem extends StatelessWidget {
             if (version != null)
               Text(
                 version!,
-                style: GoogleFonts.ibmPlexMono(
+                style: GoogleFonts.ibmPlexSans(
                   fontSize: 10,
-                  color: (theme.brightness == Brightness.dark ? Colors.cyanAccent : Colors.cyan[700])?.withValues(alpha: 0.8),
+                  color: (theme.brightness == Brightness.dark ? Color(0xFFFFC23D) : Colors.cyan[700])?.withValues(alpha: 0.8),
                 ),
               ),
           ],
@@ -82,7 +82,7 @@ class StackItem extends StatelessWidget {
           width: 80,
           child: Text(
             label,
-            style: GoogleFonts.ibmPlexMono(
+            style: GoogleFonts.ibmPlexSans(
               fontSize: 13,
               color: theme.textSecondary,
             ),

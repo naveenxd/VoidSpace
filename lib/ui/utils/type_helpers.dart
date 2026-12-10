@@ -43,22 +43,22 @@ IconData getIconForType(String type) {
 Color getColorForType(String type) {
   switch (type) {
     case 'link':
-      return const Color(0xFF4D88FF); // Bio-Digital Blue
+      return const Color(0xFF7DB9FF); // Bio-Digital Blue
     case 'image':
-      return const Color(0xFF00F2AD); // Neural Teal
+      return const Color(0xFF6FE3B0); // Neural Teal
     case 'pdf':
-      return const Color(0xFFFF4D4D); // Error Red
+      return const Color(0xFFFF7A6B); // Error Red
     case 'document':
-      return const Color(0xFFFFB34D); // Data Amber
+      return const Color(0xFFF2A65A); // Data Amber
     case 'video':
-      return const Color(0xFFB34DFF); // Logic Purple
+      return const Color(0xFFB9A2FF); // Logic Purple
     case 'social':
-      return const Color(0xFFFF4D94); // Network Pink
+      return const Color(0xFFFF8FB1); // Network Pink
     case 'note':
     case 'text':
-      return const Color(0xFF00D2D2); // Neural Cyan
+      return const Color(0xFFFFC23D); // Neural Cyan
     default:
-      return const Color(0xFF888888); // Neutral Data
+      return const Color(0xFF9DBDB8); // Neutral Data
   }
 }
 
@@ -93,7 +93,7 @@ String formatLivingDate(DateTime date) {
   final timeStr = '${twoDigits(date.hour)}:${twoDigits(date.minute)}';
   final dateStr = '${twoDigits(date.day)}/${twoDigits(date.month)}/${date.year.toString().substring(2)}';
   
-  if (diff.inMinutes < 1) return 'JUST NOW';
+  if (diff.inMinutes < 1) return 'Just now';
   if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
   if (diff.inHours < 24) return '${diff.inHours}h ago';
   

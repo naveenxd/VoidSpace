@@ -51,11 +51,10 @@ class ImportSheet {
               Text(
                 'Import Vault',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.ibmPlexMono(
+                style: GoogleFonts.dmSerifDisplay(
                   fontSize: 22,
-                  fontWeight: FontWeight.w700,
                   color: Colors.white,
-                  letterSpacing: 1.5,
+                  letterSpacing: -0.3,
                 ),
               ),
               const SizedBox(height: 8),
@@ -155,19 +154,19 @@ class ImportSheet {
                 child: Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: Colors.redAccent.withValues(alpha: 0.08),
+                    color: Color(0xFFFF7A6B).withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.redAccent.withValues(alpha: 0.3)),
+                    border: Border.all(color: Color(0xFFFF7A6B).withValues(alpha: 0.3)),
                   ),
                   child: Row(
                     children: [
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: Colors.redAccent.withValues(alpha: 0.15),
+                          color: Color(0xFFFF7A6B).withValues(alpha: 0.15),
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.delete_sweep_rounded, color: Colors.redAccent, size: 24),
+                        child: const Icon(Icons.delete_sweep_rounded, color: Color(0xFFFF7A6B), size: 24),
                       ),
                       const SizedBox(width: 16),
                       Expanded(
@@ -177,7 +176,7 @@ class ImportSheet {
                             Text(
                               'Erase & Replace All',
                               style: GoogleFonts.ibmPlexSans(
-                                color: Colors.redAccent,
+                                color: Color(0xFFFF7A6B),
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -186,7 +185,7 @@ class ImportSheet {
                             Text(
                               'Permanently destroy current vault and load backup.',
                               style: GoogleFonts.ibmPlexSans(
-                                color: Colors.redAccent.withValues(alpha: 0.8),
+                                color: Color(0xFFFF7A6B).withValues(alpha: 0.8),
                                 fontSize: 13,
                               ),
                             ),

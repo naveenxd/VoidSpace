@@ -290,11 +290,10 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                         type: MaterialType.transparency,
                         child: Text(
                           "VOID",
-                          style: GoogleFonts.ibmPlexMono(
+                          style: GoogleFonts.dmSerifDisplay(
                             color: theme.textPrimary,
                             fontSize: 32,
-                            fontWeight: FontWeight.w300,
-                            letterSpacing: 16,
+                            letterSpacing: -0.3,
                           ),
                         ),
                       ),
@@ -310,7 +309,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                   opacity: _showLogo ? 1.0 : 0.0,
                   child: Text(
                     "SPACE",
-                    style: GoogleFonts.ibmPlexMono(
+                    style: GoogleFonts.ibmPlexSans(
                       color: theme.textSecondary.withValues(alpha: 0.5),
                       fontSize: 11,
                       fontWeight: FontWeight.w400,
@@ -363,7 +362,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                         child: Text(
                           _statusText,
                           key: ValueKey(_statusText),
-                          style: GoogleFonts.ibmPlexMono(
+                          style: GoogleFonts.ibmPlexSans(
                             color: _statusText.contains("FAILED") 
                                 ? Colors.redAccent.withValues(alpha: 0.7)
                                 : theme.textPrimary.withValues(alpha: 0.3),
@@ -391,7 +390,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                         ),
                         child: Text(
                           "RETRY",
-                          style: GoogleFonts.ibmPlexMono(
+                          style: GoogleFonts.ibmPlexSans(
                             color: theme.textSecondary,
                             fontSize: 11,
                             letterSpacing: 4,

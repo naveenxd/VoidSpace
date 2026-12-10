@@ -185,7 +185,7 @@ class HomeController extends ChangeNotifier {
       context: context,
       title: "TRASH ${_selectedIds.length} ITEMS?",
       message: "These items will be moved to the Trash bin.",
-      confirmText: "TRASH",
+      confirmText: "Trash",
     );
 
     if (confirm == true) {

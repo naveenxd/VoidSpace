@@ -73,20 +73,19 @@ class _VoidDrawerState extends State<VoidDrawer> {
               children: [
                 Text(
                   'void',
-                  style: GoogleFonts.ibmPlexMono(
+                  style: GoogleFonts.dmSerifDisplay(
                     fontSize: 36,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -2.0,
+                    letterSpacing: -0.3,
                     color: theme.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'DIGITAL VAULT',
-                  style: GoogleFonts.ibmPlexMono(
+                  'Digital vault',
+                  style: GoogleFonts.ibmPlexSans(
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
-                    letterSpacing: 1.5,
+                    letterSpacing: 0.4,
                     color: theme.textTertiary,
                   ),
                 ),
@@ -104,7 +103,7 @@ class _VoidDrawerState extends State<VoidDrawer> {
                   _buildDrawerItem(
                     context,
                     icon: Icons.all_inbox_rounded,
-                    title: "All Nodes",
+                    title: "All items",
                     isSelected: true,
                     theme: theme,
                     onTap: () {
@@ -161,17 +160,17 @@ class _VoidDrawerState extends State<VoidDrawer> {
                         width: 8,
                         height: 8,
                         decoration: const BoxDecoration(
-                          color: Color(0xFF00F2AD),
+                          color: Color(0xFFFFC23D),
                           shape: BoxShape.circle,
                         ),
                       ),
                       const SizedBox(width: 12),
                       Text(
-                        'VAULT SECURE',
-                        style: GoogleFonts.ibmPlexMono(
+                        'Vault secure',
+                        style: GoogleFonts.ibmPlexSans(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
-                          letterSpacing: 1.0,
+                          letterSpacing: 0.4,
                           color: theme.textPrimary,
                         ),
                       ),
@@ -179,7 +178,7 @@ class _VoidDrawerState extends State<VoidDrawer> {
                   ),
                   const SizedBox(height: 20),
                   _buildStatRow(
-                    'Total Nodes', 
+                    'Total items', 
                     _isLoadingStats ? '...' : _activeNodesCount.toString(), 
                     theme
                   ),
@@ -261,7 +260,7 @@ class _VoidDrawerState extends State<VoidDrawer> {
         ),
         Text(
           value,
-          style: GoogleFonts.ibmPlexMono(
+          style: GoogleFonts.ibmPlexSans(
             fontSize: 12,
             color: theme.textSecondary,
             fontWeight: FontWeight.w600,

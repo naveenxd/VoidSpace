@@ -25,12 +25,12 @@ class VoidApp extends StatelessWidget {
             themeMode: themeProvider.themeMode,
             theme: ThemeData(
               brightness: Brightness.light,
-              scaffoldBackgroundColor: const Color(0xFFF2F2F7),
+              scaffoldBackgroundColor: const Color(0xFFE9F0ED),
               useMaterial3: true,
             ),
             darkTheme: ThemeData(
               brightness: Brightness.dark,
-              scaffoldBackgroundColor: Colors.black,
+              scaffoldBackgroundColor: const Color(0xFF0C2226),
               useMaterial3: true,
             ),
             initialRoute: '/',

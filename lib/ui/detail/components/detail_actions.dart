@@ -11,19 +11,19 @@ class DetailActions {
     String label;
     switch (item.type) {
       case 'image':
-        label = 'VIEW IMAGE';
+        label = 'View image';
         break;
       case 'pdf':
-        label = 'OPEN PDF';
+        label = 'Open pdf';
         break;
       case 'document':
-        label = 'OPEN DOCUMENT';
+        label = 'Open document';
         break;
       case 'video':
-        label = 'PLAY VIDEO';
+        label = 'Play video';
         break;
       default:
-        label = 'OPEN FILE';
+        label = 'Open file';
     }
 
     final typeColor = getColorForType(item.type);
@@ -49,11 +49,11 @@ class DetailActions {
             const SizedBox(width: 12),
             Text(
               label,
-              style: GoogleFonts.ibmPlexMono(
+              style: GoogleFonts.ibmPlexSans(
                 color: typeColor,
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
-                letterSpacing: 1,
+                letterSpacing: 0.4,
               ),
             ),
           ],

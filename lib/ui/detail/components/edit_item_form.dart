@@ -37,27 +37,26 @@ class EditItemForm extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'TITLE',
-          style: GoogleFonts.ibmPlexMono(
+          'Title',
+          style: GoogleFonts.ibmPlexSans(
             color: theme.textSecondary,
             fontSize: 12,
             fontWeight: FontWeight.bold,
-            letterSpacing: 2,
+            letterSpacing: 0.4,
           ),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: titleController,
-          style: GoogleFonts.ibmPlexSans(
+          style: GoogleFonts.dmSerifDisplay(
             color: theme.textPrimary,
             fontSize: 28,
-            fontWeight: FontWeight.bold,
             height: 1.3,
           ),
           maxLines: null,
           decoration: InputDecoration(
             hintText: 'Enter title...',
-            hintStyle: GoogleFonts.ibmPlexSans(
+            hintStyle: GoogleFonts.dmSerifDisplay(
               color: theme.textSecondary,
               fontSize: 28,
             ),
@@ -87,12 +86,12 @@ class EditItemForm extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'CONTENT',
-          style: GoogleFonts.ibmPlexMono(
+          'Content',
+          style: GoogleFonts.ibmPlexSans(
             color: theme.textSecondary,
             fontSize: 12,
             fontWeight: FontWeight.bold,
-            letterSpacing: 2,
+            letterSpacing: 0.4,
           ),
         ),
         const SizedBox(height: 12),
@@ -107,7 +106,7 @@ class EditItemForm extends StatelessWidget {
           maxLines: null,
           decoration: InputDecoration(
             hintText: 'Enter content...',
-            hintStyle: GoogleFonts.ibmPlexMono(
+            hintStyle: GoogleFonts.ibmPlexSans(
               color: theme.textSecondary,
               fontSize: 16,
             ),

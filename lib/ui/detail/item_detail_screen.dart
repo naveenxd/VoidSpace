@@ -6,6 +6,7 @@ import 'dart:io';
 import 'dart:ui'; // For ImageFilter
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import '../utils/safe_url.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:share_plus/share_plus.dart'; // For sharing
 import 'package:open_filex/open_filex.dart';
@@ -137,8 +138,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
 
     try {
       if (_editedItem.type == 'link' || path.startsWith('http')) {
-        final Uri uri = Uri.parse(path);
-        if (await canLaunchUrl(uri)) {
+        final Uri? uri = safeWebUri(path);
+        if (uri != null && await canLaunchUrl(uri)) {
           await launchUrl(uri, mode: LaunchMode.externalApplication);
         } else {
           if (!mounted) return;
@@ -439,12 +440,11 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                         else
                           SelectableText(
                             _editedItem.title,
-                            style: GoogleFonts.ibmPlexSans(
+                            style: GoogleFonts.dmSerifDisplay(
                               color: theme.textPrimary,
                               fontSize: 32,
-                              fontWeight: FontWeight.bold,
                               height: 1.3,
-                              letterSpacing: -0.8,
+                              letterSpacing: -0.3,
                             ),
                           ),
 
@@ -568,11 +568,11 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               color: _isEditMode
-                                  ? Colors.greenAccent.withValues(alpha: 0.2)
+                                  ? Color(0xFF6FE3B0).withValues(alpha: 0.2)
                                   : Colors.black.withValues(alpha: 0.2),
                               border: Border.all(
                                 color: _isEditMode
-                                    ? Colors.greenAccent
+                                    ? Color(0xFF6FE3B0)
                                     : Colors.white.withValues(alpha: 0.1),
                               ),
                             ),
@@ -582,7 +582,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                                   : Icons.edit_rounded,
                               size: 20,
                               color: _isEditMode
-                                  ? Colors.greenAccent
+                                  ? Color(0xFF6FE3B0)
                                   : Colors.white,
                             ),
                           ),
@@ -673,8 +673,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
              begin: Alignment.topLeft,
              end: Alignment.bottomRight,
              colors: isDark 
-               ? [const Color(0xFF2A2A2A), const Color(0xFF121212)]
-               : [const Color(0xFFF1F3F5), const Color(0xFFDEE2E6)],
+               ? [const Color(0xFF1A424A), const Color(0xFF123238)]
+               : [const Color(0xFFF8FBFA), const Color(0xFFE9F0ED)],
            ),
          ),
          child: Column(
@@ -692,16 +692,16 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                     ? Icons.picture_as_pdf_rounded 
                     : Icons.description_rounded,
                  size: 64,
-                 color: _editedItem.type == 'pdf' ? Colors.redAccent : theme.textPrimary.withValues(alpha: 0.4),
+                 color: _editedItem.type == 'pdf' ? Color(0xFFFF7A6B) : theme.textPrimary.withValues(alpha: 0.4),
                ),
              ),
              const SizedBox(height: 24),
              Text(
                _editedItem.type.toUpperCase(),
-               style: GoogleFonts.ibmPlexMono(
+               style: GoogleFonts.ibmPlexSans(
                  fontSize: 12,
                  fontWeight: FontWeight.bold,
-                 letterSpacing: 2,
+                 letterSpacing: 0.4,
                  color: theme.textSecondary,
                ),
              ),
@@ -709,7 +709,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                const SizedBox(height: 8),
                Text(
                  fileSize,
-                 style: GoogleFonts.ibmPlexMono(
+                 style: GoogleFonts.ibmPlexSans(
                    fontSize: 14,
                    fontWeight: FontWeight.w500,
                    color: theme.textTertiary,
@@ -741,12 +741,12 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             ),
             const SizedBox(width: 10),
             Text(
-              'DESCRIPTION',
-              style: GoogleFonts.ibmPlexMono(
+              'Description',
+              style: GoogleFonts.ibmPlexSans(
                 color: theme.textPrimary.withValues(alpha: 0.35),
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
-                letterSpacing: 2.5,
+                letterSpacing: 0.4,
               ),
             ),
           ],
@@ -834,8 +834,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                       }
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: theme.textPrimary,
-                      foregroundColor: theme.bgPrimary,
+                      backgroundColor: theme.accent,
+                      foregroundColor: theme.onAccent,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),

@@ -24,7 +24,7 @@ class ShareLoaderScreen extends StatefulWidget {
 class _ShareLoaderScreenState extends State<ShareLoaderScreen> {
   OrbState _orbState = OrbState.idle;
   bool _showToast = false;
-  String _toastMessage = "FRAGMENT SAVED";
+  String _toastMessage = "Saved";
   
   @override
   void initState() {
@@ -141,7 +141,7 @@ class _ShareLoaderScreenState extends State<ShareLoaderScreen> {
         setState(() {
           _orbState = OrbState.success;
           _showToast = true;
-          _toastMessage = "FRAGMENT SAVED";
+          _toastMessage = "Saved";
         });
       }
 
@@ -152,7 +152,7 @@ class _ShareLoaderScreenState extends State<ShareLoaderScreen> {
         setState(() {
             _orbState = OrbState.success;
             _showToast = true;
-            _toastMessage = "ALREADY SAVED";
+            _toastMessage = "Already saved";
         });
       }
       HapticService.light();
@@ -271,7 +271,7 @@ class _ShareLoaderScreenState extends State<ShareLoaderScreen> {
         setState(() {
           _orbState = OrbState.success;
           _showToast = true;
-          _toastMessage = "FRAGMENT SAVED";
+          _toastMessage = "Saved";
         });
       }
       HapticService.success();
@@ -284,7 +284,7 @@ class _ShareLoaderScreenState extends State<ShareLoaderScreen> {
         setState(() {
             _orbState = OrbState.success;
             _showToast = true;
-            _toastMessage = "ALREADY SAVED";
+            _toastMessage = "Already saved";
         });
       }
       HapticService.light();
@@ -337,7 +337,7 @@ class _ShareLoaderScreenState extends State<ShareLoaderScreen> {
   }
 
   Widget _buildToast() {
-    final isDuplicate = _toastMessage == "ALREADY SAVED";
+    final isDuplicate = _toastMessage == "Already saved";
     return Material(
       type: MaterialType.transparency,
       child: TweenAnimationBuilder<double>(
@@ -362,15 +362,15 @@ class _ShareLoaderScreenState extends State<ShareLoaderScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (isDuplicate) ...[
-                const Icon(Icons.auto_awesome_rounded, color: Colors.amberAccent, size: 14),
+                const Icon(Icons.auto_awesome_rounded, color: Color(0xFFFFC23D), size: 14),
                 const SizedBox(width: 8),
               ],
               Text(
                 _toastMessage,
-                style: GoogleFonts.ibmPlexMono(
-                  color: isDuplicate ? Colors.amberAccent : Colors.white,
+                style: GoogleFonts.ibmPlexSans(
+                  color: isDuplicate ? Color(0xFFFFC23D) : Colors.white,
                   fontSize: 10,
-                  letterSpacing: 3,
+                  letterSpacing: 0.4,
                   fontWeight: FontWeight.w600,
                 ),
               ),

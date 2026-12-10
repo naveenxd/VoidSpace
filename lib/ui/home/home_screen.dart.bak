@@ -385,7 +385,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               _searchCtrl.text.isNotEmpty 
                 ? "NO MATCHES FOR '${_searchCtrl.text}'"
                 : "NO ITEMS WITH SELECTED TAGS",
-              style: GoogleFonts.ibmPlexMono(color: Colors.white24, fontSize: 11, letterSpacing: 1),
+              style: GoogleFonts.ibmPlexSans(color: Colors.white24, fontSize: 11, letterSpacing: 1),
             ),
             if (_selectedTags.isNotEmpty) ...[
               const SizedBox(height: 12),
@@ -399,7 +399,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                   child: Text(
                     "CLEAR FILTERS",
-                    style: GoogleFonts.ibmPlexMono(color: Colors.white38, fontSize: 10, fontWeight: FontWeight.bold),
+                    style: GoogleFonts.ibmPlexSans(color: Colors.white38, fontSize: 10, fontWeight: FontWeight.bold),
                   ),
                 ),
               ),
@@ -479,7 +479,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     const SizedBox(height: 20),
                     Text(
                       "VOID SPACE",
-                      style: GoogleFonts.ibmPlexMono(
+                      style: GoogleFonts.ibmPlexSans(
                         fontSize: 11,
                         color: Colors.white.withValues(alpha: 0.7),
                         letterSpacing: 6.0,
@@ -622,7 +622,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   children: [
                     Text(
                       "${_selectedIds.length} SELECTED",
-                      style: GoogleFonts.ibmPlexMono(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 11, letterSpacing: 1)
+                      style: GoogleFonts.ibmPlexSans(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 11, letterSpacing: 1)
                     ),
                     const Spacer(),
                     GestureDetector(
@@ -630,7 +630,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         HapticService.light();
                         setState(() => _selectedIds.clear());
                       },
-                      child: Text("CANCEL", style: GoogleFonts.ibmPlexMono(color: Colors.black38, fontSize: 10, fontWeight: FontWeight.bold)),
+                      child: Text("CANCEL", style: GoogleFonts.ibmPlexSans(color: Colors.black38, fontSize: 10, fontWeight: FontWeight.bold)),
                     ),
                   ],
                 ),

@@ -51,10 +51,10 @@ class _Glitchy404State extends State<Glitchy404>
                 offset: Offset(offset, 0),
                 child: Text(
                   "404",
-                  style: GoogleFonts.ibmPlexMono(
+                  style: GoogleFonts.ibmPlexSans(
                     fontSize: 40,
                     fontWeight: FontWeight.w900,
-                    color: Colors.redAccent.withValues(alpha: 0.5),
+                    color: Color(0xFFFF7A6B).withValues(alpha: 0.5),
                   ),
                 ),
               ),
@@ -64,17 +64,17 @@ class _Glitchy404State extends State<Glitchy404>
                 offset: Offset(-offset, 0),
                 child: Text(
                   "404",
-                  style: GoogleFonts.ibmPlexMono(
+                  style: GoogleFonts.ibmPlexSans(
                     fontSize: 40,
                     fontWeight: FontWeight.w900,
-                    color: Colors.cyanAccent.withValues(alpha: 0.5),
+                    color: Color(0xFFFFC23D).withValues(alpha: 0.5),
                   ),
                 ),
               ),
             // Primary Text
             Text(
               "404",
-              style: GoogleFonts.ibmPlexMono(
+              style: GoogleFonts.ibmPlexSans(
                 fontSize: 40,
                 fontWeight: FontWeight.w900,
                 color: theme.textPrimary,

@@ -72,11 +72,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (!mounted) return;
     final ok = await VoidDialog.show(
       context: context,
-      title: 'SMART SEARCH',
+      title: 'Smart search',
       message:
           'Download the on-device search model (~23 MB, one time) to find items by meaning. '
           'Skip for now and search still works by keywords. You can change this in Profile > AI settings.',
-      confirmText: 'DOWNLOAD',
+      confirmText: 'Download',
       icon: Icons.cloud_download_outlined,
     );
     if (ok == true) {
@@ -252,11 +252,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             Text(
               _searchCtrl.text.isNotEmpty
                   ? "NO MATCHES FOR '${_searchCtrl.text}'"
-                  : "NO ITEMS WITH SELECTED TAGS",
-              style: GoogleFonts.ibmPlexMono(
+                  : "No items with selected tags",
+              style: GoogleFonts.ibmPlexSans(
                 color: theme.textTertiary,
                 fontSize: 11,
-                letterSpacing: 1,
+                letterSpacing: 0.4,
               ),
             ),
             if (controller.selectedTags.isNotEmpty) ...[
@@ -273,8 +273,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     border: Border.all(color: theme.borderSubtle),
                   ),
                   child: Text(
-                    "CLEAR FILTERS",
-                    style: GoogleFonts.ibmPlexMono(
+                    "Clear filters",
+                    style: GoogleFonts.ibmPlexSans(
                       color: theme.textSecondary,
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
@@ -299,7 +299,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         await controller.refresh();
         HapticService.success();
       },
-      color: const Color(0xFF00F2AD),
+      color: const Color(0xFFFFC23D),
       backgroundColor: theme.bgCard.withValues(alpha: 0.95),
       strokeWidth: 2.5,
       displacement: 20,
@@ -342,57 +342,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
           ),
 
-          // Abyss Footer
-          SliverToBoxAdapter(
-            child: GestureDetector(
-              onTap: () {
-                HapticService.light();
-                controller.refresh();
-              },
-              behavior: HitTestBehavior.opaque,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 80, 20, 160),
-                child: Column(
-                  children: [
-                    Container(
-                      width: 2,
-                      height: 28,
-                      decoration: BoxDecoration(
-                        color: theme.textMuted,
-                        boxShadow: [
-                          BoxShadow(
-                            color: theme.textPrimary.withValues(alpha: 0.1),
-                            blurRadius: 12,
-                            spreadRadius: 1,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      "VOID SPACE",
-                      style: GoogleFonts.ibmPlexMono(
-                        fontSize: 11,
-                        color: theme.textSecondary,
-                        letterSpacing: 6.0,
-                        fontWeight: FontWeight.w600,
-                        shadows: [
-                          Shadow(
-                            color: Colors.cyanAccent.withValues(
-                              alpha: theme.brightness == Brightness.dark
-                                  ? 0.3
-                                  : 0.1,
-                            ),
-                            blurRadius: 8,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 140)),
         ],
       ),
     );
@@ -401,14 +351,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Color _getTagColor(String tag) {
     final hash = tag.hashCode.abs();
     final colors = [
-      Colors.blueAccent,
-      Colors.tealAccent,
-      Colors.purpleAccent,
-      Colors.orangeAccent,
-      Colors.pinkAccent,
-      Colors.cyanAccent,
-      Colors.greenAccent,
-      Colors.amberAccent,
+      Color(0xFF7DB9FF),
+      Color(0xFF6FE3B0),
+      Color(0xFFB9A2FF),
+      Color(0xFFF2A65A),
+      Color(0xFFFF8FB1),
+      Color(0xFFFFC23D),
+      Color(0xFF6FE3B0),
+      Color(0xFFFFC23D),
     ];
     return colors[hash % colors.length];
   }

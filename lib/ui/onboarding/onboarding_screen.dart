@@ -38,7 +38,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     _contents = [
       OnboardingContent(
         title: "VOID SPACE",
-        subtitle: "YOUR DIGITAL VAULT",
+        subtitle: "Your digital vault",
         description:
             "A sanctuary for your thoughts,\nlinks, and files.",
         painterBuilder: (progress, pulse, color) => ConcentricRingsPainter(
@@ -48,8 +48,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         ),
       ),
       OnboardingContent(
-        title: "ORGANIZE",
-        subtitle: "EVERYTHING IN ONE PLACE",
+        title: "Organize",
+        subtitle: "Everything in one place",
         description:
             "Images, PDFs, Links, and Notes\n— all safe in your void.",
         painterBuilder: (progress, pulse, color) => OrbitGridPainter(
@@ -60,8 +60,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       ),
       if (isAiEnabled)
         OnboardingContent(
-          title: "AI POWERED",
-          subtitle: "INTELLIGENT SEARCH",
+          title: "Ai powered",
+          subtitle: "Intelligent search",
           description:
               "Semantic search and auto-summarization.\nLet AI understand your content.",
           painterBuilder: (progress, pulse, color) => NeuralNetPainter(
@@ -346,9 +346,9 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                     child: Opacity(
                       opacity: subtitleEntry * 0.6,
                       child: Text(
-                        "IDENTITY",
-                        style: GoogleFonts.ibmPlexMono(
-                          fontSize: 10, fontWeight: FontWeight.w500, letterSpacing: 4, color: theme.textTertiary,
+                        "Identity",
+                        style: GoogleFonts.ibmPlexSans(
+                          fontSize: 10, fontWeight: FontWeight.w500, letterSpacing: 0.4, color: theme.textTertiary,
                         ),
                       ),
                     ),
@@ -361,8 +361,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                     opacity: entry,
                     child: Text(
                       "WHO ARE YOU?",
-                      style: GoogleFonts.ibmPlexMono(
-                        fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: 4, color: theme.textPrimary,
+                      style: GoogleFonts.dmSerifDisplay(
+                        fontSize: 24, letterSpacing: -0.3, color: theme.textPrimary,
                       ),
                     ),
                   ),
@@ -491,10 +491,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                     opacity: subtitleEntry * 0.6,
                     child: Text(
                       content.subtitle,
-                      style: GoogleFonts.ibmPlexMono(
+                      style: GoogleFonts.ibmPlexSans(
                         fontSize: 10,
                         fontWeight: FontWeight.w500,
-                        letterSpacing: 4,
+                        letterSpacing: 0.4,
                         color: theme.textTertiary,
                       ),
                     ),
@@ -511,10 +511,9 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                   opacity: entry,
                   child: Text(
                     content.title,
-                    style: GoogleFonts.ibmPlexMono(
+                    style: GoogleFonts.dmSerifDisplay(
                       fontSize: 28,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 8,
+                      letterSpacing: -0.3,
                       color: theme.textPrimary,
                     ),
                   ),
@@ -653,11 +652,11 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      isLast ? "GET STARTED" : "NEXT",
-                      style: GoogleFonts.ibmPlexMono(
+                      isLast ? "Get started" : "NEXT",
+                      style: GoogleFonts.ibmPlexSans(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        letterSpacing: 3,
+                        letterSpacing: 0.4,
                         color: showSolid ? theme.bgPrimary : theme.textPrimary.withValues(alpha: isClickable ? 1.0 : 0.5),
                       ),
                     ),
