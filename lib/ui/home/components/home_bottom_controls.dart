@@ -89,7 +89,7 @@ class HomeBottomControls extends StatelessWidget {
                 child: Row(
                   children: [
                     Icon(Icons.search,
-                        color: theme.textPrimary.withValues(alpha: 0.2), size: 20),
+                        color: theme.textPrimary.withValues(alpha: 0.55), size: 20),
                     const SizedBox(width: 12),
                     Expanded(
                       child: TextField(
@@ -100,7 +100,7 @@ class HomeBottomControls extends StatelessWidget {
                         cursorColor: theme.textPrimary,
                         decoration: InputDecoration(
                           hintText: "Search the void...",
-                          hintStyle: TextStyle(color: theme.textPrimary.withValues(alpha: theme.brightness == Brightness.dark ? 0.1 : 0.25)),
+                          hintStyle: TextStyle(color: theme.textPrimary.withValues(alpha: theme.brightness == Brightness.dark ? 0.5 : 0.55)),
                           border: InputBorder.none,
                         ),
                       ),

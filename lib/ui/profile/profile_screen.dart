@@ -311,7 +311,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                 icon: themeProvider.isDarkMode 
                     ? Icons.dark_mode_rounded 
                     : Icons.light_mode_rounded,
-                iconColor: themeProvider.isDarkMode ? Color(0xFFB9A2FF) : Colors.orangeAccent,
+                iconColor: themeProvider.isDarkMode ? VoidTheme.sky : Color(0xFFE8A200),
                 title: 'Dark Mode',
                 value: themeProvider.isDarkMode,
                 onChanged: (val) {
@@ -481,10 +481,10 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   Widget _buildDangerSection(VoidTheme theme) {
     return GlassCard(
-      borderColor: Color(0xFFFF7A6B).withValues(alpha: 0.2),
+      borderColor: VoidTheme.coral.withValues(alpha: 0.2),
       child: ActionTile(
         icon: Icons.delete_forever_rounded,
-        iconColor: Color(0xFFFF7A6B),
+        iconColor: VoidTheme.coral,
         title: 'Purge Vault',
         subtitle: 'Permanently erase all data',
         onTap: _purgeVault,

@@ -109,15 +109,15 @@ class VoidDesign {
       case 'link':
         return Color(0xFF7DB9FF);
       case 'note':
-        return Colors.white70; // This might need to be dynamic later
+        return Color(0xFFFFC23D);
       case 'image':
-        return Colors.tealAccent;
+        return Color(0xFF5FD3C4);
       case 'pdf':
         return Color(0xFFFF7A6B);
       case 'document':
-        return Colors.orangeAccent;
+        return Color(0xFFFFB86B);
       case 'video':
-        return Color(0xFFB9A2FF);
+        return Color(0xFFA8B8FF);
       case 'file':
         return Colors.grey;
       default:

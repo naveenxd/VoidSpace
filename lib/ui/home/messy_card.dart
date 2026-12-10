@@ -284,8 +284,8 @@ class _MessyCardState extends State<MessyCard> with TickerProviderStateMixin {
                 constraints: const BoxConstraints(minHeight: 100),
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
-                  color: theme.bgCard.withValues(alpha: theme.brightness == Brightness.dark ? 0.7 : 0.4),
-                  borderRadius: BorderRadius.circular(12),
+                  color: theme.bgCard.withValues(alpha: theme.brightness == Brightness.dark ? 0.95 : 0.85),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(
                     color: widget.isSelected
                         ? typeColor.withValues(alpha: 0.6 + (pulse * 0.2))
@@ -312,11 +312,26 @@ class _MessyCardState extends State<MessyCard> with TickerProviderStateMixin {
             );
           },
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(16),
             child: Container(
               color: Colors.transparent,
               child: Stack(
                 children: [
+                  // Type identity: a thin colored rule along the top edge
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: 3,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(colors: [
+                          typeColor.withValues(alpha: 0.9),
+                          typeColor.withValues(alpha: 0.0),
+                        ]),
+                      ),
+                    ),
+                  ),
                   // Subtle inner edge glow
                   Positioned.fill(
                     child: Container(
@@ -451,12 +466,10 @@ class _MessyCardState extends State<MessyCard> with TickerProviderStateMixin {
                                 widget.item.title.isEmpty ? "Untitled Source" : widget.item.title,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.ibmPlexSans(
+                                style: GoogleFonts.dmSerifDisplay(
                                   color: theme.textPrimary,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  height: 1.3,
-                                  letterSpacing: -0.2,
+                                  fontSize: 17,
+                                  height: 1.2,
                                 ),
                               ),
                               

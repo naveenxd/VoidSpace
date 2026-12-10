@@ -344,11 +344,11 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                   return Transform.translate(
                     offset: Offset(0, 12 * (1 - subtitleEntry)),
                     child: Opacity(
-                      opacity: subtitleEntry * 0.6,
+                      opacity: subtitleEntry,
                       child: Text(
-                        "Identity",
+                        "IDENTITY",
                         style: GoogleFonts.ibmPlexSans(
-                          fontSize: 10, fontWeight: FontWeight.w500, letterSpacing: 0.4, color: theme.textTertiary,
+                          fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 2.2, color: theme.accent,
                         ),
                       ),
                     ),
@@ -488,14 +488,14 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                 return Transform.translate(
                   offset: Offset(0, 12 * (1 - subtitleEntry)),
                   child: Opacity(
-                    opacity: subtitleEntry * 0.6,
+                    opacity: subtitleEntry,
                     child: Text(
-                      content.subtitle,
+                      content.subtitle.toUpperCase(),
                       style: GoogleFonts.ibmPlexSans(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w500,
-                        letterSpacing: 0.4,
-                        color: theme.textTertiary,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 2.2,
+                        color: theme.accent,
                       ),
                     ),
                   ),
@@ -607,7 +607,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         final isLast = _currentPage == _contents.length - 1;
         final bool isProfileSetupReady = _nameController.text.trim().isNotEmpty;
         final bool isClickable = !isLast || isProfileSetupReady;
-        final bool showSolid = isLast && isProfileSetupReady;
+        final bool showSolid = isClickable;
 
         return GestureDetector(
           onTap: isClickable ? _onNext : null,
@@ -619,7 +619,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
               color: showSolid
-                  ? theme.textPrimary
+                  ? theme.accent
                   : theme.textPrimary.withValues(alpha: isDark ? 0.06 : 0.08),
               border: Border.all(
                 color: theme.textPrimary
@@ -629,13 +629,13 @@ class _OnboardingScreenState extends State<OnboardingScreen>
               boxShadow: showSolid
                   ? [
                       BoxShadow(
-                        color: theme.textPrimary.withValues(alpha: 0.20),
+                        color: theme.accent.withValues(alpha: 0.28),
                         blurRadius: 24,
                         spreadRadius: 0,
                         offset: const Offset(0, 6),
                       ),
                       BoxShadow(
-                        color: theme.textPrimary.withValues(alpha: 0.08),
+                        color: theme.accent.withValues(alpha: 0.10),
                         blurRadius: 60,
                         spreadRadius: 0,
                       ),
@@ -657,7 +657,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.4,
-                        color: showSolid ? theme.bgPrimary : theme.textPrimary.withValues(alpha: isClickable ? 1.0 : 0.5),
+                        color: showSolid ? theme.onAccent : theme.textPrimary.withValues(alpha: 0.5),
                       ),
                     ),
                     if (!isLast) ...[
@@ -665,7 +665,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                       Icon(
                         Icons.arrow_forward_rounded,
                         size: 16,
-                        color: theme.textPrimary.withValues(alpha: 0.5),
+                        color: theme.onAccent,
                       ),
                     ],
                   ],

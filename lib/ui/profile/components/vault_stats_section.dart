@@ -76,7 +76,7 @@ class VaultStatsSection extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: _buildStatModule("Notes", stats.notes.toString(), Icons.sticky_note_2_outlined, Color(0xFFB9A2FF), theme),
+                  child: _buildStatModule("Notes", stats.notes.toString(), Icons.sticky_note_2_outlined, VoidTheme.sky, theme),
                 ),
               ],
             ),
@@ -84,11 +84,11 @@ class VaultStatsSection extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: _buildStatModule("Images", stats.images.toString(), Icons.image_outlined, Colors.orangeAccent, theme),
+                  child: _buildStatModule("Images", stats.images.toString(), Icons.image_outlined, VoidTheme.coral, theme),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: _buildStatModule("Files", stats.files.toString(), Icons.insert_drive_file_outlined, Color(0xFF6FE3B0), theme),
+                  child: _buildStatModule("Files", stats.files.toString(), Icons.insert_drive_file_outlined, VoidTheme.sea, theme),
                 ),
               ],
             ),
@@ -204,10 +204,10 @@ class VaultStatsSection extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: Color(0xFF6FE3B0).withValues(alpha: 0.1),
+              color: VoidTheme.sea.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(Icons.storage_rounded, size: 16, color: Color(0xFF6FE3B0)),
+            child: Icon(Icons.storage_rounded, size: 16, color: VoidTheme.sea),
           ),
           const SizedBox(width: 12),
           Column(

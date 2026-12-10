@@ -35,6 +35,11 @@ class VoidTheme {
     return brightness == Brightness.dark ? dark : light;
   }
 
+  /// Supporting hues, kept to the same saturation family as the saffron accent.
+  static const Color sea = Color(0xFF5FD3C4);
+  static const Color sky = Color(0xFF7DB9FF);
+  static const Color coral = Color(0xFFFF7A6B);
+
   static const Color _bone = Color(0xFFEAF5F1);
 
   static final VoidTheme dark = VoidTheme(

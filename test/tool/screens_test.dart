@@ -3,7 +3,6 @@
 //   SHOT_DIR=docs/screenshots/after flutter test test/tool/screens_test.dart
 // It asserts nothing visual; it fails only if a screen throws while building.
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:drift/native.dart';
@@ -28,6 +27,7 @@ import 'package:void_space/ui/home/home_screen.dart';
 import 'package:void_space/ui/home/manual_entry_overlay.dart';
 import 'package:void_space/ui/onboarding/onboarding_screen.dart';
 import 'package:void_space/ui/profile/profile_screen.dart';
+import 'package:void_space/ui/splash/splash_screen.dart';
 import 'package:void_space/ui/theme/theme_provider.dart';
 import 'package:void_space/ui/trash/trash_screen.dart';
 
@@ -122,6 +122,12 @@ void main() {
     await VoidStore.addRaw(sample);
     await pumpApp(t, const HomeScreen());
     await shot(t, 'home');
+  });
+
+  testWidgets('splash', (t) async {
+    await loadFonts();
+    await pumpApp(t, const SplashScreen());
+    await shot(t, 'splash');
   });
 
   testWidgets('home_empty', (t) async {

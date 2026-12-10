@@ -127,7 +127,7 @@ class AboutScreen extends StatelessWidget {
                   spreadRadius: 5,
                 ),
                 BoxShadow(
-                  color: Color(0xFFB9A2FF).withValues(alpha: theme.brightness == Brightness.dark ? 0.05 : 0.02),
+                  color: VoidTheme.sea.withValues(alpha: theme.brightness == Brightness.dark ? 0.05 : 0.02),
                   blurRadius: 50,
                   spreadRadius: 10,
                 ),
@@ -324,7 +324,7 @@ class AboutScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: Color(0xFF6FE3B0).withValues(alpha: 0.1),
+                  color: VoidTheme.sea.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
@@ -332,7 +332,7 @@ class AboutScreen extends StatelessWidget {
                   style: GoogleFonts.ibmPlexSans(
                     fontSize: 8,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF6FE3B0),
+                    color: VoidTheme.sea,
                   ),
                 ),
               ),

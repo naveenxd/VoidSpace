@@ -65,7 +65,7 @@ class _VoidEmptyStateState extends State<VoidEmptyState> with TickerProviderStat
                             angle: _rotateController.value * 2 * math.pi,
                             child: CustomPaint(
                               size: const Size(120, 120),
-                              painter: _RingPainter(color: theme.textPrimary),
+                              painter: _RingPainter(color: theme.accent),
                             ),
                           );
                         },
@@ -81,9 +81,9 @@ class _VoidEmptyStateState extends State<VoidEmptyState> with TickerProviderStat
                             height: 60 + (8 * pulse),
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: theme.textPrimary.withValues(alpha: 0.05),
+                              color: theme.accent.withValues(alpha: 0.08),
                               border: Border.all(
-                                color: theme.textPrimary.withValues(alpha: 0.1 + (0.1 * pulse)),
+                                color: theme.accent.withValues(alpha: 0.35 + (0.2 * pulse)),
                                 width: 1,
                               ),
                             ),
@@ -93,10 +93,10 @@ class _VoidEmptyStateState extends State<VoidEmptyState> with TickerProviderStat
                                 height: 12,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  color: theme.textPrimary.withValues(alpha: 0.8 + (0.2 * pulse)),
+                                  color: theme.accent,
                                   boxShadow: [
                                     BoxShadow(
-                                      color: theme.textPrimary.withValues(alpha: 0.3 * pulse),
+                                      color: theme.accent.withValues(alpha: 0.35 * pulse),
                                       blurRadius: 20,
                                       spreadRadius: 5,
                                     ),
@@ -116,23 +116,50 @@ class _VoidEmptyStateState extends State<VoidEmptyState> with TickerProviderStat
                 // MAIN TEXT
                 Text(
                   "Nothing here yet",
-                  style: GoogleFonts.ibmPlexSans(
-                    fontSize: 13,
-                    letterSpacing: 0.4,
-                    fontWeight: FontWeight.w400,
-                    color: theme.textSecondary,
+                  style: GoogleFonts.dmSerifDisplay(
+                    fontSize: 30,
+                    height: 1.1,
+                    color: theme.textPrimary,
                   ),
                 ),
-                
-                const SizedBox(height: 16),
-                
+
+                const SizedBox(height: 12),
+
                 // SUBTEXT
                 Text(
-                  "Save a link, note or file to start your vault.",
+                  "Save a link, note or file\nto start your vault.",
+                  textAlign: TextAlign.center,
                   style: GoogleFonts.ibmPlexSans(
-                    fontSize: 14,
-                    color: theme.textSecondary,
-                    letterSpacing: 0.5,
+                    fontSize: 15,
+                    height: 1.45,
+                    color: theme.textTertiary,
+                  ),
+                ),
+
+                const SizedBox(height: 28),
+
+                // HINT pointing at the add button
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                  decoration: BoxDecoration(
+                    color: theme.accent.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(30),
+                    border: Border.all(color: theme.accent.withValues(alpha: 0.35)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.add_rounded, size: 16, color: theme.accent),
+                      const SizedBox(width: 6),
+                      Text(
+                        "Tap + to add your first one",
+                        style: GoogleFonts.ibmPlexSans(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: theme.accent,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -157,14 +184,14 @@ class _RingPainter extends CustomPainter {
     
     // Background ring
     final bgPaint = Paint()
-      ..color = color.withValues(alpha: 0.05)
+      ..color = color.withValues(alpha: 0.25)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
     canvas.drawCircle(center, radius, bgPaint);
     
     // Accent dots
     final dotPaint = Paint()
-      ..color = color.withValues(alpha: 0.3)
+      ..color = color.withValues(alpha: 0.8)
       ..style = PaintingStyle.fill;
     
     for (int i = 0; i < 4; i++) {

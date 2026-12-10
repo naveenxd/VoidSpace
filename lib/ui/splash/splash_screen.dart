@@ -225,7 +225,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                                   size: const Size(120, 120),
                                   painter: RingPainter(
                                     progress: _lineProgress,
-                                    color: theme.textPrimary,
+                                    color: theme.accent,
                                   ),
                                 ),
                               );
@@ -244,7 +244,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                                   shape: BoxShape.circle,
                                   color: theme.bgCard,
                                   border: Border.all(
-                                    color: theme.textPrimary.withValues(alpha: 0.1 + (0.1 * pulse)),
+                                    color: theme.accent.withValues(alpha: 0.35 + (0.2 * pulse)),
                                     width: 1,
                                   ),
                                 ),
@@ -254,10 +254,10 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                                     height: 12,
                                     decoration: BoxDecoration(
                                       shape: BoxShape.circle,
-                                      color: theme.textPrimary.withValues(alpha: 0.8 + (0.2 * pulse)),
+                                      color: theme.accent,
                                       boxShadow: [
                                         BoxShadow(
-                                          color: theme.textPrimary.withValues(alpha: 0.3 * pulse),
+                                          color: theme.accent.withValues(alpha: 0.4 * pulse),
                                           blurRadius: 20,
                                           spreadRadius: 5,
                                         ),
@@ -331,7 +331,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                         width: 160,
                         height: 2,
                         decoration: BoxDecoration(
-                          color: theme.textPrimary.withValues(alpha: 0.08),
+                          color: theme.textPrimary.withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(1),
                         ),
                         child: Align(
@@ -341,11 +341,11 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                             width: 160 * _lineProgress,
                             height: 2,
                             decoration: BoxDecoration(
-                              color: theme.textPrimary.withValues(alpha: 0.6),
+                              color: theme.accent,
                               borderRadius: BorderRadius.circular(1),
                               boxShadow: [
                                 BoxShadow(
-                                  color: theme.textPrimary.withValues(alpha: 0.3),
+                                  color: theme.accent.withValues(alpha: 0.5),
                                   blurRadius: 8,
                                 ),
                               ],

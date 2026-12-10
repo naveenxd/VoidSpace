@@ -1,3 +1,4 @@
+import 'package:void_space/ui/theme/void_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -20,7 +21,7 @@ class ImportSheet {
           margin: const EdgeInsets.all(16),
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: const Color(0xFF1A1A1C), // Deep premium greyish background
+            color: VoidTheme.of(context).bgRaised,
             borderRadius: BorderRadius.circular(32),
             border: Border.all(color: Colors.white.withValues(alpha: 0.1), width: 1),
             boxShadow: [
@@ -154,19 +155,19 @@ class ImportSheet {
                 child: Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: Color(0xFFFF7A6B).withValues(alpha: 0.08),
+                    color: VoidTheme.coral.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Color(0xFFFF7A6B).withValues(alpha: 0.3)),
+                    border: Border.all(color: VoidTheme.coral.withValues(alpha: 0.3)),
                   ),
                   child: Row(
                     children: [
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: Color(0xFFFF7A6B).withValues(alpha: 0.15),
+                          color: VoidTheme.coral.withValues(alpha: 0.15),
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.delete_sweep_rounded, color: Color(0xFFFF7A6B), size: 24),
+                        child: Icon(Icons.delete_sweep_rounded, color: VoidTheme.coral, size: 24),
                       ),
                       const SizedBox(width: 16),
                       Expanded(
@@ -176,7 +177,7 @@ class ImportSheet {
                             Text(
                               'Erase & Replace All',
                               style: GoogleFonts.ibmPlexSans(
-                                color: Color(0xFFFF7A6B),
+                                color: VoidTheme.coral,
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -185,7 +186,7 @@ class ImportSheet {
                             Text(
                               'Permanently destroy current vault and load backup.',
                               style: GoogleFonts.ibmPlexSans(
-                                color: Color(0xFFFF7A6B).withValues(alpha: 0.8),
+                                color: VoidTheme.coral.withValues(alpha: 0.8),
                                 fontSize: 13,
                               ),
                             ),
