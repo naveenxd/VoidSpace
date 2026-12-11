@@ -171,7 +171,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Your vault is quiet.'), findsOneWidget);
+    expect(find.text('MIND IS EMPTY'), findsOneWidget);
     await captureShot(tester, emptyKey, 'home_empty_dark.png');
 
     // 3. Seeded Home Vault (Dark & Light)
@@ -184,7 +184,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('VoidSpace'), findsOneWidget);
+    expect(find.text('VOIDSPACE'), findsOneWidget);
     expect(find.text('Local-First Software: You Own Your Data'), findsWidgets);
     await captureShot(tester, homeKey, 'home_vault_dark.png');
 
@@ -198,18 +198,15 @@ void main() {
     await tester.pumpAndSettle();
     await captureShot(tester, homeLightKey, 'home_vault_light.png');
 
-    // 4. Switch to Search Tab & filter
-    await tester.tap(find.byKey(const Key('dock_tab_1')));
-    await tester.pumpAndSettle();
-    expect(find.text('Search'), findsWidgets);
-    await captureShot(tester, homeLightKey, 'search_studio_light.png');
-
+    // 4. Filter via bottom MyMind search bar
     await tester.enterText(find.byType(TextField).first, 'Local-First');
     await tester.pumpAndSettle();
-    expect(find.text('1 match'), findsOneWidget);
+    expect(find.text('Local-First Software: You Own Your Data'), findsOneWidget);
+    expect(find.text('Quiet Studio Notes'), findsNothing);
+    await captureShot(tester, homeLightKey, 'search_studio_light.png');
 
-    // 5. Switch to Studio Tab
-    await tester.tap(find.byKey(const Key('dock_tab_2')));
+    // 5. Open Studio (Profile) via top circle button
+    await tester.tap(find.byIcon(Icons.tune_rounded));
     await tester.pumpAndSettle();
     expect(find.text('Storage'), findsOneWidget);
     await captureShot(tester, homeLightKey, 'studio_profile_light.png');

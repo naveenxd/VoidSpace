@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Dark-Tech Spatial Bento design tokens for VoidSpace.
+/// Nothing OS monochrome + Nothing Red (#D71921) design tokens.
 class VoidTheme {
   /// Set to true in offline/headless tests to avoid google_fonts asset errors.
   static bool useSystemFonts = false;
@@ -11,7 +11,6 @@ class VoidTheme {
   final Color bgCard;
   final Color bgElevated;
   final Color accent;
-  final Color accentSecondary;
   final Color accentSoft;
   final Color saffron;
   final Color saffronSoft;
@@ -30,7 +29,6 @@ class VoidTheme {
     required this.bgCard,
     required this.bgElevated,
     required this.accent,
-    required this.accentSecondary,
     required this.accentSoft,
     required this.saffron,
     required this.saffronSoft,
@@ -51,57 +49,58 @@ class VoidTheme {
     return brightness == Brightness.dark ? dark : light;
   }
 
-  /// Dark-Tech Spatial Obsidian: #050608 void + cyan/indigo spatial depth.
+  static const Color nothingRed = Color(0xFFD71921);
+
+  /// Nothing OS Dark: True #000000 void, matte #121212 cards, #D71921 red.
   static final VoidTheme dark = VoidTheme(
-    bgPrimary: const Color(0xFF050608),
-    bgSurface: const Color(0xFF0C0F15),
-    bgCard: const Color(0xFF10141D),
-    bgElevated: const Color(0xFF161B26),
-    accent: const Color(0xFF22D3EE),
-    accentSecondary: const Color(0xFF818CF8),
-    accentSoft: const Color(0xFF22D3EE).withValues(alpha: 0.14),
-    saffron: const Color(0xFFF59E0B),
-    saffronSoft: const Color(0xFFF59E0B).withValues(alpha: 0.14),
-    danger: const Color(0xFFF43F5E),
-    textPrimary: const Color(0xFFF8FAFC),
-    textSecondary: const Color(0xFF94A3B8),
-    textTertiary: const Color(0xFF64748B),
-    textMuted: const Color(0xFF475569),
-    borderSubtle: Colors.white.withValues(alpha: 0.08),
-    borderMedium: Colors.white.withValues(alpha: 0.15),
+    bgPrimary: const Color(0xFF000000),
+    bgSurface: const Color(0xFF0C0C0C),
+    bgCard: const Color(0xFF121212),
+    bgElevated: const Color(0xFF1A1A1A),
+    accent: nothingRed,
+    accentSoft: nothingRed.withValues(alpha: 0.14),
+    saffron: nothingRed,
+    saffronSoft: nothingRed.withValues(alpha: 0.14),
+    danger: nothingRed,
+    textPrimary: const Color(0xFFFFFFFF),
+    textSecondary: const Color(0xFFA0A0A0),
+    textTertiary: const Color(0xFF6B6B6B),
+    textMuted: const Color(0xFF424242),
+    borderSubtle: const Color(0xFF222222),
+    borderMedium: const Color(0xFF333333),
     brightness: Brightness.dark,
   );
 
-  /// Frosted Cool Alabaster for Light Mode.
+  /// Nothing OS Light: Crisp #F4F4F4 paper, #FFFFFF cards, #D71921 red.
   static final VoidTheme light = VoidTheme(
-    bgPrimary: const Color(0xFFF2F5FA),
-    bgSurface: const Color(0xFFE7ECF5),
+    bgPrimary: const Color(0xFFF4F4F4),
+    bgSurface: const Color(0xFFEAEAEA),
     bgCard: const Color(0xFFFFFFFF),
     bgElevated: const Color(0xFFFFFFFF),
-    accent: const Color(0xFF0891B2),
-    accentSecondary: const Color(0xFF4F46E5),
-    accentSoft: const Color(0xFF0891B2).withValues(alpha: 0.11),
-    saffron: const Color(0xFFD97706),
-    saffronSoft: const Color(0xFFD97706).withValues(alpha: 0.12),
-    danger: const Color(0xFFE11D48),
-    textPrimary: const Color(0xFF0F172A),
-    textSecondary: const Color(0xFF475569),
-    textTertiary: const Color(0xFF64748B),
-    textMuted: const Color(0xFF94A3B8),
-    borderSubtle: const Color(0xFFE2E8F0),
-    borderMedium: const Color(0xFFCBD5E1),
+    accent: nothingRed,
+    accentSoft: nothingRed.withValues(alpha: 0.10),
+    saffron: nothingRed,
+    saffronSoft: nothingRed.withValues(alpha: 0.10),
+    danger: nothingRed,
+    textPrimary: const Color(0xFF0A0A0A),
+    textSecondary: const Color(0xFF555555),
+    textTertiary: const Color(0xFF848484),
+    textMuted: const Color(0xFFB5B5B5),
+    borderSubtle: const Color(0xFFE0E0E0),
+    borderMedium: const Color(0xFFC6C6C6),
     brightness: Brightness.light,
   );
 
   TextStyle displayStyle({
-    double fontSize = 30,
-    FontWeight fontWeight = FontWeight.w700,
+    double fontSize = 28,
+    FontWeight fontWeight = FontWeight.w600,
     Color? color,
     double height = 1.1,
-    double letterSpacing = -0.8,
+    double letterSpacing = 0.6,
   }) {
     if (useSystemFonts) {
       return TextStyle(
+        fontFamily: 'monospace',
         fontSize: fontSize,
         fontWeight: fontWeight,
         color: color ?? textPrimary,
@@ -109,7 +108,7 @@ class VoidTheme {
         letterSpacing: letterSpacing,
       );
     }
-    return GoogleFonts.spaceGrotesk(
+    return GoogleFonts.spaceMono(
       fontSize: fontSize,
       fontWeight: fontWeight,
       color: color ?? textPrimary,
@@ -119,11 +118,11 @@ class VoidTheme {
   }
 
   TextStyle headingStyle({
-    double fontSize = 16.5,
+    double fontSize = 16,
     FontWeight fontWeight = FontWeight.w600,
     Color? color,
     double height = 1.25,
-    double letterSpacing = -0.3,
+    double letterSpacing = -0.2,
   }) {
     if (useSystemFonts) {
       return TextStyle(
@@ -134,7 +133,7 @@ class VoidTheme {
         letterSpacing: letterSpacing,
       );
     }
-    return GoogleFonts.spaceGrotesk(
+    return GoogleFonts.plusJakartaSans(
       fontSize: fontSize,
       fontWeight: fontWeight,
       color: color ?? textPrimary,
@@ -169,7 +168,7 @@ class VoidTheme {
     double fontSize = 11,
     FontWeight fontWeight = FontWeight.w500,
     Color? color,
-    double letterSpacing = 0.3,
+    double letterSpacing = 0.8,
   }) {
     if (useSystemFonts) {
       return TextStyle(

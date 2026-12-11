@@ -6,7 +6,6 @@ import '../../services/security_service.dart';
 import '../home/home_screen.dart';
 import '../onboarding/onboarding_screen.dart';
 import '../theme/void_theme.dart';
-import '../widgets/spatial_backdrop.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -121,8 +120,7 @@ class _SplashScreenState extends State<SplashScreen>
 
     return Scaffold(
       backgroundColor: theme.bgPrimary,
-      body: SpatialBackdrop(
-        child: SafeArea(
+      body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 32),
           child: Column(
@@ -224,7 +222,6 @@ class _SplashScreenState extends State<SplashScreen>
               const SizedBox(height: 16),
             ],
           ),
-        ),
         ),
       ),
     );

@@ -4,17 +4,16 @@ import 'package:flutter/material.dart';
 import '../../../data/models/void_item.dart';
 import '../../theme/void_design.dart';
 import '../../theme/void_theme.dart';
-import '../../widgets/spatial_backdrop.dart';
+import '../../widgets/nothing_widgets.dart';
 import '../../widgets/tactile_pressable.dart';
 
-/// Spatial Bento tile used in the asymmetric masonry canvas.
+/// MyMind-inspired content-first card styled in Nothing OS matte monochrome.
 class VaultItemCard extends StatelessWidget {
   final VoidItem item;
   final bool isSelected;
   final bool isSelectionMode;
   final VoidCallback onTap;
   final VoidCallback onLongPress;
-  final bool featured;
 
   const VaultItemCard({
     super.key,
@@ -23,79 +22,34 @@ class VaultItemCard extends StatelessWidget {
     required this.isSelectionMode,
     required this.onTap,
     required this.onLongPress,
-    this.featured = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = VoidTheme.of(context);
     final lowerType = item.type.toLowerCase();
-    final typeColor = VoidDesign.getTypeColor(
-      item.type,
-      brightness: theme.brightness,
-    );
-    final hasImage = lowerType == 'image' ||
-        (lowerType == 'link' &&
-            item.imageUrl != null &&
-            item.imageUrl!.isNotEmpty);
 
-    // Pure full-bleed spatial frame for image items
+    // Pure visual frame for images (MyMind style)
     if (lowerType == 'image') {
       return TactilePressable(
         onTap: onTap,
         onLongPress: onLongPress,
-        child: Container(
-          height: featured ? 220 : 185,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(
-              color: isSelected ? theme.accent : theme.borderSubtle,
-              width: isSelected ? 1.8 : 1.0,
-            ),
-          ),
+        child: NothingCard(
+          borderRadius: 18,
+          selected: isSelected,
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(21),
+            borderRadius: BorderRadius.circular(17),
             child: Stack(
-              fit: StackFit.expand,
               children: [
-                _MediaBox(
-                  item: item,
-                  lowerType: lowerType,
-                  theme: theme,
-                  typeColor: typeColor,
-                ),
-                Positioned.fill(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.transparent,
-                          Colors.black.withValues(alpha: 0.72),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: 14,
-                  right: 14,
-                  bottom: 14,
-                  child: Text(
-                    item.title.isNotEmpty ? item.title : 'Captured Image',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.headingStyle(
-                      fontSize: 14,
-                      color: Colors.white,
-                    ),
-                  ),
+                SizedBox(
+                  height: 190,
+                  width: double.infinity,
+                  child: _MediaBox(item: item, lowerType: lowerType, theme: theme),
                 ),
                 if (isSelectionMode)
                   Positioned(
-                    top: 12,
-                    right: 12,
+                    top: 10,
+                    right: 10,
                     child: _SelectionDot(selected: isSelected, theme: theme),
                   ),
               ],
@@ -105,120 +59,117 @@ class VaultItemCard extends StatelessWidget {
       );
     }
 
+    final hasLinkImage = lowerType == 'link' &&
+        item.imageUrl != null &&
+        item.imageUrl!.isNotEmpty;
+
     return TactilePressable(
       onTap: onTap,
       onLongPress: onLongPress,
-      child: SpatialBentoSurface(
-        borderRadius: 22,
+      child: NothingCard(
+        borderRadius: 18,
         selected: isSelected,
-        glowColor: featured ? typeColor : null,
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(21),
+          borderRadius: BorderRadius.circular(17),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (hasImage)
+              if (hasLinkImage)
                 SizedBox(
-                  height: featured ? 148 : 108,
+                  height: 112,
                   width: double.infinity,
-                  child: _MediaBox(
-                    item: item,
-                    lowerType: lowerType,
-                    theme: theme,
-                    typeColor: typeColor,
-                  ),
+                  child: _MediaBox(item: item, lowerType: lowerType, theme: theme),
                 ),
               Padding(
-                padding: EdgeInsets.all(featured ? 18 : 15),
+                padding: const EdgeInsets.all(14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: typeColor.withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  VoidDesign.getTypeIcon(item.type),
-                                  size: 12,
-                                  color: typeColor,
+                    if (isSelectionMode || lowerType == 'pdf' || lowerType == 'document' || lowerType == 'file')
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Row(
+                          children: [
+                            if (lowerType == 'pdf' || lowerType == 'document' || lowerType == 'file') ...[
+                              Container(
+                                width: 6,
+                                height: 6,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: lowerType == 'pdf'
+                                      ? theme.accent
+                                      : theme.textTertiary,
                                 ),
-                                const SizedBox(width: 5),
-                                Flexible(
-                                  child: Text(
-                                    _domainOrType(lowerType),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: theme.monoStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w600,
-                                      color: typeColor,
-                                    ),
-                                  ),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                VoidDesign.getTypeLabel(item.type),
+                                style: theme.monoStyle(
+                                  fontSize: 10,
+                                  color: theme.textTertiary,
                                 ),
-                              ],
-                            ),
-                          ),
+                              ),
+                            ],
+                            const Spacer(),
+                            if (isSelectionMode)
+                              _SelectionDot(selected: isSelected, theme: theme),
+                          ],
                         ),
-                        const SizedBox(width: 6),
-                        if (isSelectionMode)
-                          _SelectionDot(selected: isSelected, theme: theme)
-                        else
-                          Text(
-                            _formatDate(item.createdAt),
-                            style: theme.monoStyle(
-                              fontSize: 10,
-                              color: theme.textTertiary,
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
+                      ),
                     Text(
                       item.title.isNotEmpty ? item.title : item.content,
-                      maxLines: featured ? 2 : 3,
+                      maxLines: lowerType == 'note' ? 3 : 2,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.headingStyle(
-                        fontSize: featured ? 18 : 15,
-                      ),
+                      style: theme.headingStyle(fontSize: 14.5),
                     ),
-                    if (_bodyPreview.isNotEmpty) ...[
+                    if (_excerpt.isNotEmpty) ...[
                       const SizedBox(height: 6),
                       Text(
-                        _bodyPreview,
-                        maxLines: featured ? 2 : 3,
+                        _excerpt,
+                        maxLines: 3,
                         overflow: TextOverflow.ellipsis,
                         style: theme.bodyStyle(
-                          fontSize: 13,
+                          fontSize: 12.5,
                           color: theme.textSecondary,
                         ),
                       ),
                     ],
-                    if (item.tags.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 4,
-                        children: item.tags.take(2).map((tag) {
-                          return Text(
-                            '#$tag',
-                            style: theme.monoStyle(
-                              fontSize: 10.5,
-                              color: theme.accent,
+                    if (lowerType == 'link' && _domain.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.north_east_rounded,
+                            size: 12,
+                            color: theme.textTertiary,
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              _domain,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.monoStyle(
+                                fontSize: 10,
+                                color: theme.textTertiary,
+                                letterSpacing: 0.2,
+                              ),
                             ),
-                          );
-                        }).toList(),
+                          ),
+                        ],
+                      ),
+                    ] else if (item.tags.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        item.tags.take(2).map((t) => '#$t').join(' '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.monoStyle(
+                          fontSize: 10,
+                          color: theme.textTertiary,
+                          letterSpacing: 0.2,
+                        ),
                       ),
                     ],
                   ],
@@ -231,37 +182,29 @@ class VaultItemCard extends StatelessWidget {
     );
   }
 
-  String _domainOrType(String lowerType) {
-    if (lowerType == 'link') {
-      final uri = Uri.tryParse(item.content);
-      if (uri != null && uri.host.isNotEmpty) {
-        return uri.host.replaceFirst('www.', '');
-      }
+  String get _domain {
+    final uri = Uri.tryParse(item.content);
+    if (uri != null && uri.host.isNotEmpty) {
+      return uri.host.replaceFirst('www.', '');
     }
-    return VoidDesign.getTypeLabel(item.type);
+    return '';
   }
 
-  String get _bodyPreview {
+  String get _excerpt {
+    if (item.type.toLowerCase() == 'note') {
+      final lines = item.content.trim().split('\n');
+      if (lines.length > 1) return lines.skip(1).join(' ').trim();
+      if (item.content.trim() != item.title.trim()) {
+        return item.content.trim();
+      }
+    }
     if (item.tldr != null && item.tldr!.trim().isNotEmpty) {
       return item.tldr!.trim();
     }
     if (item.summary != null && item.summary!.trim().isNotEmpty) {
       return item.summary!.trim();
     }
-    if (item.type.toLowerCase() == 'note') {
-      final lines = item.content.trim().split('\n');
-      if (lines.length > 1) return lines.skip(1).join(' ').trim();
-      return item.content.trim() == item.title.trim() ? '' : item.content.trim();
-    }
     return '';
-  }
-
-  String _formatDate(DateTime dt) {
-    const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-    ];
-    return '${months[dt.month - 1]} ${dt.day}';
   }
 }
 
@@ -287,13 +230,11 @@ class _MediaBox extends StatelessWidget {
   final VoidItem item;
   final String lowerType;
   final VoidTheme theme;
-  final Color typeColor;
 
   const _MediaBox({
     required this.item,
     required this.lowerType,
     required this.theme,
-    required this.typeColor,
   });
 
   @override
@@ -312,8 +253,8 @@ class _MediaBox extends StatelessWidget {
               color: theme.bgSurface,
               child: Icon(
                 VoidDesign.getTypeIcon(item.type),
-                size: 24,
-                color: typeColor.withValues(alpha: 0.5),
+                size: 22,
+                color: theme.textMuted,
               ),
             ),
           )
@@ -323,7 +264,7 @@ class _MediaBox extends StatelessWidget {
                 color: theme.bgSurface,
                 child: Icon(
                   Icons.image_outlined,
-                  size: 24,
+                  size: 22,
                   color: theme.textMuted,
                 ),
               ));

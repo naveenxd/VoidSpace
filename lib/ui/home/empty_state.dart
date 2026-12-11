@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/void_theme.dart';
+import '../widgets/nothing_widgets.dart';
+import '../widgets/tactile_pressable.dart';
 
 class EmptyState extends StatelessWidget {
   final VoidCallback onAddNote;
@@ -24,60 +26,51 @@ class EmptyState extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              width: 72,
-              height: 72,
+              width: 10,
+              height: 10,
               decoration: BoxDecoration(
-                color: theme.accentSoft,
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(
-                  color: theme.accent.withValues(alpha: 0.3),
-                ),
-              ),
-              child: Icon(
-                Icons.auto_awesome_mosaic_outlined,
-                size: 32,
+                shape: BoxShape.circle,
                 color: theme.accent,
               ),
             ),
-            const SizedBox(height: 22),
+            const SizedBox(height: 20),
             Text(
-              'Your vault is quiet.',
+              'MIND IS EMPTY',
               textAlign: TextAlign.center,
-              style: theme.displayStyle(fontSize: 28),
+              style: theme.displayStyle(fontSize: 22, letterSpacing: 2.0),
             ),
             const SizedBox(height: 10),
             Text(
-              'Save a link, jot down a thought, or import a file. VoidSpace indexes everything locally so you can find it by meaning.',
+              'Save links, notes, images, or PDFs. Everything stays private and searchable on your device.',
               textAlign: TextAlign.center,
               style: theme.bodyStyle(
-                fontSize: 14,
+                fontSize: 13.5,
                 color: theme.textSecondary,
               ),
             ),
-            const SizedBox(height: 28),
+            const SizedBox(height: 24),
+            const NothingDotDivider(),
+            const SizedBox(height: 24),
             Wrap(
               spacing: 10,
               runSpacing: 10,
               alignment: WrapAlignment.center,
               children: [
                 _QuickPill(
-                  icon: Icons.edit_note_rounded,
-                  label: 'Write a Note',
-                  color: theme.saffron,
+                  icon: Icons.notes_rounded,
+                  label: 'NOTE',
                   theme: theme,
                   onTap: onAddNote,
                 ),
                 _QuickPill(
-                  icon: Icons.link_rounded,
-                  label: 'Save a Link',
-                  color: theme.accent,
+                  icon: Icons.north_east_rounded,
+                  label: 'LINK',
                   theme: theme,
                   onTap: onAddLink,
                 ),
                 _QuickPill(
                   icon: Icons.attach_file_rounded,
-                  label: 'Import File',
-                  color: theme.textPrimary,
+                  label: 'FILE',
                   theme: theme,
                   onTap: onAddMedia,
                 ),
@@ -93,39 +86,36 @@ class EmptyState extends StatelessWidget {
 class _QuickPill extends StatelessWidget {
   final IconData icon;
   final String label;
-  final Color color;
   final VoidTheme theme;
   final VoidCallback onTap;
 
   const _QuickPill({
     required this.icon,
     required this.label,
-    required this.color,
     required this.theme,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return TactilePressable(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
         decoration: BoxDecoration(
           color: theme.bgCard,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(22),
           border: Border.all(color: theme.borderSubtle),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 17, color: color),
+            Icon(icon, size: 16, color: theme.textPrimary),
             const SizedBox(width: 8),
             Text(
               label,
-              style: theme.bodyStyle(
-                fontSize: 13.5,
+              style: theme.monoStyle(
+                fontSize: 11,
                 fontWeight: FontWeight.w600,
                 color: theme.textPrimary,
               ),
