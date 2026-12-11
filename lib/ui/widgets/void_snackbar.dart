@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../theme/void_theme.dart';
 
 class VoidSnackBar {
   static void show(
@@ -8,48 +8,49 @@ class VoidSnackBar {
     IconData? icon,
     bool isError = false,
   }) {
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
+    final theme = VoidTheme.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
       SnackBar(
         elevation: 0,
         backgroundColor: Colors.transparent,
         behavior: SnackBarBehavior.floating,
-        margin: const EdgeInsets.all(16),
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 20),
         padding: EdgeInsets.zero,
-        duration: const Duration(seconds: 4),
+        duration: const Duration(seconds: 3),
         content: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
           decoration: BoxDecoration(
-            color: const Color(0xFF1E1E1E), // Solid greyish shade, no transparency
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.white, width: 1.0), // Solid white border
+            color: theme.bgElevated,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: isError ? theme.danger.withValues(alpha: 0.6) : theme.borderMedium,
+              width: 1,
+            ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.4),
-                blurRadius: 20,
-                spreadRadius: 2,
+                color: Colors.black.withValues(alpha: theme.isDark ? 0.45 : 0.12),
+                blurRadius: 18,
                 offset: const Offset(0, 8),
               ),
             ],
           ),
           child: Row(
             children: [
-              if (icon != null || isError)
-                Padding(
-                  padding: const EdgeInsets.only(right: 12.0),
-                  child: Icon(
-                    isError ? Icons.error_outline : (icon ?? Icons.info_outline),
-                    color: isError ? Colors.redAccent : Colors.white,
-                    size: 20,
-                  ),
-                ),
+              Icon(
+                isError ? Icons.error_outline_rounded : (icon ?? Icons.check_circle_outline_rounded),
+                color: isError ? theme.danger : theme.accent,
+                size: 20,
+              ),
+              const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   message,
-                  style: GoogleFonts.ibmPlexSans(
-                    color: Colors.white,
-                    fontSize: 14,
+                  style: theme.bodyStyle(
+                    fontSize: 13.5,
                     fontWeight: FontWeight.w500,
+                    color: theme.textPrimary,
                   ),
                 ),
               ),

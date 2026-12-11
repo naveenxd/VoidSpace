@@ -1,149 +1,114 @@
 import 'package:flutter/material.dart';
 
-/// Design constants for consistent UI across the app
+/// 8-point grid spacing, radii, and type metadata helpers.
 class VoidDesign {
   VoidDesign._();
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // SPACING
-  // ──────────────────────────────────────────────────────────────────────────
-  
-  /// Extra small spacing - 4.0
+  // Spacing
   static const double spaceXS = 4.0;
-  
-  /// Small spacing - 8.0
   static const double spaceSM = 8.0;
-  
-  /// Medium spacing - 12.0
   static const double spaceMD = 12.0;
-  
-  /// Large spacing - 16.0
   static const double spaceLG = 16.0;
-  
-  /// Extra large spacing - 24.0
   static const double spaceXL = 24.0;
-  
-  /// Double extra large spacing - 32.0
   static const double space2XL = 32.0;
-  
-  /// Triple extra large spacing - 48.0
   static const double space3XL = 48.0;
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // PADDING
-  // ──────────────────────────────────────────────────────────────────────────
-  
-  /// Standard page horizontal padding
+  // Page & card padding
   static const double pageHorizontal = 20.0;
-  
-  /// Standard card padding
-  static const double cardPadding = 14.0;
-  
-  /// Standard section padding
+  static const double cardPadding = 16.0;
   static const double sectionPadding = 16.0;
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // BORDER RADIUS
-  // ──────────────────────────────────────────────────────────────────────────
-  
-  /// Small radius - 8
+  // Border radii
   static const double radiusSM = 8.0;
-  
-  /// Medium radius - 12
   static const double radiusMD = 12.0;
-  
-  /// Large radius - 16
   static const double radiusLG = 16.0;
-  
-  /// Extra large radius - 20
   static const double radiusXL = 20.0;
-  
-  /// Card radius
-  static const double radiusCard = 18.0;
-  
-  /// Pill/chip radius
-  static const double radiusPill = 30.0;
+  static const double radiusCard = 20.0;
+  static const double radiusPill = 32.0;
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // COLORS
-  // ──────────────────────────────────────────────────────────────────────────
-  
-  // PRIMARY COLORS are now accessed via VoidTheme.of(context)
-  // Retaining these currently for reference during refactor, but they should be replaced.
-  
-  // ──────────────────────────────────────────────────────────────────────────
-  // ANIMATION DURATIONS
-  // ──────────────────────────────────────────────────────────────────────────
-  
+  // Animation durations
   static const Duration animFast = Duration(milliseconds: 150);
   static const Duration animNormal = Duration(milliseconds: 250);
   static const Duration animSlow = Duration(milliseconds: 400);
   static const Duration animPage = Duration(milliseconds: 500);
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // SHADOWS
-  // ──────────────────────────────────────────────────────────────────────────
-  
-  static List<BoxShadow> get cardShadow => [
-    BoxShadow(
-      color: Colors.black.withValues(alpha: 0.4),
-      blurRadius: 16,
-      offset: const Offset(0, 8),
-    ),
-  ];
-  
-  static List<BoxShadow> get softGlow => [
-    BoxShadow(
-      color: Colors.white.withValues(alpha: 0.05),
-      blurRadius: 20,
-      spreadRadius: 0,
-    ),
-  ];
+  static List<BoxShadow> softShadow(Brightness brightness) {
+    if (brightness == Brightness.dark) {
+      return [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.35),
+          blurRadius: 18,
+          offset: const Offset(0, 8),
+        ),
+      ];
+    }
+    return [
+      BoxShadow(
+        color: const Color(0xFF16181D).withValues(alpha: 0.05),
+        blurRadius: 16,
+        offset: const Offset(0, 6),
+      ),
+    ];
+  }
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // TYPE-SPECIFIC COLORS
-  // ──────────────────────────────────────────────────────────────────────────
-  
-  static Color getTypeColor(String type) {
+  static Color getTypeColor(String type, {Brightness brightness = Brightness.dark}) {
+    final isDark = brightness == Brightness.dark;
     switch (type.toLowerCase()) {
       case 'link':
-        return Colors.blueAccent;
+        return isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
       case 'note':
-        return Colors.white70; // This might need to be dynamic later
+        return isDark ? const Color(0xFFF59E0B) : const Color(0xFFD9822B);
       case 'image':
-        return Colors.tealAccent;
+        return isDark ? const Color(0xFF2DD4BF) : const Color(0xFF0F5C58);
       case 'pdf':
-        return Colors.redAccent;
+        return isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
       case 'document':
-        return Colors.orangeAccent;
-      case 'video':
-        return Colors.purpleAccent;
       case 'file':
-        return Colors.grey;
+        return isDark ? const Color(0xFFA78BFA) : const Color(0xFF7C3AED);
+      case 'video':
+        return isDark ? const Color(0xFFF472B6) : const Color(0xFFDB2777);
       default:
-        return Colors.white54;
+        return isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
     }
   }
-  
-  /// Get an icon for the item type
+
   static IconData getTypeIcon(String type) {
     switch (type.toLowerCase()) {
       case 'link':
         return Icons.link_rounded;
       case 'note':
-        return Icons.notes_rounded;
+        return Icons.edit_note_rounded;
       case 'image':
-        return Icons.image_rounded;
+        return Icons.image_outlined;
       case 'pdf':
-        return Icons.picture_as_pdf_rounded;
+        return Icons.picture_as_pdf_outlined;
       case 'document':
-        return Icons.description_rounded;
-      case 'video':
-        return Icons.video_file_rounded;
       case 'file':
-        return Icons.insert_drive_file_rounded;
+        return Icons.description_outlined;
+      case 'video':
+        return Icons.play_circle_outline_rounded;
       default:
-        return Icons.circle;
+        return Icons.inventory_2_outlined;
+    }
+  }
+
+  static String getTypeLabel(String type) {
+    switch (type.toLowerCase()) {
+      case 'link':
+        return 'LINK';
+      case 'note':
+        return 'NOTE';
+      case 'image':
+        return 'IMAGE';
+      case 'pdf':
+        return 'PDF';
+      case 'document':
+      case 'file':
+        return 'FILE';
+      case 'video':
+        return 'VIDEO';
+      default:
+        return type.toUpperCase();
     }
   }
 }

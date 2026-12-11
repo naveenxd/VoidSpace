@@ -1,228 +1,138 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../theme/void_theme.dart';
 
-class VoidEmptyState extends StatefulWidget {
-  const VoidEmptyState({super.key});
+class EmptyState extends StatelessWidget {
+  final VoidCallback onAddNote;
+  final VoidCallback onAddLink;
+  final VoidCallback onAddMedia;
 
-  @override
-  State<VoidEmptyState> createState() => _VoidEmptyStateState();
-}
-
-class _VoidEmptyStateState extends State<VoidEmptyState> with TickerProviderStateMixin {
-  late AnimationController _pulseController;
-  late AnimationController _rotateController;
-  
-  @override
-  void initState() {
-    super.initState();
-    
-    _pulseController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2000),
-    )..repeat(reverse: true);
-    
-    _rotateController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 20),
-    )..repeat();
-  }
-
-  @override
-  void dispose() {
-    _pulseController.dispose();
-    _rotateController.dispose();
-    super.dispose();
-  }
+  const EmptyState({
+    super.key,
+    required this.onAddNote,
+    required this.onAddLink,
+    required this.onAddMedia,
+  });
 
   @override
   Widget build(BuildContext context) {
     final theme = VoidTheme.of(context);
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.bgPrimary,
-      ),
-      child: Stack(
-        children: [
-          // 1. GHOST MASONRY BACKGROUND (Subtle)
-          Positioned.fill(
-            child: Opacity(
-              opacity: 0.02,
-              child: CustomPaint(
-                painter: _GhostMasonryPainter(color: theme.textPrimary),
+
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(28, 32, 28, 120),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: theme.accentSoft,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(
+                  color: theme.accent.withValues(alpha: 0.3),
+                ),
+              ),
+              child: Icon(
+                Icons.auto_awesome_mosaic_outlined,
+                size: 32,
+                color: theme.accent,
               ),
             ),
-          ),
-          
-          // 2. MAIN CONTENT
-          Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+            const SizedBox(height: 22),
+            Text(
+              'Your vault is quiet.',
+              textAlign: TextAlign.center,
+              style: theme.displayStyle(fontSize: 28),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Save a link, jot down a thought, or import a file. VoidSpace indexes everything locally so you can find it by meaning.',
+              textAlign: TextAlign.center,
+              style: theme.bodyStyle(
+                fontSize: 14,
+                color: theme.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 28),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              alignment: WrapAlignment.center,
               children: [
-                // ANIMATED RING ORB (Target)
-                SizedBox(
-                  width: 120,
-                  height: 120,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      // Outer rotating ring
-                      AnimatedBuilder(
-                        animation: _rotateController,
-                        builder: (context, child) {
-                          return Transform.rotate(
-                            angle: _rotateController.value * 2 * math.pi,
-                            child: CustomPaint(
-                              size: const Size(120, 120),
-                              painter: _RingPainter(color: theme.textPrimary),
-                            ),
-                          );
-                        },
-                      ),
-                      
-                      // Inner pulsing circle
-                      AnimatedBuilder(
-                        animation: _pulseController,
-                        builder: (context, child) {
-                          final pulse = Curves.easeInOut.transform(_pulseController.value);
-                          return Container(
-                            width: 60 + (8 * pulse),
-                            height: 60 + (8 * pulse),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: theme.textPrimary.withValues(alpha: 0.05),
-                              border: Border.all(
-                                color: theme.textPrimary.withValues(alpha: 0.1 + (0.1 * pulse)),
-                                width: 1,
-                              ),
-                            ),
-                            child: Center(
-                              child: Container(
-                                width: 12,
-                                height: 12,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: theme.textPrimary.withValues(alpha: 0.8 + (0.2 * pulse)),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: theme.textPrimary.withValues(alpha: 0.3 * pulse),
-                                      blurRadius: 20,
-                                      spreadRadius: 5,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ],
-                  ),
+                _QuickPill(
+                  icon: Icons.edit_note_rounded,
+                  label: 'Write a Note',
+                  color: theme.saffron,
+                  theme: theme,
+                  onTap: onAddNote,
                 ),
-                
-                const SizedBox(height: 48),
-                
-                // MAIN TEXT
-                Text(
-                  "THE VOID IS SILENT",
-                  style: GoogleFonts.ibmPlexMono(
-                    fontSize: 13,
-                    letterSpacing: 6,
-                    fontWeight: FontWeight.w400,
-                    color: theme.textSecondary,
-                  ),
+                _QuickPill(
+                  icon: Icons.link_rounded,
+                  label: 'Save a Link',
+                  color: theme.accent,
+                  theme: theme,
+                  onTap: onAddLink,
                 ),
-                
-                const SizedBox(height: 16),
-                
-                // SUBTEXT
-                Text(
-                  "Add a fragment to disturb the peace.",
-                  style: GoogleFonts.ibmPlexSans(
-                    fontSize: 14,
-                    color: theme.textSecondary,
-                    letterSpacing: 0.5,
-                  ),
+                _QuickPill(
+                  icon: Icons.attach_file_rounded,
+                  label: 'Import File',
+                  color: theme.textPrimary,
+                  theme: theme,
+                  onTap: onAddMedia,
                 ),
               ],
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
-// Rotating ring painter (Ported from Splash Screen)
-class _RingPainter extends CustomPainter {
+class _QuickPill extends StatelessWidget {
+  final IconData icon;
+  final String label;
   final Color color;
-  
-  _RingPainter({required this.color});
+  final VoidTheme theme;
+  final VoidCallback onTap;
+
+  const _QuickPill({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.theme,
+    required this.onTap,
+  });
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.width / 2 - 4;
-    
-    // Background ring
-    final bgPaint = Paint()
-      ..color = color.withValues(alpha: 0.05)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-    canvas.drawCircle(center, radius, bgPaint);
-    
-    // Accent dots
-    final dotPaint = Paint()
-      ..color = color.withValues(alpha: 0.3)
-      ..style = PaintingStyle.fill;
-    
-    for (int i = 0; i < 4; i++) {
-      final angle = (i * math.pi / 2);
-      final x = center.dx + radius * math.cos(angle);
-      final y = center.dy + radius * math.sin(angle);
-      canvas.drawCircle(Offset(x, y), 2, dotPaint);
-    }
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        decoration: BoxDecoration(
+          color: theme.bgCard,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: theme.borderSubtle),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 17, color: color),
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: theme.bodyStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: theme.textPrimary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
-  
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class _GhostMasonryPainter extends CustomPainter {
-  final Color color;
-  
-  _GhostMasonryPainter({required this.color});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-
-    // Simulate some masonry card outlines
-    final random = math.Random(42);
-    double currentY = 20;
-    while (currentY < size.height) {
-      double h1 = 100 + random.nextDouble() * 200;
-      double h2 = 100 + random.nextDouble() * 200;
-      
-      // Card 1
-      canvas.drawRRect(
-        RRect.fromLTRBR(20, currentY, size.width / 2 - 10, currentY + h1, const Radius.circular(12)),
-        paint,
-      );
-      // Card 2
-      canvas.drawRRect(
-        RRect.fromLTRBR(size.width / 2 + 10, currentY, size.width - 20, currentY + h2, const Radius.circular(12)),
-        paint,
-      );
-      
-      currentY += math.max(h1, h2) + 20;
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

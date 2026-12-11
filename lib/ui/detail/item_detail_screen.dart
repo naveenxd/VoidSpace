@@ -1,1091 +1,802 @@
-// lib/ui/detail/item_detail_screen.dart
-// Refactored Item Detail Screen
-
-import 'dart:async';
 import 'dart:io';
-import 'dart:ui'; // For ImageFilter
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:share_plus/share_plus.dart'; // For sharing
+import 'package:flutter/services.dart';
 import 'package:open_filex/open_filex.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:flutter/services.dart'; // For Clipboard
-
-import 'package:void_space/data/models/void_item.dart';
-import 'package:void_space/data/stores/void_store.dart';
-import 'package:void_space/services/haptic_service.dart';
-import 'package:void_space/app/feature_flags.dart';
-import 'package:void_space/services/ai_service.dart';
-import 'package:void_space/ui/theme/void_design.dart';
-import 'package:void_space/ui/theme/void_theme.dart';
-import 'package:void_space/ui/utils/type_helpers.dart';
-import 'package:void_space/ui/widgets/void_dialog.dart';
-import 'package:void_space/ui/widgets/void_snackbar.dart';
-import 'package:void_space/services/void_share_service.dart';
-import 'package:void_space/services/link_metadata_service.dart';
-
-// Components
-
-import 'components/detail_metadata.dart';
-import 'components/edit_item_form.dart';
-import 'components/link_card.dart';
-import 'components/summary_section.dart';
+import '../../data/models/void_item.dart';
+import '../../data/stores/void_store.dart';
+import '../../services/ai_service.dart';
+import '../../services/haptic_service.dart';
+import '../../services/link_metadata_service.dart';
+import '../theme/void_design.dart';
+import '../theme/void_theme.dart';
+import '../widgets/void_dialog.dart';
+import '../widgets/void_snackbar.dart';
 
 class ItemDetailScreen extends StatefulWidget {
   final VoidItem item;
-  final VoidCallback onDelete;
 
-  const ItemDetailScreen({
-    super.key,
-    required this.item,
-    required this.onDelete,
-  });
+  const ItemDetailScreen({super.key, required this.item});
 
   @override
   State<ItemDetailScreen> createState() => _ItemDetailScreenState();
 }
 
 class _ItemDetailScreenState extends State<ItemDetailScreen> {
-  late VoidItem _editedItem;
-  late TextEditingController _titleController;
-  late TextEditingController _contentController;
-  bool _isEditMode = false;
-  bool _isNoteType = false;
+  late VoidItem _item;
+  bool _isEditing = false;
+  bool _isAnalyzing = false;
+  List<VoidItem> _relatedItems = [];
 
-  // AI & Similar Items State
-  bool _isGeneratingAI = false;
-
-  // Tags State
-  late List<String> _editedTags;
+  late TextEditingController _titleCtrl;
+  late TextEditingController _summaryCtrl;
+  late TextEditingController _contentCtrl;
 
   @override
   void initState() {
     super.initState();
-    _editedItem = widget.item;
-    _isNoteType = _editedItem.type == 'note';
-    _editedTags = List.from(_editedItem.tags);
-
-    _titleController = TextEditingController(text: _editedItem.title);
-    _contentController = TextEditingController(text: _editedItem.content);
+    _item = widget.item;
+    _titleCtrl = TextEditingController(text: _item.title);
+    _summaryCtrl = TextEditingController(text: _item.summary ?? '');
+    _contentCtrl = TextEditingController(text: _item.content);
+    _loadRelated();
   }
 
   @override
   void dispose() {
-    _titleController.dispose();
-    _contentController.dispose();
+    _titleCtrl.dispose();
+    _summaryCtrl.dispose();
+    _contentCtrl.dispose();
     super.dispose();
   }
 
-  void _toggleEditMode() {
-    if (_isEditMode) {
-      _saveChanges();
-    } else {
-      setState(() => _isEditMode = true);
-      HapticService.light();
-    }
+  Future<void> _loadRelated() async {
+    try {
+      final related = await VoidStore.findSimilar(_item, limit: 3);
+      if (mounted) {
+        setState(() => _relatedItems = related);
+      }
+    } catch (_) {}
   }
 
   Future<void> _saveChanges() async {
-    final newTitle = _titleController.text.trim();
-    final newContent = _contentController.text.trim();
-
-    if (newTitle.isEmpty) return;
-
-    final updatedItem = _editedItem.copyWith(
-      title: newTitle,
-      content: newContent,
+    HapticService.medium();
+    final updated = _item.copyWith(
+      title: _titleCtrl.text.trim().isNotEmpty
+          ? _titleCtrl.text.trim()
+          : _item.title,
+      summary: _summaryCtrl.text.trim(),
+      content: _contentCtrl.text.trim(),
     );
-
-    await VoidStore.update(updatedItem);
-
-    if (mounted) {
-      setState(() {
-        _editedItem = updatedItem;
-        _isEditMode = false;
-      });
-      HapticService.success();
-    }
+    await VoidStore.update(updated);
+    if (!mounted) return;
+    setState(() {
+      _item = updated;
+      _isEditing = false;
+    });
+    VoidSnackBar.show(context, message: 'Saved changes');
   }
 
-  Future<void> _addTag(String tag) async {
-    if (!_editedTags.contains(tag)) {
-      setState(() => _editedTags.add(tag));
-      HapticService.light();
+  Future<void> _addTagDialog(VoidTheme theme) async {
+    final tagCtrl = TextEditingController();
+    final newTag = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: theme.bgCard,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text('Add Tag', style: theme.headingStyle(fontSize: 17)),
+        content: TextField(
+          controller: tagCtrl,
+          autofocus: true,
+          style: theme.bodyStyle(fontSize: 15, color: theme.textPrimary),
+          decoration: InputDecoration(
+            hintText: 'e.g. research, design',
+            hintStyle: theme.bodyStyle(color: theme.textTertiary),
+          ),
+          onSubmitted: (val) => Navigator.pop(ctx, val),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text('Cancel', style: theme.bodyStyle(color: theme.textTertiary)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, tagCtrl.text),
+            child: Text(
+              'Add',
+              style: theme.bodyStyle(
+                fontWeight: FontWeight.w700,
+                color: theme.accent,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    tagCtrl.dispose();
+
+    if (newTag != null) {
+      final clean = newTag.trim().replaceAll('#', '').toLowerCase();
+      if (clean.isNotEmpty && !_item.tags.contains(clean)) {
+        final updated = _item.copyWith(tags: [..._item.tags, clean]);
+        await VoidStore.update(updated);
+        if (mounted) setState(() => _item = updated);
+      }
     }
   }
 
   Future<void> _removeTag(String tag) async {
-    setState(() => _editedTags.remove(tag));
+    HapticService.light();
+    final updated = _item.copyWith(
+      tags: _item.tags.where((t) => t != tag).toList(),
+    );
+    await VoidStore.update(updated);
+    if (mounted) setState(() => _item = updated);
   }
 
-  Future<void> _saveTagsOnly(List<String> tags) async {
-    // Updates state and persists to store immediately
-    // This is used for direct tag manipulation outside full edit mode
-    final updatedItem = _editedItem.copyWith(tags: tags);
-    await VoidStore.update(updatedItem);
-    setState(() {
-      _editedItem = updatedItem;
-      _editedTags = tags;
-    });
-    widget.onDelete(); // Trigger refresh on parent
-  }
-
-  Future<void> _openFile(String path) async {
-    if (path.isEmpty) return;
+  Future<void> _distillWithAI() async {
+    if (_isAnalyzing) return;
+    setState(() => _isAnalyzing = true);
+    HapticService.medium();
 
     try {
-      if (_editedItem.type == 'link' || path.startsWith('http')) {
-        final Uri uri = Uri.parse(path);
-        if (await canLaunchUrl(uri)) {
-          await launchUrl(uri, mode: LaunchMode.externalApplication);
-        } else {
-          if (!mounted) return;
-          VoidSnackBar.show(
-            context,
-            message: 'Could not open link',
-            isError: true,
-          );
-        }
-        return;
+      VoidItem updated;
+      if (_item.type.toLowerCase() == 'link') {
+        final fetched = await LinkMetadataService.fetch(_item.content)
+            .timeout(const Duration(seconds: 20));
+        updated = _item.copyWith(
+          title: fetched.title.isNotEmpty ? fetched.title : _item.title,
+          summary: fetched.summary ?? _item.summary,
+          tldr: fetched.tldr ?? _item.tldr,
+          imageUrl: fetched.imageUrl ?? _item.imageUrl,
+          tags: fetched.tags.isNotEmpty ? fetched.tags : _item.tags,
+          embedding: fetched.embedding ?? _item.embedding,
+        );
+      } else {
+        final ai = await AIService.analyze(_item.title, _item.content)
+            .timeout(const Duration(seconds: 20));
+        updated = _item.copyWith(
+          title: ai.title.isNotEmpty ? ai.title : _item.title,
+          summary: ai.summary.isNotEmpty ? ai.summary : _item.summary,
+          tldr: ai.tldr.isNotEmpty ? ai.tldr : _item.tldr,
+          tags: ai.tags.isNotEmpty ? ai.tags : _item.tags,
+          embedding: ai.embedding ?? _item.embedding,
+        );
       }
 
-      // Check if file exists
-      if (!File(path).existsSync()) {
-        if (!mounted) return;
-        VoidSnackBar.show(context, message: 'File not found', isError: true);
-        return;
-      }
+      await VoidStore.update(updated);
+      if (!mounted) return;
+      setState(() {
+        _item = updated;
+        _titleCtrl.text = updated.title;
+        _summaryCtrl.text = updated.summary ?? '';
+        _isAnalyzing = false;
+      });
+      VoidSnackBar.show(context, message: 'Distilled with AI');
+      _loadRelated();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isAnalyzing = false);
+      VoidSnackBar.show(
+        context,
+        message: 'AI distillation unavailable right now',
+        isError: true,
+      );
+    }
+  }
 
-      final result = await OpenFilex.open(path);
-      if (result.type != ResultType.done) {
-        if (!mounted) return;
+  Future<void> _openExternal() async {
+    HapticService.light();
+    final lowerType = _item.type.toLowerCase();
+    if (lowerType == 'link') {
+      final uri = Uri.tryParse(_item.content);
+      if (uri != null && await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      } else if (mounted) {
+        VoidSnackBar.show(context, message: 'Cannot open link', isError: true);
+      }
+    } else if (lowerType == 'image' ||
+        lowerType == 'pdf' ||
+        lowerType == 'document' ||
+        lowerType == 'file') {
+      final res = await OpenFilex.open(_item.content);
+      if (res.type != ResultType.done && mounted) {
         VoidSnackBar.show(
           context,
-          message: 'Could not open file: ${result.message}',
+          message: 'Could not open file: ${res.message}',
           isError: true,
         );
       }
-    } catch (e) {
-      debugPrint('Error opening file: $e');
     }
   }
 
-  Future<void> _confirmTrash(BuildContext context) async {
-    HapticService.warning();
-    final confirmed = await VoidDialog.show(
+  Future<void> _confirmTrash() async {
+    final confirm = await VoidDialog.show(
       context: context,
       title: 'Move to Trash?',
-      message: 'This item will be moved to the Trash bin.',
-      confirmText: 'Trash',
-      icon: Icons.delete_outline_rounded,
+      message: 'You can restore this item from Trash anytime.',
+      confirmText: 'Move to Trash',
     );
-
-    if (confirmed == true) {
-      await VoidStore.delete(widget.item.id);
-      HapticService.heavy();
-
-      if (!mounted) return;
-      // ignore: use_build_context_synchronously
-      Navigator.pop(context);
-      widget.onDelete();
+    if (confirm == true) {
+      await VoidStore.delete(_item.id);
+      HapticService.medium();
+      if (mounted) Navigator.pop(context);
     }
   }
 
-  void _showShareMenu() {
-    final theme = VoidTheme.of(context);
-    HapticService.medium();
+  void _showShareSheet(VoidTheme theme) {
+    HapticService.light();
     showModalBottomSheet(
       context: context,
       backgroundColor: theme.bgCard,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (sheetContext) {
-        bool isSharingPdf = false;
-        bool isSharingWebsite = false;
-
-        return StatefulBuilder(
-          builder: (context, setSheetState) {
-            return Container(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: theme.textPrimary.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(2),
+      builder: (sheetCtx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Share & Export', style: theme.headingStyle(fontSize: 18)),
+              const SizedBox(height: 14),
+              _ShareOption(
+                theme: theme,
+                icon: Icons.text_snippet_outlined,
+                title: 'Share as Plain Text',
+                onTap: () async {
+                  Navigator.pop(sheetCtx);
+                  await SharePlus.instance.share(
+                    ShareParams(
+                      text: '${_item.title}\n\n${_item.content}',
+                    ),
+                  );
+                },
+              ),
+              _ShareOption(
+                theme: theme,
+                icon: Icons.code_rounded,
+                title: 'Export as Markdown',
+                onTap: () async {
+                  Navigator.pop(sheetCtx);
+                  final md = StringBuffer()
+                    ..writeln('# ${_item.title}')
+                    ..writeln()
+                    ..writeln(_item.summary ?? '')
+                    ..writeln()
+                    ..writeln(_item.content);
+                  final dir = await getTemporaryDirectory();
+                  final file = File('${dir.path}/void_${_item.id}.md');
+                  await file.writeAsString(md.toString());
+                  await SharePlus.instance.share(
+                    ShareParams(files: [XFile(file.path)]),
+                  );
+                },
+              ),
+              _ShareOption(
+                theme: theme,
+                icon: Icons.picture_as_pdf_outlined,
+                title: 'Export as PDF',
+                onTap: () async {
+                  Navigator.pop(sheetCtx);
+                  final doc = pw.Document();
+                  doc.addPage(
+                    pw.Page(
+                      build: (_) => pw.Column(
+                        crossAxisAlignment: pw.CrossAxisAlignment.start,
+                        children: [
+                          pw.Text(
+                            _item.title,
+                            style: pw.TextStyle(
+                              fontSize: 20,
+                              fontWeight: pw.FontWeight.bold,
+                            ),
+                          ),
+                          pw.SizedBox(height: 12),
+                          if (_item.summary != null &&
+                              _item.summary!.isNotEmpty)
+                            pw.Text(_item.summary!),
+                          pw.SizedBox(height: 12),
+                          pw.Text(_item.content),
+                        ],
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    'SHARE AS',
-                    style: GoogleFonts.ibmPlexMono(
-                      color: theme.textSecondary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 2,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  // 1. FILE MODE (Image, PDF File, generic File)
-                  if (isFileType(_editedItem.type)) ...[
-                    _buildShareOption(
-                      icon: getIconForType(_editedItem.type),
-                      label: 'Original ${_editedItem.type.toUpperCase()}',
-                      onTap: () {
-                        Navigator.pop(context);
-                        _shareOriginalFile();
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-
-                  // 2. LINK MODE
-                  if (_editedItem.type == 'link') ...[
-                    _buildShareOption(
-                      icon: Icons.link_rounded,
-                      label: 'Share Original Link',
-                      onTap: () {
-                        Navigator.pop(context);
-                        Share.share(_editedItem.content);
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    _buildShareOption(
-                      icon: Icons.copy_all_rounded,
-                      label: 'Copy URL',
-                      onTap: () {
-                        Navigator.pop(context);
-                        Clipboard.setData(ClipboardData(text: _editedItem.content));
-                        VoidSnackBar.show(context, message: 'URL copied to clipboard');
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-
-                  // 3. DOCUMENT EXPORTS (Notes and Images)
-                  if (_editedItem.type == 'note' || _editedItem.type == 'image') ...[
-                    _buildShareOption(
-                      icon: Icons.picture_as_pdf_rounded,
-                      label: 'PDF Document',
-                      isLoading: isSharingPdf,
-                      onTap: () async {
-                        if (isSharingPdf) return;
-                        setSheetState(() => isSharingPdf = true);
-                        await _shareAsPdf(sheetContext);
-                        if (context.mounted) setSheetState(() => isSharingPdf = false);
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    _buildShareOption(
-                      icon: Icons.description_outlined,
-                      label: 'Markdown Document (.md)',
-                      onTap: () {
-                        Navigator.pop(context);
-                        _shareAsMarkdown();
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-
-                  // 4. SHARED WEB PREVIEW (Notes, Links, and Images)
-                  if (_editedItem.type == 'note' || _editedItem.type == 'link' || _editedItem.type == 'image') ...[
-                    _buildShareOption(
-                      icon: Icons.public_rounded,
-                      label: 'Share as Website',
-                      isLoading: isSharingWebsite,
-                      onTap: () async {
-                        if (isSharingWebsite) return;
-                        setSheetState(() => isSharingWebsite = true);
-                        await _shareAsWebsite(sheetContext);
-                        if (context.mounted) setSheetState(() => isSharingWebsite = false);
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    _buildShareOption(
-                      icon: Icons.text_fields_rounded,
-                      label: 'Rich Text Message',
-                      onTap: () {
-                        Navigator.pop(context);
-                        _shareAsText();
-                      },
-                    ),
-                  ],
-
-                  SizedBox(height: MediaQuery.of(context).padding.bottom),
-                ],
+                  );
+                  final dir = await getTemporaryDirectory();
+                  final file = File('${dir.path}/void_${_item.id}.pdf');
+                  await file.writeAsBytes(await doc.save());
+                  await SharePlus.instance.share(
+                    ShareParams(files: [XFile(file.path)]),
+                  );
+                },
               ),
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Widget _buildShareOption({
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-    bool isLoading = false,
-  }) {
-    final theme = VoidTheme.of(context);
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: theme.textPrimary.withValues(alpha: 0.05),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: theme.borderSubtle),
-        ),
-        child: Row(
-          children: [
-            if (isLoading)
-              SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(theme.textPrimary),
+              if (_item.type.toLowerCase() != 'note' &&
+                  _item.type.toLowerCase() != 'link' &&
+                  File(_item.content).existsSync())
+                _ShareOption(
+                  theme: theme,
+                  icon: Icons.attach_file_rounded,
+                  title: 'Share Original File',
+                  onTap: () async {
+                    Navigator.pop(sheetCtx);
+                    await SharePlus.instance.share(
+                      ShareParams(files: [XFile(_item.content)]),
+                    );
+                  },
                 ),
-              )
-            else
-              Icon(icon, color: theme.textPrimary, size: 24),
-            const SizedBox(width: 16),
-            Text(
-              label,
-              style: GoogleFonts.ibmPlexSans(
-                color: theme.textPrimary,
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            const Spacer(),
-            Icon(
-              Icons.arrow_forward_ios_rounded,
-              color: theme.textPrimary.withValues(alpha: 0.24),
-              size: 16,
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
-  }
-
-  Future<void> _shareAsPdf(BuildContext sheetContext) async {
-    HapticService.light();
-    try {
-      // If it's already a PDF, we might want to just share the original file, 
-      // but this menu option is specifically for generating a formatted PDF export.
-      final pdfFile = await VoidShareService.generatePdfFile(_editedItem);
-      HapticService.success();
-      if (!mounted) return;
-      Navigator.pop(sheetContext);
-      // ignore: deprecated_member_use
-      await Share.shareXFiles([
-        XFile(pdfFile.path),
-      ], text: 'Shared from Void Space');
-    } catch (e) {
-      if (!mounted) return;
-      HapticService.heavy();
-      Navigator.pop(sheetContext);
-      VoidSnackBar.show(context, message: 'Failed to share: $e', isError: true);
-    }
-  }
-
-  Future<void> _shareOriginalFile() async {
-    final path = _editedItem.imageUrl ?? _editedItem.content;
-    if (path.isEmpty || !isLocalPath(path)) {
-      VoidSnackBar.show(context, message: 'Original file not found', isError: true);
-      return;
-    }
-
-    final file = File(path);
-    if (!file.existsSync()) {
-      VoidSnackBar.show(context, message: 'Original file not found on disk', isError: true);
-      return;
-    }
-
-    HapticService.success();
-    await Share.shareXFiles([
-      XFile(file.path),
-    ], text: 'Shared from Void Space');
-  }
-
-  Future<void> _shareAsWebsite(BuildContext sheetContext) async {
-    HapticService.light();
-    try {
-      final shortUrl = await VoidShareService.shareAsWebsite(_editedItem);
-      HapticService.success();
-      if (!mounted) return;
-      Navigator.pop(sheetContext);
-      // ignore: deprecated_member_use
-      await Share.share(shortUrl, subject: 'Shared from Void Space');
-    } catch (e) {
-      if (!mounted) return;
-      HapticService.heavy();
-      Navigator.pop(sheetContext);
-      VoidSnackBar.show(context, message: 'Failed to share: $e', isError: true);
-    }
-  }
-
-  // Export functionality
-  Future<void> _shareAsMarkdown() async {
-    HapticService.light();
-    try {
-      final mdFile = await VoidShareService.generateMarkdownFile(_editedItem);
-      HapticService.success();
-      await Share.shareXFiles([XFile(mdFile.path)], text: 'Exported from Void Space');
-    } catch (e) {
-      VoidSnackBar.show(context, message: 'Failed to share markdown: $e', isError: true);
-    }
-  }
-
-  Future<void> _shareAsText() async {
-    final StringBuffer sb = StringBuffer();
-    sb.writeln(_editedItem.title.toUpperCase());
-    
-    if (_editedTags.isNotEmpty) {
-      sb.writeln(_editedTags.map((t) => "#$t").join(" "));
-    }
-    
-    if (_editedItem.summary != null && _editedItem.summary!.isNotEmpty) {
-      sb.writeln('\n[SUMMARY]');
-      sb.writeln(_editedItem.summary);
-    }
-    
-    sb.writeln('\n[CONTENT]');
-    sb.writeln(_editedItem.content);
-    
-    sb.writeln('\nShared from Void Space');
-
-    await Share.share(sb.toString(), subject: _editedItem.title);
-  }
-
-  Future<void> _generateAIContext() async {
-    if (!isAiEnabled) return;
-    setState(() => _isGeneratingAI = true);
-    HapticService.medium();
-
-    try {
-      String? newImageUrl = _editedItem.imageUrl;
-
-      // For links, re-fetch metadata to get updated image URL
-      if (_editedItem.type == 'link') {
-        try {
-          final freshMeta = await LinkMetadataService.fetch(_editedItem.content);
-          newImageUrl = freshMeta.imageUrl;
-        } catch (_) {
-          // Fallback to existing image if scraping fails
-        }
-      }
-
-      final context = await AIService.analyze(
-        _editedItem.title,
-        _editedItem.content,
-        // Only pass image path if it's local
-        imagePath: isLocalPath(_editedItem.imageUrl ?? '')
-            ? _editedItem.imageUrl
-            : null,
-        url: _editedItem.type == 'link' ? _editedItem.content : null,
-      );
-
-      final updatedItem = _editedItem.copyWith(
-        title: context.title.isNotEmpty
-            ? context.title
-            : _editedItem.title, // Update title!
-        summary: context.summary,
-        tldr: context.tldr,
-        imageUrl: newImageUrl, // Update image URL
-        // Update content for notes and images, preserve path/url for other files/links
-        content: (_editedItem.type == 'note' || _editedItem.type == 'image')
-            ? context.summary
-            : _editedItem.content,
-        tags: context.tags, // Refresh tags as well
-      );
-
-      await VoidStore.update(updatedItem);
-
-      if (mounted) {
-        setState(() {
-          _editedItem = updatedItem;
-          _titleController.text =
-              updatedItem.title; // Also update text controller
-          _editedTags = List.from(updatedItem.tags); // Update local tags state
-          _isGeneratingAI = false;
-        });
-        widget
-            .onDelete(); // Trigger refresh on parent so home screen is updated
-        HapticService.success();
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() => _isGeneratingAI = false);
-        HapticService.heavy();
-
-        VoidSnackBar.show(
-          context,
-          message: 'AI Generation Failed: ${e.toString()}',
-          isError: true,
-        );
-      }
-    }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = VoidTheme.of(context);
+    final lowerType = _item.type.toLowerCase();
+    final typeColor = VoidDesign.getTypeColor(
+      _item.type,
+      brightness: theme.brightness,
+    );
+
     return Scaffold(
       backgroundColor: theme.bgPrimary,
-      body: Stack(
+      appBar: AppBar(
+        backgroundColor: theme.bgPrimary,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back_rounded, color: theme.textPrimary),
+          onPressed: () => Navigator.pop(context),
+        ),
+        actions: [
+          if (_isEditing)
+            TextButton(
+              onPressed: _saveChanges,
+              child: Text(
+                'Save',
+                style: theme.headingStyle(fontSize: 15, color: theme.accent),
+              ),
+            )
+          else ...[
+            IconButton(
+              tooltip: 'Edit',
+              icon: Icon(Icons.edit_outlined, color: theme.textSecondary),
+              onPressed: () => setState(() => _isEditing = true),
+            ),
+            IconButton(
+              tooltip: 'Share',
+              icon: Icon(Icons.ios_share_rounded, color: theme.textSecondary),
+              onPressed: () => _showShareSheet(theme),
+            ),
+            IconButton(
+              tooltip: 'Move to Trash',
+              icon: Icon(Icons.delete_outline_rounded, color: theme.danger),
+              onPressed: _confirmTrash,
+            ),
+          ],
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
         children: [
-          // 1. Content
-          CustomScrollView(
-            physics: const BouncingScrollPhysics(),
-            slivers: [
-              if ((_editedItem.imageUrl != null &&
-                      _editedItem.imageUrl!.isNotEmpty) || _editedItem.type == 'pdf' || _editedItem.type == 'document')
-                SliverAppBar(
-                  expandedHeight: 400,
-                  stretch: true,
-                  pinned: false,
-                  automaticallyImplyLeading: false,
-                  flexibleSpace: FlexibleSpaceBar(
-                    stretchModes: const [StretchMode.zoomBackground],
-                    background: _buildHeaderImageContent(),
-                  ),
-                ),
-
-              // When there's no image, add top padding so content clears the floating header
-              if (_editedItem.imageUrl == null || _editedItem.imageUrl!.isEmpty)
-                SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: MediaQuery.of(context).padding.top + 56,
-                  ),
-                ),
-
-              // Explicit Separator Line
-              SliverToBoxAdapter(
-                child: Container(
-                  height: 1,
-                  color: theme.textPrimary.withValues(alpha: 0.15),
-                ),
-              ),
-
-              SliverToBoxAdapter(
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: theme.bgPrimary,
-                    borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(28),
-                      topRight: Radius.circular(28),
-                    ),
-                  ),
-                  // Removed overlap to allow separator to be distinct
-                  child: Padding(
-                    padding: const EdgeInsets.only(
-                      left: 24,
-                      right: 24,
-                      bottom: 24, // Reduced from 120
-                      top: 32,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Title Section
-                        if (_isEditMode)
-                          EditItemForm(
-                            titleController: _titleController,
-                            contentController: _contentController,
-                            isNoteType: _isNoteType,
-                          )
-                        else
-                          SelectableText(
-                            _editedItem.title,
-                            style: GoogleFonts.ibmPlexSans(
-                              color: theme.textPrimary,
-                              fontSize: 32,
-                              fontWeight: FontWeight.bold,
-                              height: 1.3,
-                              letterSpacing: -0.8,
-                            ),
-                          ),
-
-                        const SizedBox(height: VoidDesign.spaceLG),
-
-                        // Metadata & Tags
-                        DetailMetadata(
-                          item: _editedItem,
-                          tags: _editedTags,
-                          onAddTag: (tag) async {
-                            await _addTag(tag);
-                            await _saveTagsOnly(_editedTags);
-                          },
-                          onRemoveTag: _removeTag,
-                          onSaveTags: _saveTagsOnly,
-                        ),
-
-                        const SizedBox(height: VoidDesign.space2XL),
-
-                        // Dynamic Content Area
-                        if (_isEditMode && _isNoteType)
-                          // Content handled in EditItemForm above
-                          const SizedBox.shrink()
-                        else if (_editedItem.type == 'link') ...[
-                          LinkCard(item: _editedItem),
-                          if ((_editedItem.summary?.isNotEmpty ?? false) ||
-                              (_editedItem.tldr?.isNotEmpty ?? false)) ...[
-                            const SizedBox(height: VoidDesign.spaceXL),
-                            SummarySection(
-                              item: _editedItem,
-                              isGenerating: _isGeneratingAI,
-                              onGenerate: _generateAIContext,
-                            ),
-                          ],
-                        ] else ...[
-                          // Show AI Summary if available (TLDR, etc.)
-                          if ((_editedItem.summary?.isNotEmpty ?? false) ||
-                              (_editedItem.tldr?.isNotEmpty ?? false)) ...[
-                            SummarySection(
-                              item: _editedItem,
-                              isGenerating: _isGeneratingAI,
-                              onGenerate: _generateAIContext,
-                            ),
-                            const SizedBox(height: VoidDesign.spaceXL),
-                          ],
-
-                          // Only show raw content if it's not identical to the summary/tldr
-                          // (Usually for images, the 'content' field is just a duplicate of summary)
-                          if (_shouldShowContentSection())
-                            _buildContentSection(),
-                        ],
-
-                        /* 
-                         Moved Open File button to bottom actions row 
-                         for better reachability and cleaner UI 
-                      */
-
-                        // Actions (View, Share, Delete) - Only visible when not editing
-                        // Removed fixed bottom actions from here to move them to a sticky bottom position
-                        const SizedBox(height: 120), // Bottom spacer to ensure content can scroll past fixed actions
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-
-          // 2. Floating Header Actions
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
+          // Type Badge + Date
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: typeColor.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    GestureDetector(
-                      onTap: () {
-                        HapticService.light();
-                        Navigator.pop(context);
-                        widget.onDelete(); // Trigger refresh on parent
-                      },
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(20),
-                        child: BackdropFilter(
-                          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                          child: Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Colors.black.withValues(alpha: 0.2),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.1),
-                              ),
-                            ),
-                            child: const Icon(
-                              Icons.arrow_back_ios_new_rounded,
-                              size: 20,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
+                    Icon(
+                      VoidDesign.getTypeIcon(_item.type),
+                      size: 14,
+                      color: typeColor,
                     ),
-                    const Spacer(),
-                    GestureDetector(
-                      onTap: _toggleEditMode,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(20),
-                        child: BackdropFilter(
-                          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                          child: Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: _isEditMode
-                                  ? Colors.greenAccent.withValues(alpha: 0.2)
-                                  : Colors.black.withValues(alpha: 0.2),
-                              border: Border.all(
-                                color: _isEditMode
-                                    ? Colors.greenAccent
-                                    : Colors.white.withValues(alpha: 0.1),
-                              ),
-                            ),
-                            child: Icon(
-                              _isEditMode
-                                  ? Icons.check_rounded
-                                  : Icons.edit_rounded,
-                              size: 20,
-                              color: _isEditMode
-                                  ? Colors.greenAccent
-                                  : Colors.white,
-                            ),
-                          ),
-                        ),
+                    const SizedBox(width: 6),
+                    Text(
+                      VoidDesign.getTypeLabel(_item.type),
+                      style: theme.monoStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        color: typeColor,
                       ),
                     ),
                   ],
                 ),
               ),
-            ),
+              const SizedBox(width: 10),
+              Text(
+                _item.createdAt.toLocal().toString().split('.').first,
+                style: theme.monoStyle(fontSize: 11, color: theme.textTertiary),
+              ),
+            ],
           ),
+          const SizedBox(height: 16),
 
-          // 3. Persistent Bottom Actions (Only when not editing)
-          if (!_isEditMode)
-            Positioned(
-              bottom: 0,
-              left: 0,
-              right: 0,
-              child: ClipRRect(
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-                  child: Container(
-                    padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-                    decoration: BoxDecoration(
-                      color: theme.bgPrimary.withValues(alpha: 0.8),
-                      border: Border(
-                        top: BorderSide(
-                          color: theme.textPrimary.withValues(alpha: 0.08),
-                          width: 0.5,
-                        ),
-                      ),
-                    ),
-                    child: _buildBottomActions(context),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHeaderImageContent() {
-    final theme = VoidTheme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
-    // 1. Render image if available (supports both 'image' and 'link' types)
-    if ((_editedItem.type == 'image' || _editedItem.type == 'link') && 
-        _editedItem.imageUrl != null && _editedItem.imageUrl!.isNotEmpty) {
-      return Container(
-        decoration: BoxDecoration(color: theme.bgCard.withValues(alpha: 0.2)),
-        child: isLocalPath(_editedItem.imageUrl!)
-            ? Image.file(File(_editedItem.imageUrl!), fit: BoxFit.cover)
-            : CachedNetworkImage(
-                imageUrl: _editedItem.imageUrl!,
-                fit: BoxFit.cover,
-                placeholder: (context, url) =>
-                    Container(color: theme.textPrimary.withValues(alpha: 0.05)),
-                errorWidget: (context, url, error) => Center(
-                  child: Icon(
-                    Icons.image_not_supported_rounded,
-                    color: theme.textPrimary.withValues(alpha: 0.24),
-                    size: 40,
-                  ),
-                ),
-              ),
-      );
-    }
-
-    // 2. Render Document/PDF Placeholder if no image
-    if (_editedItem.type == 'pdf' || _editedItem.type == 'document') {
-       String? fileSize;
-       final path = _editedItem.imageUrl ?? _editedItem.content;
-       if (isLocalPath(path)) {
-         final file = File(path);
-         if (file.existsSync()) {
-           final bytes = file.lengthSync();
-           if (bytes < 1024) fileSize = '${bytes}B';
-           else if (bytes < 1024 * 1024) fileSize = '${(bytes / 1024).toStringAsFixed(1)}KB';
-           else fileSize = '${(bytes / (1024 * 1024)).toStringAsFixed(1)}MB';
-         }
-       }
-
-       return Container(
-         width: double.infinity,
-         decoration: BoxDecoration(
-           gradient: LinearGradient(
-             begin: Alignment.topLeft,
-             end: Alignment.bottomRight,
-             colors: isDark 
-               ? [const Color(0xFF2A2A2A), const Color(0xFF121212)]
-               : [const Color(0xFFF1F3F5), const Color(0xFFDEE2E6)],
-           ),
-         ),
-         child: Column(
-           mainAxisAlignment: MainAxisAlignment.center,
-           children: [
-             Container(
-               padding: const EdgeInsets.all(24),
-               decoration: BoxDecoration(
-                 color: theme.textPrimary.withValues(alpha: 0.03),
-                 shape: BoxShape.circle,
-                 border: Border.all(color: theme.borderSubtle),
-               ),
-               child: Icon(
-                 _editedItem.type == 'pdf' 
-                    ? Icons.picture_as_pdf_rounded 
-                    : Icons.description_rounded,
-                 size: 64,
-                 color: _editedItem.type == 'pdf' ? Colors.redAccent : theme.textPrimary.withValues(alpha: 0.4),
-               ),
-             ),
-             const SizedBox(height: 24),
-             Text(
-               _editedItem.type.toUpperCase(),
-               style: GoogleFonts.ibmPlexMono(
-                 fontSize: 12,
-                 fontWeight: FontWeight.bold,
-                 letterSpacing: 2,
-                 color: theme.textSecondary,
-               ),
-             ),
-             if (fileSize != null) ...[
-               const SizedBox(height: 8),
-               Text(
-                 fileSize,
-                 style: GoogleFonts.ibmPlexMono(
-                   fontSize: 14,
-                   fontWeight: FontWeight.w500,
-                   color: theme.textTertiary,
-                 ),
-               ),
-             ],
-           ],
-         ),
-       );
-    }
-
-    return const SizedBox.shrink();
-  }
-
-  Widget _buildContentSection() {
-    final theme = VoidTheme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Container(
-              width: 3,
-              height: 14,
-              decoration: BoxDecoration(
-                color: theme.textPrimary.withValues(alpha: 0.24),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Text(
-              'DESCRIPTION',
-              style: GoogleFonts.ibmPlexMono(
-                color: theme.textPrimary.withValues(alpha: 0.35),
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 2.5,
-              ),
-            ),
+          // Hero Media for Image / Link
+          if (lowerType == 'image' ||
+              (lowerType == 'link' &&
+                  _item.imageUrl != null &&
+                  _item.imageUrl!.isNotEmpty)) ...[
+            _buildHeroMedia(theme, lowerType),
+            const SizedBox(height: 18),
           ],
-        ),
-        const SizedBox(height: 16),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: theme.textPrimary.withValues(alpha: 0.02),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: theme.borderSubtle),
-          ),
-          child: SelectableText(
-            _editedItem.content,
-            style: GoogleFonts.ibmPlexSans(
-              color: theme.textSecondary,
-              fontSize: 16,
-              height: 1.8,
-              letterSpacing: 0.1,
+
+          // Title
+          if (_isEditing)
+            TextField(
+              controller: _titleCtrl,
+              style: theme.displayStyle(fontSize: 28),
+              maxLines: null,
+              decoration: InputDecoration(
+                labelText: 'Title',
+                filled: true,
+                fillColor: theme.bgCard,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            )
+          else
+            Text(
+              _item.title.isNotEmpty ? _item.title : 'Untitled Item',
+              style: theme.displayStyle(fontSize: 30),
             ),
-          ),
-        ),
-      ],
-    );
-  }
+          const SizedBox(height: 14),
 
-  Widget _buildBottomActions(BuildContext context) {
-    final theme = VoidTheme.of(context);
-    final isFile = isFileType(_editedItem.type);
-
-    return Column(
-      children: [
-        Row(
-          children: [
-            // Share Button (Secondary)
-            GestureDetector(
-              onTap: () {
-                HapticService.light();
-                _showShareMenu();
-              },
+          // Open External Button for Links & Files
+          if (lowerType != 'note') ...[
+            InkWell(
+              onTap: _openExternal,
+              borderRadius: BorderRadius.circular(14),
               child: Container(
-                height: 56,
-                width: 56,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
                 decoration: BoxDecoration(
                   color: theme.bgCard,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: theme.borderSubtle),
                 ),
-                child: Icon(
-                  Icons.ios_share_rounded,
-                  color: theme.textPrimary,
-                  size: 22,
+                child: Row(
+                  children: [
+                    Icon(
+                      lowerType == 'link'
+                          ? Icons.open_in_new_rounded
+                          : Icons.folder_open_rounded,
+                      size: 18,
+                      color: theme.accent,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        _item.content,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.monoStyle(
+                          fontSize: 12,
+                          color: theme.accent,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(
+                        Icons.copy_rounded,
+                        size: 16,
+                        color: theme.textTertiary,
+                      ),
+                      onPressed: () {
+                        Clipboard.setData(ClipboardData(text: _item.content));
+                        VoidSnackBar.show(context, message: 'Copied to clipboard');
+                      },
+                    ),
+                  ],
                 ),
               ),
             ),
+            const SizedBox(height: 18),
+          ],
 
-            const SizedBox(width: 12),
-
-            // View / Open File / Copy (Primary Action)
-            if (isFile ||
-                _editedItem.type == 'link' ||
-                _editedItem.type == 'note') ...[
-              Expanded(
-                child: SizedBox(
-                  height: 56,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      HapticService.medium();
-                      if (_editedItem.type == 'note') {
-                        Clipboard.setData(
-                          ClipboardData(text: _editedItem.content),
-                        );
-                        VoidSnackBar.show(
-                          context,
-                          message: 'Copied to clipboard',
-                          icon: Icons.check_circle_outline_rounded,
-                        );
-                      } else {
-                        // Use imageUrl for all file types (it now stores the persistent path)
-                        String path = isFileType(_editedItem.type)
-                            ? (_editedItem.imageUrl ?? _editedItem.content)
-                            : _editedItem.content;
-                        _openFile(path);
-                      }
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: theme.textPrimary,
-                      foregroundColor: theme.bgPrimary,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+          // AI Distillation Card
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: theme.bgCard,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: theme.borderSubtle),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.auto_awesome_rounded,
+                      size: 15,
+                      color: theme.saffron,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'AI DISTILLATION',
+                      style: theme.monoStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        color: theme.saffron,
                       ),
                     ),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: _isAnalyzing ? null : _distillWithAI,
+                      child: _isAnalyzing
+                          ? SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: theme.accent,
+                              ),
+                            )
+                          : Text(
+                              'Distill',
+                              style: theme.bodyStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: theme.accent,
+                              ),
+                            ),
+                    ),
+                  ],
+                ),
+                if (_isEditing)
+                  TextField(
+                    controller: _summaryCtrl,
+                    maxLines: null,
+                    style: theme.bodyStyle(
+                      fontSize: 14,
+                      color: theme.textPrimary,
+                    ),
+                    decoration: const InputDecoration(
+                      hintText: 'Add a summary...',
+                      border: InputBorder.none,
+                    ),
+                  )
+                else
+                  Text(
+                    (_item.tldr?.isNotEmpty == true
+                            ? _item.tldr
+                            : _item.summary) ??
+                        'No summary yet. Tap Distill to generate insights.',
+                    style: theme.bodyStyle(
+                      fontSize: 14,
+                      color: theme.textSecondary,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+
+          // Tags
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ..._item.tags.map(
+                (tag) => Chip(
+                  label: Text('#$tag'),
+                  labelStyle: theme.monoStyle(
+                    fontSize: 11.5,
+                    color: theme.textPrimary,
+                  ),
+                  backgroundColor: theme.bgCard,
+                  side: BorderSide(color: theme.borderSubtle),
+                  deleteIcon: Icon(
+                    Icons.close_rounded,
+                    size: 15,
+                    color: theme.textTertiary,
+                  ),
+                  onDeleted: () => _removeTag(tag),
+                ),
+              ),
+              ActionChip(
+                avatar: Icon(Icons.add_rounded, size: 16, color: theme.accent),
+                label: Text(
+                  'Add Tag',
+                  style: theme.bodyStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: theme.accent,
+                  ),
+                ),
+                backgroundColor: theme.accentSoft,
+                side: BorderSide(color: theme.accent.withValues(alpha: 0.4)),
+                onPressed: () => _addTagDialog(theme),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+
+          // Full Note Content
+          if (lowerType == 'note') ...[
+            Text(
+              'CONTENT',
+              style: theme.monoStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
+                color: theme.textTertiary,
+              ),
+            ),
+            const SizedBox(height: 10),
+            if (_isEditing)
+              TextField(
+                controller: _contentCtrl,
+                maxLines: null,
+                minLines: 6,
+                style: theme.bodyStyle(fontSize: 15, color: theme.textPrimary),
+                decoration: InputDecoration(
+                  filled: true,
+                  fillColor: theme.bgCard,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+              )
+            else
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: theme.bgCard,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: theme.borderSubtle),
+                ),
+                child: SelectableText(
+                  _item.content,
+                  style: theme.bodyStyle(
+                    fontSize: 15,
+                    color: theme.textPrimary,
+                    height: 1.65,
+                  ),
+                ),
+              ),
+          ],
+
+          // Related in Vault
+          if (_relatedItems.isNotEmpty) ...[
+            const SizedBox(height: 26),
+            Text(
+              'RELATED IN VAULT',
+              style: theme.monoStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
+                color: theme.textTertiary,
+              ),
+            ),
+            const SizedBox(height: 10),
+            ..._relatedItems.map(
+              (rel) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: InkWell(
+                  onTap: () => Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ItemDetailScreen(item: rel),
+                    ),
+                  ),
+                  borderRadius: BorderRadius.circular(14),
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: theme.bgCard,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: theme.borderSubtle),
+                    ),
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(
-                          _editedItem.type == 'note'
-                              ? Icons.copy_rounded
-                              : (_editedItem.type == 'link'
-                                    ? Icons.open_in_new_rounded
-                                    : (_editedItem.type == 'image'
-                                        ? Icons.visibility_rounded
-                                        : Icons.open_in_full_rounded)),
-                          size: 20,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          _editedItem.type == 'note'
-                              ? "Copy Text"
-                              : (_editedItem.type == 'link'
-                                    ? "Open Link"
-                                    : (_editedItem.type == 'image'
-                                        ? "Open Image"
-                                        : "Open File")),
-                          style: GoogleFonts.ibmPlexSans(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
+                          VoidDesign.getTypeIcon(rel.type),
+                          size: 18,
+                          color: VoidDesign.getTypeColor(
+                            rel.type,
+                            brightness: theme.brightness,
                           ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            rel.title.isNotEmpty ? rel.title : rel.content,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.headingStyle(fontSize: 14),
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 18,
+                          color: theme.textTertiary,
                         ),
                       ],
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
-            ],
-
-            // Trash Button
-            GestureDetector(
-              onTap: () {
-                HapticService.light();
-                _confirmTrash(context);
-              },
-              child: Container(
-                height: 56,
-                width: 56,
-                decoration: BoxDecoration(
-                  color: theme.textPrimary.withValues(alpha: 0.05),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: theme.borderSubtle),
-                ),
-                child: Center(
-                  child: Icon(
-                    Icons.delete_outline_rounded,
-                    color: theme.textSecondary,
-                    size: 22,
-                  ),
-                ),
-              ),
             ),
           ],
-        ),
-        SizedBox(height: MediaQuery.of(context).padding.bottom + 16),
-      ],
+        ],
+      ),
     );
   }
 
-  bool _shouldShowContentSection() {
-    if (_editedItem.type == 'note') return true;
-    if (_editedItem.content.isEmpty) return false;
+  Widget _buildHeroMedia(VoidTheme theme, String lowerType) {
+    final pathOrUrl = lowerType == 'image' ? _item.content : (_item.imageUrl ?? '');
+    if (pathOrUrl.isEmpty) return const SizedBox.shrink();
 
-    // For images/files, if content is same as summary or tldr, it's redundant
-    if (_editedItem.imageUrl != null) {
-      if (_editedItem.content == _editedItem.summary) return false;
-      if (_editedItem.content == _editedItem.tldr) return false;
-    }
+    final isRemote = pathOrUrl.startsWith('http');
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: SizedBox(
+        height: 220,
+        width: double.infinity,
+        child: isRemote
+            ? CachedNetworkImage(
+                imageUrl: pathOrUrl,
+                fit: BoxFit.cover,
+                errorWidget: (_, _, _) => Container(color: theme.bgSurface),
+              )
+            : (File(pathOrUrl).existsSync()
+                ? Image.file(File(pathOrUrl), fit: BoxFit.cover)
+                : Container(
+                    color: theme.bgSurface,
+                    child: Icon(
+                      Icons.broken_image_outlined,
+                      color: theme.textMuted,
+                    ),
+                  )),
+      ),
+    );
+  }
+}
 
-    return true;
+class _ShareOption extends StatelessWidget {
+  final VoidTheme theme;
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+
+  const _ShareOption({
+    required this.theme,
+    required this.icon,
+    required this.title,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Container(
+        padding: const EdgeInsets.all(9),
+        decoration: BoxDecoration(
+          color: theme.bgSurface,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(icon, size: 19, color: theme.accent),
+      ),
+      title: Text(title, style: theme.headingStyle(fontSize: 14.5)),
+      onTap: onTap,
+    );
   }
 }

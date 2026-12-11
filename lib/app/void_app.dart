@@ -1,14 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../ui/theme/theme_provider.dart';
+import '../ui/theme/void_theme.dart';
 import '../ui/home/home_screen.dart';
 import '../ui/share/share_loader_screen.dart';
-
-// Note: SplashScreen needs to be imported if it exists, otherwise define or use a placeholder
-// For now, I'll assume it's in ui/splash/splash_screen.dart or defined elsewhere.
-// I'll check if it exists or use Container/HomeScreen for now to fix compile error if missing.
-import 'package:void_space/ui/onboarding/onboarding_screen.dart';
-import 'package:void_space/ui/splash/splash_screen.dart';
+import '../ui/onboarding/onboarding_screen.dart';
+import '../ui/splash/splash_screen.dart';
 
 class VoidApp extends StatelessWidget {
   const VoidApp({super.key});
@@ -21,18 +18,10 @@ class VoidApp extends StatelessWidget {
         builder: (context, themeProvider, _) {
           return MaterialApp(
             debugShowCheckedModeBanner: false,
-            title: 'Void Space',
+            title: 'VoidSpace',
             themeMode: themeProvider.themeMode,
-            theme: ThemeData(
-              brightness: Brightness.light,
-              scaffoldBackgroundColor: const Color(0xFFF2F2F7),
-              useMaterial3: true,
-            ),
-            darkTheme: ThemeData(
-              brightness: Brightness.dark,
-              scaffoldBackgroundColor: Colors.black,
-              useMaterial3: true,
-            ),
+            theme: _buildThemeData(VoidTheme.light),
+            darkTheme: _buildThemeData(VoidTheme.dark),
             initialRoute: '/',
             routes: {
               '/': (_) => const SplashScreen(),
@@ -43,6 +32,26 @@ class VoidApp extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+
+  ThemeData _buildThemeData(VoidTheme t) {
+    return ThemeData(
+      brightness: t.brightness,
+      scaffoldBackgroundColor: t.bgPrimary,
+      colorScheme: ColorScheme(
+        brightness: t.brightness,
+        primary: t.accent,
+        onPrimary: t.isDark ? Colors.black : Colors.white,
+        secondary: t.saffron,
+        onSecondary: t.isDark ? Colors.black : Colors.white,
+        error: t.danger,
+        onError: Colors.white,
+        surface: t.bgCard,
+        onSurface: t.textPrimary,
+      ),
+      dividerColor: t.borderSubtle,
+      useMaterial3: true,
     );
   }
 }

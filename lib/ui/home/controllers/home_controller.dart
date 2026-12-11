@@ -1,6 +1,3 @@
-// lib/ui/home/controllers/home_controller.dart
-// Controller for Home Screen logic
-
 import 'package:flutter/material.dart';
 import 'package:void_space/app/feature_flags.dart';
 import 'package:void_space/data/models/void_item.dart';
@@ -10,14 +7,70 @@ import 'package:void_space/services/rag_service.dart';
 import 'package:void_space/ui/widgets/void_dialog.dart';
 
 class HomeController extends ChangeNotifier {
-  // DATA STATE
   List<VoidItem> _allItems = [];
   List<VoidItem> _filteredItems = [];
   bool _loading = true;
-  
+
   List<VoidItem> get filteredItems => _filteredItems;
+  List<VoidItem> get allItems => _allItems;
   bool get loading => _loading;
   bool get isEmpty => _allItems.isEmpty;
+  int get totalCount => _allItems.length;
+
+  // VIEW MODE (Stream vs Compact Grid)
+  bool _isGridMode = false;
+  bool get isGridMode => _isGridMode;
+
+  void toggleViewMode() {
+    _isGridMode = !_isGridMode;
+    HapticService.selection();
+    notifyListeners();
+  }
+
+  // TYPE FILTER ('all', 'link', 'note', 'image', 'file')
+  String _selectedType = 'all';
+  String get selectedType => _selectedType;
+
+  void setSelectedType(String type) {
+    if (_selectedType == type) return;
+    _selectedType = type;
+    HapticService.selection();
+    applyFilters(_currentQuery);
+  }
+
+  Map<String, int> get typeCounts {
+    int links = 0, notes = 0, images = 0, files = 0;
+    for (final item in _allItems) {
+      switch (item.type.toLowerCase()) {
+        case 'link':
+          links++;
+          break;
+        case 'note':
+          notes++;
+          break;
+        case 'image':
+          images++;
+          break;
+        default:
+          files++;
+      }
+    }
+    return {
+      'all': _allItems.length,
+      'link': links,
+      'note': notes,
+      'image': images,
+      'file': files,
+    };
+  }
+
+  /// Surfaces up to 5 older items for the "Rediscover" revisit strip.
+  List<VoidItem> get rediscoverItems {
+    if (_allItems.length <= 3) return const [];
+    final sorted = List<VoidItem>.from(_allItems)
+      ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    return sorted.take(5).toList();
+  }
 
   // SELECTION STATE
   final Set<String> _selectedIds = {};
@@ -28,12 +81,13 @@ class HomeController extends ChangeNotifier {
   // TAG FILTERING STATE
   final Set<String> _selectedTags = {};
   List<String> _availableTags = [];
-  
+
   Set<String> get selectedTags => _selectedTags;
   List<String> get availableTags => _availableTags;
 
   // SEARCH STATE
   String _currentQuery = '';
+  String get currentQuery => _currentQuery;
 
   HomeController() {
     _load();
@@ -46,8 +100,9 @@ class HomeController extends ChangeNotifier {
     _loading = false;
     _extractAvailableTags();
     notifyListeners();
-    // Re-apply filters if query exists
-    if (_currentQuery.isNotEmpty || _selectedTags.isNotEmpty) {
+    if (_currentQuery.isNotEmpty ||
+        _selectedTags.isNotEmpty ||
+        _selectedType != 'all') {
       applyFilters(_currentQuery);
     }
   }
@@ -65,37 +120,43 @@ class HomeController extends ChangeNotifier {
     _availableTags = tags.toList()..sort();
   }
 
+  bool _matchesTypeAndTags(VoidItem item) {
+    final matchesType = switch (_selectedType) {
+      'all' => true,
+      'link' => item.type.toLowerCase() == 'link',
+      'note' => item.type.toLowerCase() == 'note',
+      'image' => item.type.toLowerCase() == 'image',
+      'file' => item.type.toLowerCase() != 'link' &&
+          item.type.toLowerCase() != 'note' &&
+          item.type.toLowerCase() != 'image',
+      _ => true,
+    };
+    final matchesTags = _selectedTags.isEmpty ||
+        item.tags.any((tag) => _selectedTags.contains(tag));
+    return matchesType && matchesTags;
+  }
+
   Future<void> applyFilters(String query) async {
     _currentQuery = query.trim();
-    
-    // 1. Always get text search results (fast & reliable)
     final textResults = _textSearch(_currentQuery);
-    
-    // 2. Try to get semantic results if AI is enabled and ready
-    if (isAiEnabled && _currentQuery.length >= 3 && RagService.isInitialized) {
+
+    if (isAiEnabled &&
+        _currentQuery.length >= 3 &&
+        RagService.isInitialized) {
       final semanticItems = await VoidStore.semanticSearch(_currentQuery);
-      
-      // Use a Set to merge unique items, preserving semantic order where possible
       final mergedSet = <String>{};
       final mergedList = <VoidItem>[];
-      
-      // Add semantic results first (usually more relevant)
-      for (var item in semanticItems) {
-        if (mergedSet.add(item.id)) {
-          // Apply tag filter if active
-          final matchesTags = _selectedTags.isEmpty ||
-              item.tags.any((tag) => _selectedTags.contains(tag));
-          if (matchesTags) mergedList.add(item);
+
+      for (final item in semanticItems) {
+        if (mergedSet.add(item.id) && _matchesTypeAndTags(item)) {
+          mergedList.add(item);
         }
       }
-      
-      // Add text results that weren't captured by semantic search
-      for (var item in textResults) {
+      for (final item in textResults) {
         if (mergedSet.add(item.id)) {
           mergedList.add(item);
         }
       }
-      
       _filteredItems = mergedList;
     } else {
       _filteredItems = textResults;
@@ -109,35 +170,32 @@ class HomeController extends ChangeNotifier {
       final matchesSearch = query.isEmpty ||
           item.title.toLowerCase().contains(lowerQuery) ||
           (item.summary?.toLowerCase().contains(lowerQuery) ?? false) ||
+          (item.tldr?.toLowerCase().contains(lowerQuery) ?? false) ||
           item.content.toLowerCase().contains(lowerQuery) ||
           item.tags.any((tag) => tag.toLowerCase().contains(lowerQuery));
-      
-      final matchesTags = _selectedTags.isEmpty ||
-          item.tags.any((tag) => _selectedTags.contains(tag));
-      
-      return matchesSearch && matchesTags;
+
+      return matchesSearch && _matchesTypeAndTags(item);
     }).toList();
   }
 
   void toggleTag(String tag) {
-    HapticService.light();
     if (_selectedTags.contains(tag)) {
       _selectedTags.remove(tag);
     } else {
       _selectedTags.add(tag);
     }
+    HapticService.selection();
     applyFilters(_currentQuery);
-    notifyListeners();
   }
 
   void clearTagFilters() {
-    HapticService.light();
     _selectedTags.clear();
+    HapticService.light();
     applyFilters(_currentQuery);
-    notifyListeners();
   }
 
   void toggleSelection(String id) {
+    HapticService.selection();
     if (_selectedIds.contains(id)) {
       _selectedIds.remove(id);
     } else {
@@ -145,27 +203,28 @@ class HomeController extends ChangeNotifier {
     }
     notifyListeners();
   }
-  
+
   void clearSelection() {
-    HapticService.light();
     _selectedIds.clear();
     notifyListeners();
   }
 
   Future<void> deleteSelected(BuildContext context) async {
-    HapticService.warning();
-    final bool? confirm = await VoidDialog.show(
+    if (_selectedIds.isEmpty) return;
+
+    final confirm = await VoidDialog.show(
       context: context,
-      title: "TRASH ${_selectedIds.length} ITEMS?",
-      message: "These items will be moved to the Trash bin.",
-      confirmText: "TRASH",
+      title: 'Move to Trash?',
+      message:
+          'Move ${_selectedIds.length} ${_selectedIds.length == 1 ? 'item' : 'items'} to Trash? You can restore them later.',
+      confirmText: 'Move to Trash',
     );
 
     if (confirm == true) {
-      HapticService.heavy();
       await VoidStore.deleteMany(_selectedIds);
       _selectedIds.clear();
-      await _load(); // Reload to update list
+      HapticService.medium();
+      await refresh();
     }
   }
 }

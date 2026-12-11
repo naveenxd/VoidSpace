@@ -1,448 +1,212 @@
-// lib/ui/profile/profile_screen.dart
-// Main profile screen with extracted component imports
-
-import 'dart:async';
-import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'dart:io';
 import 'dart:convert';
+import 'dart:io';
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:provider/provider.dart';
-import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
-
-// import 'about_screen.dart';
-import '../../data/stores/void_store.dart';
-import '../../data/stores/preferences_store.dart';
-import '../../data/models/void_item.dart';
 import '../../data/database/void_database.dart';
-import '../../services/security_service.dart';
+import '../../data/models/void_item.dart';
+import '../../data/stores/preferences_store.dart';
+import '../../data/stores/void_store.dart';
+import '../../services/embedding_service.dart';
 import '../../services/haptic_service.dart';
-import '../../app/feature_flags.dart';
+import '../../services/security_service.dart';
+import '../theme/theme_provider.dart';
 import '../theme/void_design.dart';
 import '../theme/void_theme.dart';
-import '../theme/theme_provider.dart';
-
-// Extracted components
-import 'components/profile_tiles.dart';
-import 'components/glitchy_404.dart';
-import '../widgets/glass_card.dart';
-import '../painters/custom_painters.dart';
+import '../trash/trash_screen.dart';
+import '../widgets/void_dialog.dart';
 import '../widgets/void_snackbar.dart';
+import 'about_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  final bool embedded;
+  final VoidCallback? onVaultChanged;
+
+  const ProfileScreen({
+    super.key,
+    this.embedded = false,
+    this.onVaultChanged,
+  });
+
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
-class _ProfileScreenState extends State<ProfileScreen>
-    with TickerProviderStateMixin {
+class _ProfileScreenState extends State<ProfileScreen> {
   bool _isLockEnabled = false;
+  bool _isRebuildingIndex = false;
   int _itemCount = 0;
+  int _trashCount = 0;
   int _linkCount = 0;
   int _noteCount = 0;
   int _imageCount = 0;
   int _fileCount = 0;
-  String _storageSize = "0 KB";
-  
+  int _embeddedCount = 0;
+
   String _displayName = PreferencesStore.userName;
   String _systemId = PreferencesStore.userSystemId;
   String? _profilePicPath = PreferencesStore.userProfilePicture;
   bool _isEditingName = false;
   final TextEditingController _nameController = TextEditingController();
-  final ImagePicker _picker = ImagePicker();
-
-  late AnimationController _dataStreamController;
-  late AnimationController _statsAnimController;
 
   @override
   void initState() {
     super.initState();
-    _dataStreamController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 20),
-    )..repeat();
-
-    _statsAnimController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1200),
-    );
-
     _loadData();
   }
 
   @override
   void dispose() {
-    _dataStreamController.dispose();
-    _statsAnimController.dispose();
     _nameController.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadData() async {
+    final enabled = await SecurityService.isLockEnabled();
+    final items = await VoidStore.all();
+    final trash = await VoidStore.getTrash();
+
+    int links = 0, notes = 0, images = 0, files = 0, embedded = 0;
+    for (final item in items) {
+      switch (item.type.toLowerCase()) {
+        case 'link':
+          links++;
+          break;
+        case 'note':
+          notes++;
+          break;
+        case 'image':
+          images++;
+          break;
+        default:
+          files++;
+      }
+      if (item.embedding != null && item.embedding!.isNotEmpty) {
+        embedded++;
+      }
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _isLockEnabled = enabled;
+      _itemCount = items.length;
+      _trashCount = trash.length;
+      _linkCount = links;
+      _noteCount = notes;
+      _imageCount = images;
+      _fileCount = files;
+      _embeddedCount = embedded;
+      _displayName = PreferencesStore.userName;
+      _profilePicPath = PreferencesStore.userProfilePicture;
+      _systemId = PreferencesStore.userSystemId;
+      _nameController.text = _displayName;
+    });
   }
 
   Future<void> _saveName(String val) async {
     final name = val.trim();
     if (name.isNotEmpty) {
       await PreferencesStore.setUserName(name);
-      setState(() {
-        _displayName = name;
-        _isEditingName = false;
-      });
-    } else {
+      if (mounted) {
+        setState(() {
+          _displayName = name;
+          _isEditingName = false;
+        });
+      }
+    } else if (mounted) {
       setState(() => _isEditingName = false);
     }
   }
 
-  Future<void> _loadData() async {
-    final enabled = await SecurityService.isLockEnabled();
-    final items = await VoidStore.all();
-    final links = items.where((i) => i.type == 'link').length;
-    final notes = items.where((i) => i.type == 'note').length;
-    final images = items.where((i) => i.type == 'image').length;
-    final files = items.where((i) => i.type == 'pdf' || i.type == 'file').length;
-    final size = (items.length * 0.45).toStringAsFixed(1);
-
-    if (!mounted) return;
-    setState(() {
-      _isLockEnabled = enabled;
-      _itemCount = items.length;
-      _linkCount = links;
-      _noteCount = notes;
-      _imageCount = images;
-      _fileCount = files;
-      _storageSize = "$size KB";
-      _displayName = PreferencesStore.userName;
-      _profilePicPath = PreferencesStore.userProfilePicture;
-      _systemId = PreferencesStore.userSystemId;
-      _nameController.text = _displayName;
-    });
-
-    _statsAnimController.forward();
+  Future<void> _pickAvatar() async {
+    HapticService.light();
+    try {
+      final picker = ImagePicker();
+      final picked = await picker.pickImage(source: ImageSource.gallery);
+      if (picked != null) {
+        await PreferencesStore.setUserProfilePicture(picked.path);
+        if (mounted) {
+          setState(() => _profilePicPath = picked.path);
+        }
+      }
+    } catch (_) {}
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final double statusBarHeight = MediaQuery.of(context).padding.top;
-
-    final theme = VoidTheme.of(context);
-    return Scaffold(
-      backgroundColor: theme.bgPrimary,
-      body: Stack(
-        children: [
-          AnimatedBuilder(
-            animation: _dataStreamController,
-            builder: (context, child) {
-              return CustomPaint(
-                painter: DataStreamPainter(_dataStreamController.value),
-                size: Size.infinite,
-              );
-            },
-          ),
-
-          // 2. Main Content with scroll
-          SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                  VoidDesign.pageHorizontal,
-                  statusBarHeight + VoidDesign.spaceMD,
-                  VoidDesign.pageHorizontal,
-                  VoidDesign.space3XL),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildHeader(context, theme),
-                  const SizedBox(height: 24),
-                  _buildSectionTitle("ACCOUNT", theme),
-                  const SizedBox(height: 12),
-                  _buildAccountSection(theme),
-                  const SizedBox(height: 32),
-                  _buildSectionTitle("VAULT METRICS", theme),
-                  const SizedBox(height: 12),
-                  _buildStatsSection(theme),
-                  const SizedBox(height: 32),
-                  _buildSectionTitle("SECURITY", theme),
-                  const SizedBox(height: 12),
-                  _buildSecuritySection(theme),
-                  if (isAiEnabled) ...[
-                    const SizedBox(height: 28),
-                    _buildSectionTitle("AI SETTINGS", theme),
-                    const SizedBox(height: 12),
-                    _buildAISettingsSection(theme),
-                  ],
-                  const SizedBox(height: 28),
-                  _buildSectionTitle("DATA", theme),
-                  const SizedBox(height: 12),
-                  _buildDataSection(theme),
-                  const SizedBox(height: 28),
-                  _buildSectionTitle("DANGER ZONE", theme),
-                  const SizedBox(height: 12),
-                  _buildDangerSection(theme),
-                  /*
-                  const SizedBox(height: 32),
-                  _buildSectionTitle("SYSTEM", theme),
-                  const SizedBox(height: 12),
-                  _buildAboutSection(theme),
-                  */
-                  const SizedBox(height: 48),
-                  _buildVersionFooter(theme),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+  Future<void> _toggleLock(bool value) async {
+    HapticService.selection();
+    if (value) {
+      final ok = await SecurityService.authenticate();
+      if (!ok) {
+        if (mounted) {
+          VoidSnackBar.show(
+            context,
+            message: 'Authentication failed',
+            isError: true,
+          );
+        }
+        return;
+      }
+    }
+    await SecurityService.setLockEnabled(value);
+    if (mounted) {
+      setState(() => _isLockEnabled = value);
+      VoidSnackBar.show(
+        context,
+        message: value ? 'Vault lock enabled' : 'Vault lock disabled',
+      );
+    }
   }
 
-  Widget _buildHeader(BuildContext context, VoidTheme theme) {
-    return GestureDetector(
-      onTap: () => Navigator.of(context).pop(),
-      child: Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: theme.textPrimary.withValues(alpha: 0.05),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-        ),
-        child: Icon(
-          Icons.arrow_back_ios_new_rounded,
-          size: 16,
-          color: theme.textSecondary,
-        ),
-      ),
-    );
-  }
+  Future<void> _rebuildIndex() async {
+    if (_isRebuildingIndex) return;
+    setState(() => _isRebuildingIndex = true);
+    HapticService.medium();
 
-  Widget _buildAccountSection(VoidTheme theme) {
-    return GlassCard(
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Hero(
-                  tag: 'profile_icon_hero',
-                  child: GestureDetector(
-                    onTap: () async {
-                      HapticService.light();
-                      final image = await _picker.pickImage(source: ImageSource.gallery);
-                      if (image != null) {
-                        await PreferencesStore.setUserProfilePicture(image.path);
-                        setState(() => _profilePicPath = image.path);
-                      }
-                    },
-                    child: Container(
-                      width: 64,
-                      height: 64,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: theme.textPrimary.withValues(alpha: 0.1),
-                        border: Border.all(color: theme.textPrimary.withValues(alpha: 0.1)),
-                        image: (_profilePicPath != null && File(_profilePicPath!).existsSync())
-                            ? DecorationImage(
-                                image: FileImage(File(_profilePicPath!)),
-                                fit: BoxFit.cover,
-                              )
-                            : null,
-                      ),
-                      child: (_profilePicPath == null || !File(_profilePicPath!).existsSync()) 
-                          ? Icon(Icons.person_rounded, size: 32, color: theme.textSecondary) 
-                          : null,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 20),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          if (_isEditingName) ... [
-                            Expanded(
-                              child: TextField(
-                                controller: _nameController,
-                                autofocus: true,
-                                style: GoogleFonts.ibmPlexSans(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  color: theme.textPrimary,
-                                ),
-                                onSubmitted: _saveName,
-                                decoration: const InputDecoration(
-                                  isDense: true,
-                                  contentPadding: EdgeInsets.zero,
-                                  border: InputBorder.none,
-                                ),
-                              ),
-                            ),
-                            IconButton(
-                              icon: Icon(Icons.check, size: 18, color: theme.textPrimary),
-                              onPressed: () => _saveName(_nameController.text),
-                            ),
-                          ] else 
-                            Expanded(
-                              child: GestureDetector(
-                                onTap: () => setState(() => _isEditingName = true),
-                                child: Text(
-                                  _displayName,
-                                  style: GoogleFonts.ibmPlexSans(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                    color: theme.textPrimary,
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                      if (!_isEditingName) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          _systemId,
-                          style: GoogleFonts.ibmPlexMono(
-                            fontSize: 10,
-                            color: theme.textTertiary,
-                            letterSpacing: 1,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Divider(color: theme.textPrimary.withValues(alpha: 0.05), height: 1),
-          Consumer<ThemeProvider>(
-            builder: (context, themeProvider, _) {
-              return ToggleTile(
-                icon: themeProvider.isDarkMode 
-                    ? Icons.dark_mode_rounded 
-                    : Icons.light_mode_rounded,
-                iconColor: themeProvider.isDarkMode ? Colors.purpleAccent : Colors.orangeAccent,
-                title: 'Dark Mode',
-                value: themeProvider.isDarkMode,
-                onChanged: (val) {
-                  HapticService.selection();
-                  themeProvider.toggleTheme();
-                },
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSecuritySection(VoidTheme theme) {
-    return GlassCard(
-      child: ToggleTile(
-        icon: Icons.lock_outline_rounded,
-        iconColor: Colors.cyanAccent,
-        title: 'Vault Lock',
-        value: _isLockEnabled,
-        onChanged: (val) async {
-          HapticService.selection();
-          final auth = await SecurityService.authenticate();
-          if (!auth) return;
-          if (val) {
-            await SecurityService.setLockEnabled(true);
-          } else {
-            await SecurityService.setLockEnabled(false);
-          }
-          setState(() => _isLockEnabled = val);
-        },
-      ),
-    );
-  }
-
-  Widget _buildAISettingsSection(VoidTheme theme) {
-    return GlassCard(
-      child: ActionTile(
-        icon: Icons.auto_awesome,
-        title: 'AI Analysis',
-        subtitle: 'Powered by Cloudflare Workers AI',
-        onTap: () {
-          HapticService.light();
-          // No configuration needed - AI is always available
-        },
-      ),
-    );
-  }
-
-  Widget _buildDataSection(VoidTheme theme) {
-    return GlassCard(
-      child: Column(
-        children: [
-          ActionTile(
-            icon: Icons.upload_rounded,
-            title: 'Export Vault',
-            subtitle: 'Save fragments to file',
-            onTap: _exportData,
-          ),
-          Divider(color: theme.textPrimary.withValues(alpha: 0.05), height: 1),
-          ActionTile(
-            icon: Icons.download_rounded,
-            title: 'Import Vault',
-            subtitle: 'Restore from backup',
-            onTap: _importData,
-          ),
-        ],
-      ),
-    );
+    try {
+      await VoidStore.rebuildRagIndex();
+      await _loadData();
+      if (mounted) {
+        VoidSnackBar.show(
+          context,
+          message: EmbeddingService.isInitialized
+              ? 'Neural index is up to date'
+              : 'Embedding model unavailable on this device',
+          isError: !EmbeddingService.isInitialized,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isRebuildingIndex = false);
+    }
   }
 
   Future<void> _exportData() async {
     HapticService.light();
     try {
-      final allItems = await VoidStore.all(includeDeleted: true);
-      final jsonList = allItems.map((i) => i.toJson()).toList();
-      final jsonStr = jsonEncode(jsonList);
-
-      final now = DateTime.now();
-      final nameStr = 'backup_${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}.json';
-
-      if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
-        final directory = await getTemporaryDirectory();
-        final file = File('${directory.path}/$nameStr');
-        await file.writeAsString(jsonStr);
-
-        final xFile = XFile(file.path, mimeType: 'application/json');
-        final result = await SharePlus.instance.share(ShareParams(files: [xFile], text: 'VoidSpace Vault Backup'));
-
-        if (result.status == ShareResultStatus.success && mounted) {
-          VoidSnackBar.show(
-            context,
-            message: 'Vault exported successfully',
-            icon: Icons.check_circle_outline,
-          );
-        }
-      } else {
-        final location = await getSaveLocation(suggestedName: nameStr);
-        if (location != null) {
-          final path = location.path;
-          final file = File(path);
-          await file.writeAsString(jsonStr);
-          if (mounted) {
-            VoidSnackBar.show(
-              context,
-              message: 'Vault exported to ${file.path.split('/').last}',
-              icon: Icons.check_circle_outline,
-            );
-          }
-        }
-      }
+      final items = await VoidStore.all(includeDeleted: true);
+      final payload = {
+        'version': 1,
+        'exportedAt': DateTime.now().toIso8601String(),
+        'items': items.map((e) => e.toJson()).toList(),
+      };
+      final dir = await getTemporaryDirectory();
+      final file = File(
+        '${dir.path}/voidspace_backup_${DateTime.now().millisecondsSinceEpoch}.json',
+      );
+      await file.writeAsString(const JsonEncoder.withIndent('  ').convert(payload));
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path)],
+          text: 'VoidSpace Vault Backup',
+        ),
+      );
     } catch (e) {
       if (mounted) {
         VoidSnackBar.show(
           context,
-          message: 'Failed to export vault: $e',
+          message: 'Export failed: $e',
           isError: true,
         );
       }
@@ -451,626 +215,610 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   Future<void> _importData() async {
     HapticService.light();
-    const XTypeGroup jsonTypeGroup = XTypeGroup(
-      label: 'JSON Data',
-      extensions: ['json'],
-    );
     try {
-      final file = await openFile(acceptedTypeGroups: [jsonTypeGroup]);
-      if (file != null) {
-        final content = await file.readAsString();
-        final List<dynamic> jsonList = jsonDecode(content);
-        final importedItems = jsonList.map((j) => VoidItem.fromJson(j)).toList();
+      final file = await openFile(
+        acceptedTypeGroups: [
+          const XTypeGroup(label: 'JSON', extensions: ['json']),
+        ],
+      );
+      if (file == null) return;
+      final raw = await file.readAsString();
+      final decoded = jsonDecode(raw);
+      final List<dynamic> list = decoded is Map
+          ? (decoded['items'] as List? ?? [])
+          : (decoded as List? ?? []);
+      final items = list
+          .whereType<Map<String, dynamic>>()
+          .map(VoidItem.fromJson)
+          .toList();
 
+      if (!mounted) return;
+      final confirm = await VoidDialog.show(
+        context: context,
+        title: 'Import ${items.length} Items?',
+        message:
+            'Merge ${items.length} items from this backup into your existing vault?',
+        confirmText: 'Import',
+        icon: Icons.download_rounded,
+        isDestructive: false,
+      );
+
+      if (confirm == true) {
+        int added = 0;
+        for (final item in items) {
+          if (!await VoidDatabase.isDuplicate(item)) {
+            await VoidDatabase.insertItem(item);
+            added++;
+          }
+        }
+        await _loadData();
+        widget.onVaultChanged?.call();
         if (mounted) {
-          _showImportBottomSheet(context, VoidTheme.of(context), importedItems);
+          VoidSnackBar.show(
+            context,
+            message: 'Imported $added items',
+          );
         }
       }
     } catch (e) {
       if (mounted) {
         VoidSnackBar.show(
           context,
-          message: 'Invalid backup file',
+          message: 'Import failed: $e',
           isError: true,
         );
       }
     }
   }
 
-  void _showImportBottomSheet(BuildContext context, VoidTheme theme, List<VoidItem> importedItems) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (ctx) {
-        return Container(
-          margin: const EdgeInsets.all(16),
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: const Color(0xFF1A1A1C), // Deep premium greyish background
-            borderRadius: BorderRadius.circular(32),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.1), width: 1),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.5),
-                blurRadius: 40,
-                spreadRadius: 10,
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Drag indicator pill
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-              // Header
-              Text(
-                'Import Vault',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.ibmPlexMono(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
-                  letterSpacing: 1.5,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Found ${importedItems.length} items in the backup file.',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.ibmPlexSans(
-                  color: Colors.white.withValues(alpha: 0.6),
-                  fontSize: 14,
-                ),
-              ),
-              const SizedBox(height: 32),
-              
-              // MERGE OPTION
-              GestureDetector(
-                onTap: () async {
-                  HapticService.selection();
-                  Navigator.pop(ctx);
-                  int added = 0;
-                  int skipped = 0;
-                  final existingIds = VoidDatabase.box.keys.toSet();
-                  for (var item in importedItems) {
-                    try {
-                      if (!existingIds.contains(item.id)) {
-                        await VoidDatabase.insertItem(item);
-                        added++;
-                      } else {
-                        skipped++;
-                      }
-                    } catch (_) { skipped++; }
-                  }
-                  if (!context.mounted) return;
-                  VoidSnackBar.show(
-                    context,
-                    message: 'Merged. $added added, $skipped skipped.',
-                    icon: Icons.merge_type,
-                  );
-                  _loadData();
-                },
-                child: Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.05),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.1),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.call_merge_rounded, color: Colors.white, size: 24),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Merge Keep Existing',
-                              style: GoogleFonts.ibmPlexSans(
-                                color: Colors.white,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Safely add new items without overwriting current data.',
-                              style: GoogleFonts.ibmPlexSans(
-                                color: Colors.white.withValues(alpha: 0.6),
-                                fontSize: 13,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              
-              const SizedBox(height: 16),
-              
-              // REPLACE OPTION
-              GestureDetector(
-                onTap: () async {
-                  HapticService.heavy();
-                  Navigator.pop(ctx);
-                  await VoidStore.clear();
-                  for (var item in importedItems) {
-                    await VoidDatabase.insertItem(item);
-                  }
-                  if (!context.mounted) return;
-                  VoidSnackBar.show(
-                    context,
-                    message: 'Data replaced. ${importedItems.length} loaded.',
-                    icon: Icons.warning_amber_rounded,
-                  );
-                  _loadData();
-                },
-                child: Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: Colors.redAccent.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.redAccent.withValues(alpha: 0.3)),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.redAccent.withValues(alpha: 0.15),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.delete_sweep_rounded, color: Colors.redAccent, size: 24),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Erase & Replace All',
-                              style: GoogleFonts.ibmPlexSans(
-                                color: Colors.redAccent,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Permanently destroy current vault and load backup.',
-                              style: GoogleFonts.ibmPlexSans(
-                                color: Colors.redAccent.withValues(alpha: 0.8),
-                                fontSize: 13,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              
-              const SizedBox(height: 24),
-              // Cancel Button
-              TextButton(
-                onPressed: () {
-                  HapticService.light();
-                  Navigator.pop(ctx);
-                },
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  backgroundColor: Colors.white.withValues(alpha: 0.05),
-                ),
-                child: Text(
-                  'Cancel',
-                  style: GoogleFonts.ibmPlexSans(
-                    color: Colors.white.withValues(alpha: 0.8),
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      }
-    );
-  }
+  @override
+  Widget build(BuildContext context) {
+    final theme = VoidTheme.of(context);
+    final themeProvider = Provider.of<ThemeProvider>(context);
 
-  Widget _buildDangerSection(VoidTheme theme) {
-    return GlassCard(
-      borderColor: Colors.redAccent.withValues(alpha: 0.2),
-      child: ActionTile(
-        icon: Icons.delete_forever_rounded,
-        iconColor: Colors.redAccent,
-        title: 'Purge Vault',
-        subtitle: 'Permanently erase all data',
-        onTap: () {
-          HapticService.heavy();
-          // TODO: Implement purge with confirmation
-        },
+    final body = ListView(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        widget.embedded ? 16 : 12,
+        20,
+        widget.embedded ? 120 : 32,
       ),
-    );
-  }
-
-/*
-  Widget _buildAboutSection(VoidTheme theme) {
-    return GlassCard(
-      child: ActionTile(
-        icon: Icons.info_outline_rounded,
-        title: 'About Void',
-        subtitle: 'System info and developer',
-        onTap: () {
-          HapticService.light();
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => const AboutScreen()),
-          );
-        },
-      ),
-    );
-  }
-*/
-
-  Widget _buildStatsSection(VoidTheme theme) {
-    if (_itemCount == 0) {
-      return _buildEmptyStatsPlaceholder();
-    }
-
-    return AnimatedBuilder(
-      animation: _statsAnimController,
-      builder: (context, _) {
-        return Column(
-          children: [
-            // 1. Main Data Core (Full Width)
-            GlassCard(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  theme.textPrimary.withValues(alpha: 0.08),
-                  theme.textPrimary.withValues(alpha: 0.02),
-                ],
-              ),
-              padding: EdgeInsets.zero,
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: CustomPaint(
-                      painter: TechRingPainter(_dataStreamController.value),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildDataCoreHeader(),
-                        const SizedBox(height: 20),
-                        _buildItemCountDisplay(theme),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            
-            // 2. 2x2 Grid of Modules
-            Row(
-              children: [
-                Expanded(
-                  child: _buildStatModule("Links", _linkCount.toString(), Icons.link_rounded, Colors.cyanAccent, theme),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _buildStatModule("Notes", _noteCount.toString(), Icons.sticky_note_2_outlined, Colors.purpleAccent, theme),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildStatModule("Images", _imageCount.toString(), Icons.image_outlined, Colors.orangeAccent, theme),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _buildStatModule("Files", _fileCount.toString(), Icons.insert_drive_file_outlined, Colors.greenAccent, theme),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            _buildStorageBar(theme),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _buildDataCoreHeader() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
+        if (widget.embedded) ...[
+          Text('Studio', style: theme.displayStyle(fontSize: 32)),
+          const SizedBox(height: 16),
+        ],
+
+        // Identity Card
         Container(
-          padding: const EdgeInsets.all(6),
+          padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: Colors.cyanAccent.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Icon(Icons.hub_rounded, color: Colors.cyanAccent, size: 14),
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: BoxDecoration(
-            color: Colors.cyanAccent.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(6),
+            color: theme.bgCard,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: theme.borderSubtle),
           ),
           child: Row(
-            mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 6,
-                height: 6,
-                decoration: BoxDecoration(
-                  color: Colors.cyanAccent,
-                  shape: BoxShape.circle,
+              GestureDetector(
+                onTap: _pickAvatar,
+                child: Container(
+                  width: 60,
+                  height: 60,
+                  decoration: BoxDecoration(
+                    color: theme.accentSoft,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: theme.accent, width: 1.5),
+                    image: _profilePicPath != null &&
+                            File(_profilePicPath!).existsSync()
+                        ? DecorationImage(
+                            image: FileImage(File(_profilePicPath!)),
+                            fit: BoxFit.cover,
+                          )
+                        : null,
+                  ),
+                  child: _profilePicPath == null
+                      ? Center(
+                          child: Text(
+                            _displayName.isNotEmpty
+                                ? _displayName[0].toUpperCase()
+                                : 'V',
+                            style: theme.displayStyle(
+                              fontSize: 26,
+                              color: theme.accent,
+                            ),
+                          ),
+                        )
+                      : null,
                 ),
               ),
-              const SizedBox(width: 6),
-              Text(
-                "ACTIVE",
-                style: GoogleFonts.ibmPlexMono(
-                  fontSize: 9,
-                  color: Colors.cyanAccent,
-                  fontWeight: FontWeight.bold,
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (_isEditingName)
+                      TextField(
+                        controller: _nameController,
+                        autofocus: true,
+                        onSubmitted: _saveName,
+                        style: theme.headingStyle(fontSize: 17),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 6,
+                          ),
+                          suffixIcon: IconButton(
+                            icon: Icon(Icons.check_rounded, color: theme.accent),
+                            onPressed: () => _saveName(_nameController.text),
+                          ),
+                        ),
+                      )
+                    else
+                      GestureDetector(
+                        onTap: () => setState(() => _isEditingName = true),
+                        child: Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                _displayName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.headingStyle(fontSize: 18),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Icon(
+                              Icons.edit_outlined,
+                              size: 15,
+                              color: theme.textTertiary,
+                            ),
+                          ],
+                        ),
+                      ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _systemId,
+                      style: theme.monoStyle(
+                        fontSize: 11,
+                        color: theme.textTertiary,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
         ),
-      ],
-    );
-  }
+        const SizedBox(height: 16),
 
-  Widget _buildItemCountDisplay(VoidTheme theme) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        TweenAnimationBuilder<int>(
-          tween: IntTween(begin: 0, end: _itemCount),
-          duration: const Duration(seconds: 1),
-          builder: (context, val, _) => Text(
-            val.toString(),
-            style: GoogleFonts.ibmPlexSans(
-              fontSize: 48,
-              fontWeight: FontWeight.bold,
-              color: theme.textPrimary,
-              height: 1.0,
-            ),
+        // Vault Breakdown Card
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: theme.bgCard,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: theme.borderSubtle),
           ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          "Total Items",
-          style: GoogleFonts.ibmPlexMono(
-            fontSize: 11,
-            color: theme.textSecondary,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildStatModule(
-      String label, String value, IconData icon, Color color, VoidTheme theme) {
-    return GlassCard(
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          color.withValues(alpha: 0.08),
-          Colors.transparent,
-        ],
-      ),
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(icon, size: 14, color: color),
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                label,
-                style: GoogleFonts.ibmPlexMono(
-                  fontSize: 11,
-                  color: theme.textSecondary,
-                ),
-              ),
-              Text(
-                value,
-                style: GoogleFonts.ibmPlexSans(
-                  fontSize: 24,
-                  color: theme.textPrimary,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStorageBar(VoidTheme theme) {
-    return GlassCard(
-      gradient: LinearGradient(
-        colors: [theme.textPrimary.withValues(alpha: 0.05), Colors.transparent],
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: Colors.greenAccent.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(Icons.storage_rounded, size: 16, color: Colors.greenAccent),
-          ),
-          const SizedBox(width: 12),
-          Column(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                "Storage",
-                style: GoogleFonts.ibmPlexMono(
-                  fontSize: 11,
-                  color: theme.textSecondary,
+              Row(
+                children: [
+                  Text(
+                    'VAULT COMPOSITION',
+                    style: theme.monoStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                      color: theme.textTertiary,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    '$_itemCount items',
+                    style: theme.monoStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: theme.accent,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: SizedBox(
+                  height: 8,
+                  child: _itemCount == 0
+                      ? Container(color: theme.bgSurface)
+                      : Row(
+                          children: [
+                            if (_linkCount > 0)
+                              Expanded(
+                                flex: _linkCount,
+                                child: Container(
+                                  color: VoidDesign.getTypeColor(
+                                    'link',
+                                    brightness: theme.brightness,
+                                  ),
+                                ),
+                              ),
+                            if (_noteCount > 0)
+                              Expanded(
+                                flex: _noteCount,
+                                child: Container(
+                                  color: VoidDesign.getTypeColor(
+                                    'note',
+                                    brightness: theme.brightness,
+                                  ),
+                                ),
+                              ),
+                            if (_imageCount > 0)
+                              Expanded(
+                                flex: _imageCount,
+                                child: Container(
+                                  color: VoidDesign.getTypeColor(
+                                    'image',
+                                    brightness: theme.brightness,
+                                  ),
+                                ),
+                              ),
+                            if (_fileCount > 0)
+                              Expanded(
+                                flex: _fileCount,
+                                child: Container(
+                                  color: VoidDesign.getTypeColor(
+                                    'file',
+                                    brightness: theme.brightness,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
                 ),
               ),
-              Text(
-                _storageSize,
-                style: GoogleFonts.ibmPlexSans(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                  color: theme.textPrimary,
-                ),
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 14,
+                runSpacing: 8,
+                children: [
+                  _StatDot(
+                    label: 'Links',
+                    count: _linkCount,
+                    color: VoidDesign.getTypeColor(
+                      'link',
+                      brightness: theme.brightness,
+                    ),
+                    theme: theme,
+                  ),
+                  _StatDot(
+                    label: 'Notes',
+                    count: _noteCount,
+                    color: VoidDesign.getTypeColor(
+                      'note',
+                      brightness: theme.brightness,
+                    ),
+                    theme: theme,
+                  ),
+                  _StatDot(
+                    label: 'Images',
+                    count: _imageCount,
+                    color: VoidDesign.getTypeColor(
+                      'image',
+                      brightness: theme.brightness,
+                    ),
+                    theme: theme,
+                  ),
+                  _StatDot(
+                    label: 'Files',
+                    count: _fileCount,
+                    color: VoidDesign.getTypeColor(
+                      'file',
+                      brightness: theme.brightness,
+                    ),
+                    theme: theme,
+                  ),
+                ],
               ),
             ],
           ),
-          const Spacer(),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: SizedBox(
-              height: 8,
-              width: 80,
-              child: Row(
+        ),
+        const SizedBox(height: 16),
+
+        // Neural Index
+        _SectionLabel(label: 'INTELLIGENCE & SECURITY', theme: theme),
+        const SizedBox(height: 8),
+        _ActionGroup(
+          theme: theme,
+          children: [
+            _SettingRow(
+              theme: theme,
+              icon: Icons.auto_awesome_rounded,
+              iconColor: theme.accent,
+              title: 'Neural Search Index',
+              subtitle: '$_embeddedCount of $_itemCount items indexed',
+              trailing: _isRebuildingIndex
+                  ? SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: theme.accent,
+                      ),
+                    )
+                  : TextButton(
+                      onPressed: _rebuildIndex,
+                      child: Text(
+                        'Rebuild',
+                        style: theme.bodyStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: theme.accent,
+                        ),
+                      ),
+                    ),
+            ),
+            Divider(height: 1, color: theme.borderSubtle),
+            _SettingRow(
+              theme: theme,
+              icon: Icons.fingerprint_rounded,
+              iconColor: theme.saffron,
+              title: 'Biometric Vault Lock',
+              subtitle: 'Require device unlock on launch',
+              trailing: Switch(
+                value: _isLockEnabled,
+                activeThumbColor: theme.accent,
+                onChanged: _toggleLock,
+              ),
+            ),
+            Divider(height: 1, color: theme.borderSubtle),
+            _SettingRow(
+              theme: theme,
+              icon: themeProvider.isDarkMode
+                  ? Icons.dark_mode_outlined
+                  : Icons.light_mode_outlined,
+              iconColor: theme.textPrimary,
+              title: 'Appearance',
+              subtitle: themeProvider.isDarkMode
+                  ? 'Obsidian Studio (Dark)'
+                  : 'Warm Paper (Light)',
+              trailing: Switch(
+                value: themeProvider.isDarkMode,
+                activeThumbColor: theme.accent,
+                onChanged: (_) {
+                  HapticService.selection();
+                  themeProvider.toggleTheme();
+                },
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
+
+        _SectionLabel(label: 'ARCHIVE & PORTABILITY', theme: theme),
+        const SizedBox(height: 8),
+        _ActionGroup(
+          theme: theme,
+          children: [
+            _SettingRow(
+              theme: theme,
+              icon: Icons.delete_outline_rounded,
+              iconColor: theme.danger,
+              title: 'Trash Bin',
+              subtitle: _trashCount == 0
+                  ? 'Empty'
+                  : '$_trashCount recoverable ${_trashCount == 1 ? 'item' : 'items'}',
+              onTap: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const TrashScreen()),
+                );
+                await _loadData();
+                widget.onVaultChanged?.call();
+              },
+              trailing: Icon(
+                Icons.chevron_right_rounded,
+                color: theme.textTertiary,
+              ),
+            ),
+            Divider(height: 1, color: theme.borderSubtle),
+            _SettingRow(
+              theme: theme,
+              icon: Icons.upload_file_outlined,
+              iconColor: theme.accent,
+              title: 'Export Backup (JSON)',
+              subtitle: 'Share or archive your entire vault',
+              onTap: _exportData,
+              trailing: Icon(
+                Icons.chevron_right_rounded,
+                color: theme.textTertiary,
+              ),
+            ),
+            Divider(height: 1, color: theme.borderSubtle),
+            _SettingRow(
+              theme: theme,
+              icon: Icons.download_outlined,
+              iconColor: theme.saffron,
+              title: 'Import Backup (JSON)',
+              subtitle: 'Restore items from a VoidSpace export',
+              onTap: _importData,
+              trailing: Icon(
+                Icons.chevron_right_rounded,
+                color: theme.textTertiary,
+              ),
+            ),
+            Divider(height: 1, color: theme.borderSubtle),
+            _SettingRow(
+              theme: theme,
+              icon: Icons.info_outline_rounded,
+              iconColor: theme.textSecondary,
+              title: 'About VoidSpace',
+              subtitle: 'Architecture & version colophon',
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const AboutScreen()),
+              ),
+              trailing: Icon(
+                Icons.chevron_right_rounded,
+                color: theme.textTertiary,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+
+    if (widget.embedded) {
+      return SafeArea(bottom: false, child: body);
+    }
+
+    return Scaffold(
+      backgroundColor: theme.bgPrimary,
+      appBar: AppBar(
+        backgroundColor: theme.bgPrimary,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back_rounded, color: theme.textPrimary),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Text('Studio', style: theme.headingStyle(fontSize: 18)),
+      ),
+      body: body,
+    );
+  }
+}
+
+class _StatDot extends StatelessWidget {
+  final String label;
+  final int count;
+  final Color color;
+  final VoidTheme theme;
+
+  const _StatDot({
+    required this.label,
+    required this.count,
+    required this.color,
+    required this.theme,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          '$label ($count)',
+          style: theme.bodyStyle(fontSize: 12.5, color: theme.textSecondary),
+        ),
+      ],
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  final String label;
+  final VoidTheme theme;
+
+  const _SectionLabel({required this.label, required this.theme});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4),
+      child: Text(
+        label,
+        style: theme.monoStyle(
+          fontSize: 10.5,
+          fontWeight: FontWeight.w600,
+          color: theme.textTertiary,
+        ),
+      ),
+    );
+  }
+}
+
+class _ActionGroup extends StatelessWidget {
+  final VoidTheme theme;
+  final List<Widget> children;
+
+  const _ActionGroup({required this.theme, required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.bgCard,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: theme.borderSubtle),
+      ),
+      child: Column(children: children),
+    );
+  }
+}
+
+class _SettingRow extends StatelessWidget {
+  final VoidTheme theme;
+  final IconData icon;
+  final Color iconColor;
+  final String title;
+  final String subtitle;
+  final Widget trailing;
+  final VoidCallback? onTap;
+
+  const _SettingRow({
+    required this.theme,
+    required this.icon,
+    required this.iconColor,
+    required this.title,
+    required this.subtitle,
+    required this.trailing,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: iconColor.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, size: 19, color: iconColor),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(flex: 3, child: Container(color: Colors.blueAccent)),
-                  const SizedBox(width: 2),
-                  Expanded(flex: 2, child: Container(color: Colors.cyanAccent)),
-                  const SizedBox(width: 2),
-                  Expanded(flex: 5, child: Container(color: theme.textPrimary.withValues(alpha: 0.1))),
+                  Text(title, style: theme.headingStyle(fontSize: 14.5)),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: theme.bodyStyle(
+                      fontSize: 12.5,
+                      color: theme.textTertiary,
+                    ),
+                  ),
                 ],
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildEmptyStatsPlaceholder() {
-    // This widget doesn't strictly need theme since it's an error state using Glitchy404
-    // But for consistency let's update colors if used
-    // Actually it uses Colors.white.withValues, let's fix it if passed theme
-    return Consumer<ThemeProvider>(
-      builder: (context, provider, child) {
-         final theme = VoidTheme.of(context);
-         return GlassCard(
-          padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
-          child: Center(
-            child: Column(
-              children: [
-                const Glitchy404(),
-                const SizedBox(height: 32),
-                Text(
-                  "SIGNAL_LOST",
-                  style: GoogleFonts.ibmPlexMono(
-                    fontSize: 14,
-                    letterSpacing: 6,
-                    fontWeight: FontWeight.bold,
-                    color: theme.textPrimary.withValues(alpha: 0.9),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  "METRICS_UNAVAILABLE // RECOVERY_FAILED",
-                  style: GoogleFonts.ibmPlexMono(
-                    fontSize: 9,
-                    letterSpacing: 1,
-                    color: theme.textTertiary.withValues(alpha: 0.5),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      }
-    );
-  }
-
-  Widget _buildSectionTitle(String title, VoidTheme theme) {
-    return Padding(
-      padding: const EdgeInsets.only(left: VoidDesign.spaceXS),
-      child: Row(
-        children: [
-          Container(
-            width: 3,
-            height: 12,
-            decoration: BoxDecoration(
-              color: theme.textTertiary,
-              borderRadius: BorderRadius.circular(VoidDesign.spaceXS),
-            ),
-          ),
-          const SizedBox(width: VoidDesign.spaceMD),
-          Text(
-            title,
-            style: GoogleFonts.ibmPlexMono(
-              fontSize: 11,
-              letterSpacing: 3,
-              color: theme.textTertiary,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildVersionFooter(VoidTheme theme) {
-    return Center(
-      child: Text(
-        'void v1.0.0',
-        style: GoogleFonts.ibmPlexMono(
-          fontSize: 10,
-          color: theme.textPrimary.withValues(alpha: 0.1),
-          letterSpacing: 2,
+            const SizedBox(width: 8),
+            trailing,
+          ],
         ),
       ),
     );

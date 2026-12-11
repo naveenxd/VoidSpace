@@ -1,63 +1,51 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import 'package:void_space/services/haptic_service.dart';
-import 'package:void_space/ui/home/controllers/home_controller.dart';
-import 'empty_state.dart';
-import 'messy_card.dart';
-import 'void_header.dart';
-import 'manual_entry_overlay.dart';
+import '../../data/models/void_item.dart';
+import '../../data/stores/preferences_store.dart';
+import '../../services/haptic_service.dart';
+import '../detail/item_detail_screen.dart';
+import '../profile/profile_screen.dart';
+import '../theme/theme_provider.dart';
 import '../theme/void_design.dart';
 import '../theme/void_theme.dart';
-import 'components/skeleton_grid.dart';
-import 'components/home_bottom_controls.dart';
-import 'void_drawer.dart';
+import 'components/search_studio_view.dart';
+import 'components/studio_dock.dart';
+import 'components/vault_item_card.dart';
+import 'controllers/home_controller.dart';
+import 'empty_state.dart';
+import 'manual_entry_overlay.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
-  // CONTROLLERS & NODES
   final TextEditingController _searchCtrl = TextEditingController();
-  final ScrollController _scrollCtrl = ScrollController();
   final FocusNode _searchFocusNode = FocusNode();
-  final ValueNotifier<double> _headerBlurNotifier = ValueNotifier(0.0);
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-
   late HomeController _controller;
+  int _tabIndex = 0;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _controller = HomeController();
-
     _searchCtrl.addListener(() {
       _controller.applyFilters(_searchCtrl.text);
     });
-    _scrollCtrl.addListener(_onScroll);
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _searchCtrl.dispose();
-    _scrollCtrl.dispose();
-    _headerBlurNotifier.dispose();
     _searchFocusNode.dispose();
     _controller.dispose();
     super.dispose();
-  }
-
-  void _onScroll() {
-    final double newBlur = (_scrollCtrl.offset / 60).clamp(0.0, 1.0);
-    if (_headerBlurNotifier.value != newBlur) {
-      _headerBlurNotifier.value = newBlur;
-    }
   }
 
   @override
@@ -68,114 +56,160 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
+  void _openCaptureSheet([CaptureMode mode = CaptureMode.note]) {
+    HapticService.light();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => ManualEntryOverlay(
+        initialMode: mode,
+        onSave: () => _controller.refresh(),
+      ),
+    );
+  }
+
+  void _openTagFilterSheet(VoidTheme theme) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: theme.bgCard,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text('Filter by Tag', style: theme.headingStyle(fontSize: 18)),
+                        const Spacer(),
+                        if (_controller.selectedTags.isNotEmpty)
+                          TextButton(
+                            onPressed: () {
+                              _controller.clearTagFilters();
+                              setSheetState(() {});
+                            },
+                            child: Text(
+                              'Clear',
+                              style: theme.bodyStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: theme.accent,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    if (_controller.availableTags.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 20),
+                        child: Text(
+                          'No tags in your vault yet.',
+                          style: theme.bodyStyle(fontSize: 14),
+                        ),
+                      )
+                    else
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: _controller.availableTags.map((tag) {
+                          final active =
+                              _controller.selectedTags.contains(tag);
+                          return FilterChip(
+                            label: Text('#$tag'),
+                            selected: active,
+                            selectedColor: theme.accentSoft,
+                            checkmarkColor: theme.accent,
+                            labelStyle: theme.monoStyle(
+                              fontSize: 12,
+                              color: active ? theme.accent : theme.textSecondary,
+                            ),
+                            backgroundColor: theme.bgSurface,
+                            side: BorderSide(
+                              color: active ? theme.accent : theme.borderSubtle,
+                            ),
+                            onSelected: (_) {
+                              _controller.toggleTag(tag);
+                              setSheetState(() {});
+                            },
+                          );
+                        }).toList(),
+                      ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final theme = VoidTheme.of(context);
+
     return ChangeNotifierProvider.value(
       value: _controller,
       child: Consumer<HomeController>(
-        builder: (context, controller, child) {
-          final theme = VoidTheme.of(context);
-          final double keyboardHeight = MediaQuery.of(
-            context,
-          ).viewInsets.bottom;
-          final bool isKeyboardOpen = keyboardHeight > 0;
-
+        builder: (context, controller, _) {
           return PopScope(
-            canPop: !controller.isSelectionMode,
-            onPopInvokedWithResult: (didPop, result) {
+            canPop: !controller.isSelectionMode && _tabIndex == 0,
+            onPopInvokedWithResult: (didPop, _) {
               if (didPop) return;
               if (controller.isSelectionMode) {
                 controller.clearSelection();
+              } else if (_tabIndex != 0) {
+                setState(() => _tabIndex = 0);
               }
             },
             child: Scaffold(
-              key: _scaffoldKey,
               backgroundColor: theme.bgPrimary,
               resizeToAvoidBottomInset: false,
-              drawerEnableOpenDragGesture: true,
-              drawerEdgeDragWidth: MediaQuery.of(context).size.width * 0.6,
-              drawer: VoidDrawer(
-                onReturnFromTrash: () {
-                  controller.refresh();
-                },
-              ),
               body: Stack(
                 children: [
-                  _buildMainContent(controller),
-
+                  IndexedStack(
+                    index: _tabIndex,
+                    children: [
+                      _buildVaultTab(context, theme, controller),
+                      SearchStudioView(
+                        controller: controller,
+                        searchController: _searchCtrl,
+                        searchFocusNode: _searchFocusNode,
+                      ),
+                      ProfileScreen(
+                        embedded: true,
+                        onVaultChanged: () => controller.refresh(),
+                      ),
+                    ],
+                  ),
                   Positioned(
-                    bottom: 0,
                     left: 0,
                     right: 0,
-                    height: theme.brightness == Brightness.dark ? 240 : 180,
-                    child: IgnorePointer(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              theme.bgPrimary.withValues(alpha: 0.0),
-                              theme.bgPrimary.withValues(
-                                alpha: theme.brightness == Brightness.dark
-                                    ? 0.8
-                                    : 0.2,
-                              ),
-                              theme.bgPrimary,
-                            ],
-                            stops: const [0.0, 0.5, 1.0],
+                    bottom: 0,
+                    child: controller.isSelectionMode
+                        ? SelectionActionBar(
+                            count: controller.selectedCount,
+                            onDelete: () => controller.deleteSelected(context),
+                            onCancel: controller.clearSelection,
+                          )
+                        : StudioDock(
+                            currentIndex: _tabIndex,
+                            onTabSelected: (index) {
+                              HapticService.selection();
+                              setState(() => _tabIndex = index);
+                            },
+                            onCaptureTap: () => _openCaptureSheet(),
                           ),
-                        ),
-                      ),
-                    ),
                   ),
-
-                  ValueListenableBuilder<double>(
-                    valueListenable: _headerBlurNotifier,
-                    builder: (context, blurValue, _) {
-                      return Positioned(
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        child: VoidHeader(
-                          blurOpacity: blurValue,
-                          availableTags: controller.availableTags,
-                          selectedTags: controller.selectedTags,
-                          onClearFilters: controller.clearTagFilters,
-                          onToggleTag: controller.toggleTag,
-                          getTagColor: _getTagColor,
-                          onOpenMenu: () =>
-                              _scaffoldKey.currentState?.openDrawer(),
-                        ),
-                      );
-                    },
-                  ),
-
-                  if (!controller.loading)
-                    AnimatedPositioned(
-                      duration: const Duration(milliseconds: 500),
-                      curve: Curves.easeOutQuart,
-                      bottom: (isKeyboardOpen
-                          ? keyboardHeight + 16
-                          : MediaQuery.of(context).padding.bottom + 24),
-                      left: 20,
-                      right: 20,
-                      child: HomeBottomControls(
-                        isKeyboardOpen: isKeyboardOpen,
-                        isSelectionMode: controller.isSelectionMode,
-                        selectedCount: controller.selectedCount,
-                        searchCtrl: _searchCtrl,
-                        searchFocusNode: _searchFocusNode,
-                        onClearSearch: () {
-                          _searchCtrl.clear();
-                        },
-                        onCancelSelection: controller.clearSelection,
-                        onAdd: () => _showManualEntry(context),
-                        onDelete: () => controller.deleteSelected(context),
-                        isEmptyState:
-                            controller.isEmpty && _searchCtrl.text.isEmpty,
-                      ),
-                    ),
                 ],
               ),
             ),
@@ -185,193 +219,481 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildMainContent(HomeController controller) {
-    final theme = VoidTheme.of(context);
-    if (controller.loading) {
-      return SkeletonGrid(availableTags: controller.availableTags);
-    }
+  Widget _buildVaultTab(
+    BuildContext context,
+    VoidTheme theme,
+    HomeController controller,
+  ) {
+    final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
+    final userName = PreferencesStore.userName;
+    final avatarPath = PreferencesStore.userProfilePicture;
+    final counts = controller.typeCounts;
+    final rediscover = controller.rediscoverItems;
+    final showRediscover = rediscover.isNotEmpty &&
+        controller.selectedType == 'all' &&
+        controller.selectedTags.isEmpty &&
+        controller.currentQuery.isEmpty;
 
-    if (controller.isEmpty && _searchCtrl.text.isEmpty) {
-      return const VoidEmptyState();
-    }
-
-    if (controller.filteredItems.isEmpty &&
-        (_searchCtrl.text.isNotEmpty || controller.selectedTags.isNotEmpty)) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.search_off_rounded, size: 48, color: theme.textMuted),
-            const SizedBox(height: 16),
-            Text(
-              _searchCtrl.text.isNotEmpty
-                  ? "NO MATCHES FOR '${_searchCtrl.text}'"
-                  : "NO ITEMS WITH SELECTED TAGS",
-              style: GoogleFonts.ibmPlexMono(
-                color: theme.textTertiary,
-                fontSize: 11,
-                letterSpacing: 1,
-              ),
-            ),
-            if (controller.selectedTags.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              GestureDetector(
-                onTap: controller.clearTagFilters,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: theme.borderSubtle),
-                  ),
-                  child: Text(
-                    "CLEAR FILTERS",
-                    style: GoogleFonts.ibmPlexMono(
-                      color: theme.textSecondary,
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-      );
-    }
-
-    // Main scrollable content
-    final statusBarHeight = MediaQuery.of(context).padding.top;
-    final headerHeight =
-        statusBarHeight + 56 + (controller.availableTags.isNotEmpty ? 52 : 0);
-
-    return RefreshIndicator(
-      onRefresh: () async {
-        HapticService.light();
-        await controller.refresh();
-        HapticService.success();
-      },
-      color: const Color(0xFF00F2AD),
-      backgroundColor: theme.bgCard.withValues(alpha: 0.95),
-      strokeWidth: 2.5,
-      displacement: 20,
-      edgeOffset: headerHeight,
-      child: CustomScrollView(
-        controller: _scrollCtrl,
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
-        slivers: [
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(
-              VoidDesign.pageHorizontal,
-              headerHeight + VoidDesign.spaceMD,
-              VoidDesign.pageHorizontal,
-              VoidDesign.spaceMD,
-            ),
-            sliver: SliverMasonryGrid.count(
-              crossAxisCount: 2,
-              mainAxisSpacing: VoidDesign.spaceMD,
-              crossAxisSpacing: VoidDesign.spaceMD,
-              itemBuilder: (context, index) {
-                final item = controller.filteredItems[index];
-                return MessyCard(
-                  key: ValueKey(item.id),
-                  item: item,
-                  onUpdate: controller.refresh,
-                  isSelected: controller.selectedIds.contains(item.id),
-                  isSelectionMode: controller.isSelectionMode,
-                  onSelect: (id) {
-                    _searchFocusNode.unfocus();
-                    controller.toggleSelection(id);
-                  },
-                  searchFocusNode: _searchFocusNode,
-                  index: index,
-                );
-              },
-              childCount: controller.filteredItems.length,
-            ),
-          ),
-
-          // Abyss Footer
-          SliverToBoxAdapter(
-            child: GestureDetector(
-              onTap: () {
-                HapticService.light();
-                controller.refresh();
-              },
-              behavior: HitTestBehavior.opaque,
+    return SafeArea(
+      bottom: false,
+      child: RefreshIndicator(
+        color: theme.accent,
+        onRefresh: controller.refresh,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            // Editorial Header
+            SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 80, 20, 160),
-                child: Column(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
+                child: Row(
                   children: [
-                    Container(
-                      width: 2,
-                      height: 28,
-                      decoration: BoxDecoration(
-                        color: theme.textMuted,
-                        boxShadow: [
-                          BoxShadow(
-                            color: theme.textPrimary.withValues(alpha: 0.1),
-                            blurRadius: 12,
-                            spreadRadius: 1,
+                    GestureDetector(
+                      onTap: () => setState(() => _tabIndex = 2),
+                      child: Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: theme.accentSoft,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: theme.accent.withValues(alpha: 0.45),
+                          ),
+                          image: avatarPath != null &&
+                                  File(avatarPath).existsSync()
+                              ? DecorationImage(
+                                  image: FileImage(File(avatarPath)),
+                                  fit: BoxFit.cover,
+                                )
+                              : null,
+                        ),
+                        child: avatarPath == null
+                            ? Center(
+                                child: Text(
+                                  userName.isNotEmpty
+                                      ? userName[0].toUpperCase()
+                                      : 'V',
+                                  style: theme.displayStyle(
+                                    fontSize: 20,
+                                    color: theme.accent,
+                                  ),
+                                ),
+                              )
+                            : null,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'VoidSpace',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.displayStyle(fontSize: 26),
+                          ),
+                          Text(
+                            '${controller.totalCount} ${controller.totalCount == 1 ? 'item' : 'items'} in vault',
+                            style: theme.monoStyle(
+                              fontSize: 10.5,
+                              color: theme.textTertiary,
+                            ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 20),
-                    Text(
-                      "VOID SPACE",
-                      style: GoogleFonts.ibmPlexMono(
-                        fontSize: 11,
+                    IconButton(
+                      tooltip: controller.isGridMode
+                          ? 'Stream view'
+                          : 'Grid view',
+                      onPressed: controller.toggleViewMode,
+                      icon: Icon(
+                        controller.isGridMode
+                            ? Icons.view_agenda_outlined
+                            : Icons.grid_view_rounded,
                         color: theme.textSecondary,
-                        letterSpacing: 6.0,
-                        fontWeight: FontWeight.w600,
-                        shadows: [
-                          Shadow(
-                            color: Colors.cyanAccent.withValues(
-                              alpha: theme.brightness == Brightness.dark
-                                  ? 0.3
-                                  : 0.1,
-                            ),
-                            blurRadius: 8,
-                          ),
-                        ],
+                        size: 21,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Toggle theme',
+                      onPressed: () {
+                        HapticService.selection();
+                        themeProvider.toggleTheme();
+                      },
+                      icon: Icon(
+                        themeProvider.isDarkMode
+                            ? Icons.light_mode_outlined
+                            : Icons.dark_mode_outlined,
+                        color: theme.textSecondary,
+                        size: 21,
                       ),
                     ),
                   ],
                 ),
               ),
             ),
-          ),
-        ],
+
+            if (controller.loading)
+              const SliverFillRemaining(
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (controller.isEmpty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: EmptyState(
+                  onAddNote: () => _openCaptureSheet(CaptureMode.note),
+                  onAddLink: () => _openCaptureSheet(CaptureMode.link),
+                  onAddMedia: () => _openCaptureSheet(CaptureMode.media),
+                ),
+              )
+            else ...[
+              // Rediscover Horizontal Strip
+              if (showRediscover)
+                SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 6, 20, 10),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.history_edu_rounded,
+                              size: 14,
+                              color: theme.saffron,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              'REDISCOVER FROM ARCHIVE',
+                              style: theme.monoStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                                color: theme.saffron,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      SizedBox(
+                        height: 112,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          itemCount: rediscover.length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 10),
+                          itemBuilder: (context, idx) {
+                            final item = rediscover[idx];
+                            final typeColor = VoidDesign.getTypeColor(
+                              item.type,
+                              brightness: theme.brightness,
+                            );
+                            return GestureDetector(
+                              onTap: () => _openDetail(item),
+                              child: Container(
+                                width: 210,
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  color: theme.bgCard,
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(color: theme.borderSubtle),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Icon(
+                                          VoidDesign.getTypeIcon(item.type),
+                                          size: 13,
+                                          color: typeColor,
+                                        ),
+                                        const SizedBox(width: 5),
+                                        Text(
+                                          VoidDesign.getTypeLabel(item.type),
+                                          style: theme.monoStyle(
+                                            fontSize: 9.5,
+                                            color: typeColor,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      item.title.isNotEmpty
+                                          ? item.title
+                                          : item.content,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.headingStyle(fontSize: 13.5),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                    ],
+                  ),
+                ),
+
+              // Type Filter Rail + Tag Filter trigger
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: 40,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    children: [
+                      _FilterPill(
+                        label: 'All',
+                        count: counts['all'] ?? 0,
+                        selected: controller.selectedType == 'all',
+                        theme: theme,
+                        onTap: () => controller.setSelectedType('all'),
+                      ),
+                      _FilterPill(
+                        label: 'Links',
+                        count: counts['link'] ?? 0,
+                        selected: controller.selectedType == 'link',
+                        theme: theme,
+                        onTap: () => controller.setSelectedType('link'),
+                      ),
+                      _FilterPill(
+                        label: 'Notes',
+                        count: counts['note'] ?? 0,
+                        selected: controller.selectedType == 'note',
+                        theme: theme,
+                        onTap: () => controller.setSelectedType('note'),
+                      ),
+                      _FilterPill(
+                        label: 'Images',
+                        count: counts['image'] ?? 0,
+                        selected: controller.selectedType == 'image',
+                        theme: theme,
+                        onTap: () => controller.setSelectedType('image'),
+                      ),
+                      _FilterPill(
+                        label: 'Files',
+                        count: counts['file'] ?? 0,
+                        selected: controller.selectedType == 'file',
+                        theme: theme,
+                        onTap: () => controller.setSelectedType('file'),
+                      ),
+                      GestureDetector(
+                        onTap: () => _openTagFilterSheet(theme),
+                        child: Container(
+                          margin: const EdgeInsets.only(right: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          decoration: BoxDecoration(
+                            color: controller.selectedTags.isNotEmpty
+                                ? theme.saffronSoft
+                                : theme.bgCard,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: controller.selectedTags.isNotEmpty
+                                  ? theme.saffron
+                                  : theme.borderSubtle,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.tag_rounded,
+                                size: 14,
+                                color: controller.selectedTags.isNotEmpty
+                                    ? theme.saffron
+                                    : theme.textSecondary,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                controller.selectedTags.isEmpty
+                                    ? 'Tags'
+                                    : 'Tags (${controller.selectedTags.length})',
+                                style: theme.bodyStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: controller.selectedTags.isNotEmpty
+                                      ? theme.saffron
+                                      : theme.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SliverToBoxAdapter(child: SizedBox(height: 14)),
+
+              if (controller.filteredItems.isEmpty)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(32, 0, 32, 120),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.filter_list_off_rounded,
+                            size: 38,
+                            color: theme.textMuted,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'Nothing matches these filters',
+                            style: theme.headingStyle(fontSize: 16),
+                          ),
+                          const SizedBox(height: 8),
+                          TextButton(
+                            onPressed: () {
+                              controller.setSelectedType('all');
+                              controller.clearTagFilters();
+                            },
+                            child: Text(
+                              'Reset filters',
+                              style: theme.bodyStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                                color: theme.accent,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                )
+              else if (controller.isGridMode)
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 120),
+                  sliver: SliverGrid.builder(
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      mainAxisSpacing: 12,
+                      crossAxisSpacing: 12,
+                      childAspectRatio: 0.92,
+                    ),
+                    itemCount: controller.filteredItems.length,
+                    itemBuilder: (context, index) {
+                      final item = controller.filteredItems[index];
+                      final selected = controller.selectedIds.contains(item.id);
+                      return VaultCompactCard(
+                        item: item,
+                        isSelected: selected,
+                        isSelectionMode: controller.isSelectionMode,
+                        onTap: () => controller.isSelectionMode
+                            ? controller.toggleSelection(item.id)
+                            : _openDetail(item),
+                        onLongPress: () => controller.toggleSelection(item.id),
+                      );
+                    },
+                  ),
+                )
+              else
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 120),
+                  sliver: SliverList.separated(
+                    itemCount: controller.filteredItems.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
+                    itemBuilder: (context, index) {
+                      final item = controller.filteredItems[index];
+                      final selected = controller.selectedIds.contains(item.id);
+                      return VaultItemCard(
+                        item: item,
+                        isSelected: selected,
+                        isSelectionMode: controller.isSelectionMode,
+                        onTap: () => controller.isSelectionMode
+                            ? controller.toggleSelection(item.id)
+                            : _openDetail(item),
+                        onLongPress: () => controller.toggleSelection(item.id),
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ],
+        ),
       ),
     );
   }
 
-  Color _getTagColor(String tag) {
-    final hash = tag.hashCode.abs();
-    final colors = [
-      Colors.blueAccent,
-      Colors.tealAccent,
-      Colors.purpleAccent,
-      Colors.orangeAccent,
-      Colors.pinkAccent,
-      Colors.cyanAccent,
-      Colors.greenAccent,
-      Colors.amberAccent,
-    ];
-    return colors[hash % colors.length];
+  Future<void> _openDetail(VoidItem item) async {
+    HapticService.light();
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => ItemDetailScreen(item: item)),
+    );
+    _controller.refresh();
   }
+}
 
-  void _showManualEntry(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => ManualEntryOverlay(onSave: _controller.refresh),
+class _FilterPill extends StatelessWidget {
+  final String label;
+  final int count;
+  final bool selected;
+  final VoidTheme theme;
+  final VoidCallback onTap;
+
+  const _FilterPill({
+    required this.label,
+    required this.count,
+    required this.selected,
+    required this.theme,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        margin: const EdgeInsets.only(right: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(
+          color: selected ? theme.accent : theme.bgCard,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: selected ? theme.accent : theme.borderSubtle,
+          ),
+        ),
+        child: Row(
+          children: [
+            Text(
+              label,
+              style: theme.bodyStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: selected
+                    ? (theme.isDark ? Colors.black : Colors.white)
+                    : theme.textSecondary,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              '$count',
+              style: theme.monoStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
+                color: selected
+                    ? (theme.isDark
+                        ? Colors.black.withValues(alpha: 0.7)
+                        : Colors.white.withValues(alpha: 0.85))
+                    : theme.textTertiary,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

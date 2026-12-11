@@ -1,92 +1,106 @@
-// ui/home/manual_entry_overlay.dart
+import 'dart:io';
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../data/models/void_item.dart';
 import '../../data/stores/void_store.dart';
-import '../../services/link_metadata_service.dart';
-import '../../services/haptic_service.dart';
 import '../../services/ai_service.dart';
+import '../../services/haptic_service.dart';
+import '../../services/link_metadata_service.dart';
 import '../../ui/theme/void_theme.dart';
 import '../../ui/widgets/void_snackbar.dart';
 
+enum CaptureMode { note, link, media }
+
 class ManualEntryOverlay extends StatefulWidget {
   final VoidCallback onSave;
-  const ManualEntryOverlay({super.key, required this.onSave});
+  final CaptureMode initialMode;
+
+  const ManualEntryOverlay({
+    super.key,
+    required this.onSave,
+    this.initialMode = CaptureMode.note,
+  });
 
   @override
   State<ManualEntryOverlay> createState() => _ManualEntryOverlayState();
 }
 
-class _ManualEntryOverlayState extends State<ManualEntryOverlay> with SingleTickerProviderStateMixin {
+class _ManualEntryOverlayState extends State<ManualEntryOverlay> {
   final TextEditingController _controller = TextEditingController();
   final FocusNode _focusNode = FocusNode();
+  late CaptureMode _mode;
   bool _isProcessing = false;
-  
-  late AnimationController _pulseController;
-  late Animation<double> _pulseAnimation;
 
   @override
   void initState() {
     super.initState();
-    _pulseController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1500),
-    )..repeat(reverse: true);
-    
-    _pulseAnimation = Tween<double>(begin: 0.3, end: 0.6).animate(
-      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
-    );
-    
-    _focusNode.addListener(() => setState(() {}));
-    _controller.addListener(() => setState(() {}));
+    _mode = widget.initialMode;
+    _controller.addListener(() {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
   void dispose() {
-    _pulseController.dispose();
     _controller.dispose();
     _focusNode.dispose();
     super.dispose();
   }
 
+  bool get _looksLikeLink {
+    final text = _controller.text.trim();
+    if (text.contains('\n') || text.contains(' ')) return false;
+    return text.startsWith('http://') ||
+        text.startsWith('https://') ||
+        (text.contains('.') && text.length > 3);
+  }
+
   Future<void> _pasteFromClipboard() async {
     HapticService.light();
     final data = await Clipboard.getData('text/plain');
-    if (data?.text != null) {
+    if (data?.text != null && mounted) {
       _controller.text = data!.text!;
       _controller.selection = TextSelection.fromPosition(
         TextPosition(offset: _controller.text.length),
       );
+      if (_looksLikeLink) {
+        setState(() => _mode = CaptureMode.link);
+      }
     }
   }
 
-  Future<void> _handleSave() async {
+  Future<void> _saveTextOrLink() async {
     final text = _controller.text.trim();
-    if (text.isEmpty) return;
+    if (text.isEmpty || _isProcessing) return;
 
     setState(() => _isProcessing = true);
     HapticService.medium();
 
+    final isLink = _mode == CaptureMode.link || _looksLikeLink;
+
     try {
-      String textToCheck = text;
-      if (_isLink && !textToCheck.startsWith('http')) {
-        textToCheck = 'https://$textToCheck';
-      }
-      
-      final checkItem = VoidItem.fallback(textToCheck, type: _isLink ? 'link' : 'note');
-      if (await VoidStore.isDuplicate(checkItem)) {
-        throw DuplicateItemException('This item already exists.');
+      var normalized = text;
+      if (isLink && !normalized.startsWith('http')) {
+        normalized = 'https://$normalized';
       }
 
-      // CloudflareAI doesn't need initialization
+      final checkItem = VoidItem.fallback(
+        normalized,
+        type: isLink ? 'link' : 'note',
+      );
+      if (await VoidStore.isDuplicate(checkItem)) {
+        throw DuplicateItemException('This item is already in your vault.');
+      }
+
       VoidItem item;
-      if (_isLink) {
-        String url = textToCheck;
+      if (isLink) {
         try {
-          item = await LinkMetadataService.fetch(url).timeout(const Duration(seconds: 20));
+          item = await LinkMetadataService.fetch(normalized)
+              .timeout(const Duration(seconds: 20));
         } catch (_) {
-          item = VoidItem.fallback(url, type: 'link');
+          item = VoidItem.fallback(normalized, type: 'link');
         }
       } else {
         try {
@@ -94,7 +108,7 @@ class _ManualEntryOverlayState extends State<ManualEntryOverlay> with SingleTick
             text.split('\n').first,
             text,
           ).timeout(const Duration(seconds: 20));
-          
+
           item = VoidItem(
             id: DateTime.now().millisecondsSinceEpoch.toString(),
             type: 'note',
@@ -116,282 +130,397 @@ class _ManualEntryOverlayState extends State<ManualEntryOverlay> with SingleTick
       HapticService.success();
       widget.onSave();
       if (mounted) Navigator.pop(context);
-    } on DuplicateItemException catch (_) {
-      debugPrint('Save failed: Duplicate Item');
+    } on DuplicateItemException catch (e) {
       if (mounted) {
         setState(() => _isProcessing = false);
-        VoidSnackBar.show(
-          context,
-          message: 'You have already saved this fragment.',
-          icon: Icons.file_copy_rounded,
-        );
-        Navigator.pop(context);
+        VoidSnackBar.show(context, message: e.message, isError: true);
       }
     } catch (e) {
-      debugPrint('Save failed: $e');
       if (mounted) {
         setState(() => _isProcessing = false);
         VoidSnackBar.show(
           context,
-          message: 'Failed to save fragment. Please try again.',
+          message: 'Could not save item: $e',
           isError: true,
         );
       }
-    } finally {
-      if (mounted) setState(() => _isProcessing = false);
     }
   }
 
-  bool get _isLink {
-    final text = _controller.text.trim();
-    // Regex for detecting URLs with or without protocol
-    final urlRegex = RegExp(
-      r'^(https?:\/\/)?' // Protocol (optional)
-      r'(([a-zA-Z0-9-]+\.)+[a-zA-Z]{2,})' // Domain
-      r'(:\d+)?(\/.*)?$', // Port and Path (optional)
-      caseSensitive: false,
-    );
-    return urlRegex.hasMatch(text);
+  Future<void> _pickImage() async {
+    if (_isProcessing) return;
+    setState(() => _isProcessing = true);
+    HapticService.light();
+
+    try {
+      final picker = ImagePicker();
+      final picked = await picker.pickImage(source: ImageSource.gallery);
+      if (picked == null) {
+        if (mounted) setState(() => _isProcessing = false);
+        return;
+      }
+
+      final fileName = picked.path.split('/').last.split('.').first;
+      final item = VoidItem(
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        type: 'image',
+        content: picked.path,
+        title: fileName.isNotEmpty ? fileName : 'Captured Image',
+        summary: 'Saved image (${await File(picked.path).length()} bytes)',
+        createdAt: DateTime.now(),
+        tags: const ['image'],
+      );
+
+      await VoidStore.add(item);
+      HapticService.success();
+      widget.onSave();
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isProcessing = false);
+        VoidSnackBar.show(
+          context,
+          message: 'Image import failed: $e',
+          isError: true,
+        );
+      }
+    }
   }
-  bool get _isVideo => _isLink && (_controller.text.contains('youtube.com') || _controller.text.contains('youtu.be'));
-  bool get _isSocial => _isLink && (_controller.text.contains('instagram.com') || _controller.text.contains('twitter.com') || _controller.text.contains('x.com') || _controller.text.contains('threads.net'));
-  bool get _hasContent => _controller.text.trim().isNotEmpty;
+
+  Future<void> _pickFile() async {
+    if (_isProcessing) return;
+    setState(() => _isProcessing = true);
+    HapticService.light();
+
+    try {
+      final file = await openFile();
+      if (file == null) {
+        if (mounted) setState(() => _isProcessing = false);
+        return;
+      }
+
+      final name = file.path.split('/').last;
+      final dotIdx = name.lastIndexOf('.');
+      final ext = dotIdx != -1 ? name.substring(dotIdx).toLowerCase() : '';
+      final type = ext == '.pdf' ? 'pdf' : 'document';
+      final item = VoidItem(
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        type: type,
+        content: file.path,
+        title: name,
+        summary: 'Local $type file',
+        createdAt: DateTime.now(),
+        tags: [type],
+      );
+
+      await VoidStore.add(item);
+      HapticService.success();
+      widget.onSave();
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isProcessing = false);
+        VoidSnackBar.show(
+          context,
+          message: 'File import failed: $e',
+          isError: true,
+        );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = VoidTheme.of(context);
-    final bottomPadding = MediaQuery.of(context).viewInsets.bottom;
-    final isFocused = _focusNode.hasFocus;
-    final isDark = theme.brightness == Brightness.dark;
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeOutCubic,
-      padding: EdgeInsets.only(bottom: bottomPadding),
-      child: Container(
-        margin: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: theme.bgCard,
-          borderRadius: BorderRadius.circular(28),
-          border: Border.all(
-            color: isFocused 
-              ? theme.textPrimary.withValues(alpha: 0.15)
-              : theme.borderSubtle,
-            width: 1,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.5 : 0.08),
-              blurRadius: 30,
-              offset: const Offset(0, 10),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Drag handle
-            Container(
-              margin: const EdgeInsets.only(top: 12),
+    return Container(
+      padding: EdgeInsets.fromLTRB(20, 12, 20, 20 + bottomInset),
+      decoration: BoxDecoration(
+        color: theme.bgCard,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        border: Border(top: BorderSide(color: theme.borderMedium)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Drag handle
+          Center(
+            child: Container(
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: theme.textPrimary.withValues(alpha: 0.1),
+                color: theme.borderMedium,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
-
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Header
-                  Row(
-                    children: [
-                      AnimatedBuilder(
-                        animation: _pulseAnimation,
-                        builder: (context, child) {
-                          return Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: _isProcessing 
-                                ? Colors.orangeAccent.withValues(alpha: _pulseAnimation.value)
-                                : (_isVideo ? Colors.purpleAccent : (_isSocial ? Colors.pinkAccent : (_isLink ? Colors.blueAccent : Colors.greenAccent))).withValues(alpha: 0.6),
-                              boxShadow: _isProcessing ? [
-                                BoxShadow(
-                                  color: Colors.orangeAccent.withValues(alpha: _pulseAnimation.value * 0.5),
-                                  blurRadius: 8,
-                                  spreadRadius: 2,
-                                ),
-                              ] : null,
-                            ),
-                          );
-                        },
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        _isProcessing 
-                          ? "PROCESSING..." 
-                          : (_isVideo ? "VIDEO DETECTED" : (_isSocial ? "SOCIAL DETECTED" : (_isLink ? "LINK DETECTED" : "NEW FRAGMENT"))),
-                        style: GoogleFonts.ibmPlexMono(
-                          color: _isProcessing 
-                            ? Colors.orangeAccent 
-                            : theme.textSecondary.withValues(alpha: 0.5),
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 2,
-                        ),
-                      ),
-                      const Spacer(),
-                      if (_controller.text.isEmpty)
-                        GestureDetector(
-                          onTap: _pasteFromClipboard,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                            decoration: BoxDecoration(
-                              color: Colors.blueAccent.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: Colors.blueAccent.withValues(alpha: 0.2)),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.content_paste_rounded, size: 12, color: Colors.blueAccent),
-                                const SizedBox(width: 4),
-                                Text(
-                                  'Paste',
-                                  style: GoogleFonts.ibmPlexMono(
-                                    color: Colors.blueAccent,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  // Input container
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: theme.textPrimary.withValues(alpha: isFocused ? 0.04 : 0.02),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: isFocused 
-                          ? (_isLink ? Colors.blueAccent : theme.textPrimary).withValues(alpha: 0.15)
-                          : theme.textPrimary.withValues(alpha: 0.05),
-                      ),
-                    ),
-                    child: TextField(
-                      controller: _controller,
-                      focusNode: _focusNode,
-                      autofocus: true,
-                      maxLines: 5,
-                      minLines: 1,
-                      enabled: !_isProcessing,
-                      style: GoogleFonts.ibmPlexMono(
-                        color: theme.textPrimary,
-                        fontSize: 16,
-                        height: 1.5,
-                      ),
-                      cursorColor: _isLink ? Colors.blueAccent : theme.textPrimary,
-                      decoration: InputDecoration(
-                        hintText: "Paste a link or type a note...",
-                        hintStyle: GoogleFonts.ibmPlexMono(
-                          color: theme.textPrimary.withValues(alpha: 0.15),
-                          fontSize: 16,
-                        ),
-                        border: InputBorder.none,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                      ),
-                      onSubmitted: (_) => _handleSave(),
-                    ),
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  // Character count and submit button
-                  Row(
-                    children: [
-                      // Character count
-                      if (_hasContent)
-                        AnimatedOpacity(
-                          duration: const Duration(milliseconds: 200),
-                          opacity: _hasContent ? 1.0 : 0.0,
-                          child: Text(
-                            '${_controller.text.length} chars',
-                            style: GoogleFonts.ibmPlexMono(
-                              color: theme.textSecondary.withValues(alpha: 0.3),
-                              fontSize: 10,
-                            ),
-                          ),
-                        ),
-                      
-                      const Spacer(),
-
-                      // Submit button
-                      GestureDetector(
-                        onTap: _hasContent && !_isProcessing ? _handleSave : null,
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 300),
-                          curve: Curves.easeOutCubic,
-                          width: _hasContent ? 100 : 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: _hasContent 
-                              ? (_isLink ? Colors.blueAccent : theme.textPrimary)
-                              : theme.textPrimary.withValues(alpha: 0.05),
-                            borderRadius: BorderRadius.circular(_hasContent ? 24 : 24),
-                            boxShadow: _hasContent ? [
-                              BoxShadow(
-                                color: (_isLink ? Colors.blueAccent : theme.textPrimary).withValues(alpha: 0.2),
-                                blurRadius: 12,
-                                offset: const Offset(0, 4),
-                              ),
-                            ] : null,
-                          ),
-                          child: _isProcessing 
-                            ? Center(
-                                child: SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: theme.bgCard,
-                                  ),
-                                ),
-                              )
-                            : Center(
-                                child: _hasContent
-                                  ? Text(
-                                      'Save',
-                                      style: GoogleFonts.ibmPlexMono(
-                                        color: _isLink ? Colors.white : theme.bgCard,
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    )
-                                  : Icon(
-                                      Icons.add_rounded,
-                                      size: 20,
-                                      color: theme.textPrimary.withValues(alpha: 0.24),
-                                    ),
-                              ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+          ),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Capture to Vault',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.displayStyle(fontSize: 24),
+                ),
               ),
+              if (!_isProcessing && _mode != CaptureMode.media)
+                TextButton.icon(
+                  onPressed: _pasteFromClipboard,
+                  icon: Icon(Icons.content_paste_rounded, size: 16, color: theme.accent),
+                  label: Text(
+                    'Paste',
+                    style: theme.bodyStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: theme.accent,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+
+          // Mode switcher
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _ModeChip(
+                label: 'Note',
+                icon: Icons.edit_note_rounded,
+                selected: _mode == CaptureMode.note,
+                theme: theme,
+                onTap: () => setState(() => _mode = CaptureMode.note),
+              ),
+              _ModeChip(
+                label: 'Link',
+                icon: Icons.link_rounded,
+                selected: _mode == CaptureMode.link,
+                theme: theme,
+                onTap: () => setState(() => _mode = CaptureMode.link),
+              ),
+              _ModeChip(
+                label: 'Image / File',
+                icon: Icons.attach_file_rounded,
+                selected: _mode == CaptureMode.media,
+                theme: theme,
+                onTap: () => setState(() => _mode = CaptureMode.media),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+
+          if (_mode == CaptureMode.media) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: _MediaOptionCard(
+                    icon: Icons.image_outlined,
+                    title: 'Pick Image',
+                    subtitle: 'From gallery',
+                    color: theme.accent,
+                    theme: theme,
+                    onTap: _pickImage,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _MediaOptionCard(
+                    icon: Icons.picture_as_pdf_outlined,
+                    title: 'Import File',
+                    subtitle: 'PDF or document',
+                    color: theme.saffron,
+                    theme: theme,
+                    onTap: _pickFile,
+                  ),
+                ),
+              ],
+            ),
+            if (_isProcessing) ...[
+              const SizedBox(height: 18),
+              Center(
+                child: CircularProgressIndicator(color: theme.accent),
+              ),
+            ],
+          ] else ...[
+            TextField(
+              controller: _controller,
+              focusNode: _focusNode,
+              maxLines: _mode == CaptureMode.link ? 2 : 5,
+              minLines: _mode == CaptureMode.link ? 1 : 3,
+              autofocus: true,
+              style: theme.bodyStyle(fontSize: 15, color: theme.textPrimary),
+              decoration: InputDecoration(
+                hintText: _mode == CaptureMode.link
+                    ? 'https://example.com/article'
+                    : 'Write a thought, snippet, or idea...',
+                hintStyle: theme.bodyStyle(
+                  fontSize: 14.5,
+                  color: theme.textTertiary,
+                ),
+                filled: true,
+                fillColor: theme.bgSurface,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide(color: theme.borderSubtle),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide(color: theme.borderSubtle),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide(color: theme.accent, width: 1.4),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: _controller.text.trim().isEmpty || _isProcessing
+                    ? null
+                    : _saveTextOrLink,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: theme.accent,
+                  foregroundColor: theme.isDark ? Colors.black : Colors.white,
+                  disabledBackgroundColor: theme.borderSubtle,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                child: _isProcessing
+                    ? SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: theme.isDark ? Colors.black : Colors.white,
+                        ),
+                      )
+                    : Text(
+                        _mode == CaptureMode.link || _looksLikeLink
+                            ? 'Fetch & Save Link'
+                            : 'Save Note',
+                        style: theme.headingStyle(
+                          fontSize: 15,
+                          color: theme.isDark ? Colors.black : Colors.white,
+                        ),
+                      ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ModeChip extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidTheme theme;
+  final VoidCallback onTap;
+
+  const _ModeChip({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.theme,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: selected ? theme.accentSoft : theme.bgSurface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: selected ? theme.accent : theme.borderSubtle,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 16,
+              color: selected ? theme.accent : theme.textSecondary,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: theme.bodyStyle(
+                fontSize: 13,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: selected ? theme.accent : theme.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MediaOptionCard extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color color;
+  final VoidTheme theme;
+  final VoidCallback onTap;
+
+  const _MediaOptionCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.color,
+    required this.theme,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: theme.bgSurface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: theme.borderSubtle),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, color: color, size: 22),
+            ),
+            const SizedBox(height: 14),
+            Text(title, style: theme.headingStyle(fontSize: 15)),
+            const SizedBox(height: 2),
+            Text(
+              subtitle,
+              style: theme.bodyStyle(fontSize: 12.5, color: theme.textTertiary),
             ),
           ],
         ),

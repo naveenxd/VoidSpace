@@ -1,13 +1,10 @@
-import 'dart:math' as math;
-import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:void_space/data/stores/preferences_store.dart';
-import 'package:void_space/services/haptic_service.dart';
-import 'package:void_space/app/feature_flags.dart';
-import 'package:void_space/ui/theme/void_theme.dart';
-import 'onboarding_painters.dart';
 import 'dart:io';
+import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../data/stores/preferences_store.dart';
+import '../../services/haptic_service.dart';
+import '../home/home_screen.dart';
+import '../theme/void_theme.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -16,695 +13,592 @@ class OnboardingScreen extends StatefulWidget {
   State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
-class _OnboardingScreenState extends State<OnboardingScreen>
-    with TickerProviderStateMixin {
+class _OnboardingScreenState extends State<OnboardingScreen> {
   final PageController _pageController = PageController();
-  int _currentPage = 0;
-
-  // Animation controllers
-  late AnimationController _bgRotateController;
-  late AnimationController _pulseController;
-  late AnimationController _particleController;
-  late AnimationController _entryController;
-  late AnimationController _initialRevealController;
-
-  late final List<OnboardingContent> _contents;
-
   final TextEditingController _nameController = TextEditingController();
-  String? _profileImagePath;
-  final ImagePicker _picker = ImagePicker();
+  int _currentPage = 0;
+  String? _avatarPath;
 
-  Future<void> _pickImage() async {
-    final XFile? image = await _picker.pickImage(source: ImageSource.gallery);
-    if (image != null) {
-      setState(() {
-        _profileImagePath = image.path;
-      });
-    }
-  }
-
-  @override
-  void initState() {
-    super.initState();
-
-    _contents = [
-      OnboardingContent(
-        title: "VOID SPACE",
-        subtitle: "YOUR DIGITAL VAULT",
-        description:
-            "A sanctuary for your thoughts,\nlinks, and files.",
-        painterBuilder: (progress, pulse, color) => ConcentricRingsPainter(
-          progress: progress,
-          pulse: pulse,
-          color: color,
-        ),
-      ),
-      OnboardingContent(
-        title: "ORGANIZE",
-        subtitle: "EVERYTHING IN ONE PLACE",
-        description:
-            "Images, PDFs, Links, and Notes\n— all safe in your void.",
-        painterBuilder: (progress, pulse, color) => OrbitGridPainter(
-          progress: progress,
-          pulse: pulse,
-          color: color,
-        ),
-      ),
-      if (isAiEnabled)
-        OnboardingContent(
-          title: "AI POWERED",
-          subtitle: "INTELLIGENT SEARCH",
-          description:
-              "Semantic search and auto-summarization.\nLet AI understand your content.",
-          painterBuilder: (progress, pulse, color) => NeuralNetPainter(
-            progress: progress,
-            pulse: pulse,
-            color: color,
-          ),
-        ),
-      OnboardingContent(
-        isProfileSetup: true,
-      ),
-    ];
-
-    _bgRotateController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 30),
-    )..repeat();
-
-    _pulseController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 3500),
-    )..repeat(reverse: true);
-
-    _particleController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 10),
-    )..repeat();
-
-    _entryController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 800),
-    );
-
-    // Initial cinematic reveal — screen fades in from black
-    _initialRevealController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1200),
-    );
-
-    // Sequence: reveal first, then entry
-    _runInitialSequence();
-  }
-
-  Future<void> _runInitialSequence() async {
-    await Future.delayed(const Duration(milliseconds: 200));
-    if (!mounted) return;
-    _initialRevealController.forward();
-    await Future.delayed(const Duration(milliseconds: 400));
-    if (!mounted) return;
-    _entryController.forward();
-  }
+  static const int _totalPages = 4;
 
   @override
   void dispose() {
     _pageController.dispose();
-    _bgRotateController.dispose();
-    _pulseController.dispose();
-    _particleController.dispose();
-    _entryController.dispose();
-    _initialRevealController.dispose();
+    _nameController.dispose();
     super.dispose();
   }
 
-  void _onPageChanged(int index) {
-    setState(() => _currentPage = index);
-    HapticService.selection();
-    _entryController.reset();
-    _entryController.forward();
-  }
-
-  void _onNext() {
+  Future<void> _pickAvatar() async {
     HapticService.light();
-
-    if (_currentPage < _contents.length - 1) {
-      _pageController.nextPage(
-        duration: const Duration(milliseconds: 500),
-        curve: Curves.easeInOutCubic,
-      );
-    } else {
-      _completeOnboarding();
-    }
+    try {
+      final picker = ImagePicker();
+      final picked = await picker.pickImage(source: ImageSource.gallery);
+      if (picked != null && mounted) {
+        setState(() => _avatarPath = picked.path);
+        await PreferencesStore.setUserProfilePicture(picked.path);
+      }
+    } catch (_) {}
   }
 
-  Future<void> _completeOnboarding() async {
-    HapticService.medium();
-    
+  Future<void> _finishOnboarding() async {
+    HapticService.success();
     final name = _nameController.text.trim();
     if (name.isNotEmpty) {
       await PreferencesStore.setUserName(name);
     }
-    if (_profileImagePath != null) {
-      await PreferencesStore.setUserProfilePicture(_profileImagePath!);
-    }
-
     await PreferencesStore.completeOnboarding();
-    if (mounted) {
-      Navigator.of(context).pushReplacementNamed('/home');
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(
+      PageRouteBuilder(
+        transitionDuration: const Duration(milliseconds: 420),
+        pageBuilder: (_, _, _) => const HomeScreen(),
+        transitionsBuilder: (_, anim, _, child) =>
+            FadeTransition(opacity: anim, child: child),
+      ),
+    );
+  }
+
+  void _nextPage() {
+    HapticService.light();
+    if (_currentPage < _totalPages - 1) {
+      _pageController.nextPage(
+        duration: const Duration(milliseconds: 360),
+        curve: Curves.easeOutCubic,
+      );
+    } else {
+      _finishOnboarding();
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = VoidTheme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
       backgroundColor: theme.bgPrimary,
-      body: AnimatedBuilder(
-        animation: _initialRevealController,
-        builder: (context, child) {
-          final reveal = Curves.easeOut.transform(
-              _initialRevealController.value);
-
-          return Opacity(
-            opacity: reveal,
-            child: Stack(
-              children: [
-                // ── LAYER 1: Rotating grid background ──
-                Positioned.fill(
-                  child: AnimatedBuilder(
-                    animation: _bgRotateController,
-                    builder: (context, child) {
-                      return CustomPaint(
-                        painter: OnboardingGridPainter(
-                          rotation:
-                              _bgRotateController.value * 2 * math.pi * 0.02,
-                          opacity: isDark ? 0.025 : 0.04,
-                          color: theme.textPrimary,
-                        ),
-                      );
-                    },
-                  ),
-                ),
-
-                // ── LAYER 2: Floating particles ──
-                Positioned.fill(
-                  child: AnimatedBuilder(
-                    animation: _particleController,
-                    builder: (context, child) {
-                      return CustomPaint(
-                        painter: FloatingParticlesPainter(
-                          progress: _particleController.value,
-                          color: theme.textPrimary,
-                        ),
-                      );
-                    },
-                  ),
-                ),
-
-                // ── LAYER 3: Top & bottom edge vignettes ──
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: Column(
-                      children: [
-                        Container(
-                          height: 120,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                theme.bgPrimary.withValues(alpha: 0.8),
-                                theme.bgPrimary.withValues(alpha: 0.0),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const Spacer(),
-                        Container(
-                          height: 200,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.bottomCenter,
-                              end: Alignment.topCenter,
-                              colors: [
-                                theme.bgPrimary.withValues(alpha: 0.9),
-                                theme.bgPrimary.withValues(alpha: 0.0),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
-                // ── LAYER 4: Main content ──
-                SafeArea(
-                  child: Column(
-                    children: [
-                      const SizedBox(height: 20),
-
-                      // PageView with hero animations
-                      Expanded(
-                        child: PageView.builder(
-                          controller: _pageController,
-                          onPageChanged: _onPageChanged,
-                          physics: const BouncingScrollPhysics(),
-                          itemCount: _contents.length,
-                          itemBuilder: (context, index) {
-                            return _buildPage(
-                                theme, _contents[index], isDark);
-                          },
-                        ),
-                      ),
-
-                      // Bottom controls
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(28, 0, 28, 48),
-                        child: Column(
-                          children: [
-                            _buildPageIndicator(theme),
-                            const SizedBox(height: 36),
-                            _buildCTAButton(theme, isDark),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildPage(
-      VoidTheme theme, OnboardingContent content, bool isDark) {
-    return AnimatedBuilder(
-      animation: Listenable.merge([
-        _bgRotateController,
-        _pulseController,
-        _entryController,
-      ]),
-      builder: (context, child) {
-        final pulse = Curves.easeInOut.transform(_pulseController.value);
-        final entry = Curves.easeOutCubic.transform(_entryController.value);
-
-        if (content.isProfileSetup) {
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 32),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                /*
-                Transform.translate(
-                  offset: Offset(0, -12 * (1 - entry)),
-                  child: Opacity(
-                    opacity: entry,
-                    child: GestureDetector(
-                      onTap: _pickImage,
-                      child: Container(
-                        width: 140,
-                        height: 140,
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Top bar: step indicator + skip
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 16, 16, 8),
+              child: Row(
+                children: [
+                  Row(
+                    children: List.generate(_totalPages, (index) {
+                      final active = index == _currentPage;
+                      return AnimatedContainer(
+                        duration: const Duration(milliseconds: 240),
+                        margin: const EdgeInsets.only(right: 6),
+                        width: active ? 24 : 8,
+                        height: 6,
                         decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: theme.textPrimary.withValues(alpha: 0.1), width: 1),
-                          color: theme.textPrimary.withValues(alpha: 0.05),
-                          image: _profileImagePath != null
-                              ? DecorationImage(
-                                  image: FileImage(File(_profileImagePath!)),
-                                  fit: BoxFit.cover,
-                                )
-                              : null,
+                          color: active ? theme.accent : theme.borderMedium,
+                          borderRadius: BorderRadius.circular(3),
                         ),
-                        child: _profileImagePath == null
-                            ? Icon(Icons.add_a_photo_outlined, size: 40, color: theme.textSecondary)
-                            : null,
-                      ),
-                    ),
+                      );
+                    }),
                   ),
-                ),
-                */
-                const SizedBox(height: 60),
-                const SizedBox(height: 48),
-                Builder(builder: (context) {
-                  final subtitleEntry = Curves.easeOutCubic.transform((entry * 1.2 - 0.15).clamp(0.0, 1.0));
-                  return Transform.translate(
-                    offset: Offset(0, 12 * (1 - subtitleEntry)),
-                    child: Opacity(
-                      opacity: subtitleEntry * 0.6,
+                  const Spacer(),
+                  if (_currentPage < _totalPages - 1)
+                    TextButton(
+                      onPressed: () {
+                        HapticService.light();
+                        _pageController.animateToPage(
+                          _totalPages - 1,
+                          duration: const Duration(milliseconds: 400),
+                          curve: Curves.easeOutCubic,
+                        );
+                      },
                       child: Text(
-                        "IDENTITY",
-                        style: GoogleFonts.ibmPlexMono(
-                          fontSize: 10, fontWeight: FontWeight.w500, letterSpacing: 4, color: theme.textTertiary,
+                        'Skip',
+                        style: theme.bodyStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: theme.textTertiary,
                         ),
                       ),
                     ),
-                  );
-                }),
-                const SizedBox(height: 12),
-                Transform.translate(
-                  offset: Offset(0, 18 * (1 - entry)),
-                  child: Opacity(
-                    opacity: entry,
-                    child: Text(
-                      "WHO ARE YOU?",
-                      style: GoogleFonts.ibmPlexMono(
-                        fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: 4, color: theme.textPrimary,
-                      ),
+                ],
+              ),
+            ),
+
+            // Pages
+            Expanded(
+              child: PageView(
+                controller: _pageController,
+                onPageChanged: (idx) => setState(() => _currentPage = idx),
+                children: [
+                  _OnboardingStep(
+                    theme: theme,
+                    badge: '01 / CAPTURE',
+                    icon: Icons.layers_outlined,
+                    accentColor: theme.accent,
+                    title: 'One quiet vault\nfor everything.',
+                    description:
+                        'Save web links, quick thoughts, screenshots, and PDFs from anywhere—without clutter or folders getting in the way.',
+                    preview: _CapturePreviewCard(theme: theme),
+                  ),
+                  _OnboardingStep(
+                    theme: theme,
+                    badge: '02 / PRIVACY',
+                    icon: Icons.shield_outlined,
+                    accentColor: theme.saffron,
+                    title: 'Offline-first.\nYours alone.',
+                    description:
+                        'Your archive lives locally on your device. Protect it with biometric lock and export portable JSON backups anytime.',
+                    preview: _PrivacyPreviewCard(theme: theme),
+                  ),
+                  _OnboardingStep(
+                    theme: theme,
+                    badge: '03 / DISCOVER',
+                    icon: Icons.auto_awesome_outlined,
+                    accentColor: theme.accent,
+                    title: 'Search by meaning,\nnot exact words.',
+                    description:
+                        'On-device neural embeddings connect related notes, links, and documents automatically—even when you forget the title.',
+                    preview: _SemanticPreviewCard(theme: theme),
+                  ),
+                  _PersonalizeStep(
+                    theme: theme,
+                    nameController: _nameController,
+                    avatarPath: _avatarPath,
+                    onPickAvatar: _pickAvatar,
+                  ),
+                ],
+              ),
+            ),
+
+            // Bottom CTA
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+              child: SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _nextPage,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: theme.accent,
+                    foregroundColor:
+                        theme.isDark ? Colors.black : Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(vertical: 17),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
                     ),
                   ),
-                ),
-                const SizedBox(height: 32),
-                Builder(builder: (context) {
-                  final descEntry = Curves.easeOutCubic.transform((entry * 1.4 - 0.4).clamp(0.0, 1.0));
-                  return Transform.translate(
-                    offset: Offset(0, 14 * (1 - descEntry)),
-                    child: Opacity(
-                      opacity: descEntry,
-                      child: TextField(
-                        controller: _nameController,
-                        style: GoogleFonts.ibmPlexSans(fontSize: 18, color: theme.textPrimary),
-                        textAlign: TextAlign.center,
-                        decoration: InputDecoration(
-                          hintText: "Enter your name",
-                          hintStyle: GoogleFonts.ibmPlexSans(color: theme.textSecondary.withValues(alpha: 0.5)),
-                          filled: true,
-                          fillColor: theme.textPrimary.withValues(alpha: 0.05),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(16),
-                            borderSide: BorderSide(color: theme.textPrimary.withValues(alpha: 0.1)),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(16),
-                            borderSide: BorderSide(color: theme.textPrimary.withValues(alpha: 0.1)),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(16),
-                            borderSide: BorderSide(color: theme.textPrimary.withValues(alpha: 0.4)),
-                          ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        _currentPage == _totalPages - 1
+                            ? 'Enter VoidSpace'
+                            : 'Continue',
+                        style: theme.headingStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: theme.isDark ? Colors.black : Colors.white,
                         ),
                       ),
-                    ),
-                  );
-                }),
-              ],
-            ),
-          );
-        }
-
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              // ── Hero visual ──
-              Transform.translate(
-                offset: Offset(0, -12 * (1 - entry)),
-                child: Opacity(
-                  opacity: entry,
-                  child: Transform.scale(
-                    scale: 0.9 + 0.1 * entry,
-                    child: SizedBox(
-                      width: 280,
-                      height: 280,
-                      child: Stack(
-                        children: [
-                          // Multi-layer radial glow
-                          Center(
-                            child: Container(
-                              width: 240 + 30 * pulse,
-                              height: 240 + 30 * pulse,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: RadialGradient(
-                                  colors: [
-                                    theme.textPrimary.withValues(
-                                        alpha: (isDark ? 0.05 : 0.07) +
-                                            0.03 * pulse),
-                                    theme.textPrimary.withValues(
-                                        alpha: (isDark ? 0.015 : 0.025)),
-                                    Colors.transparent,
-                                  ],
-                                  stops: const [0.0, 0.5, 1.0],
-                                ),
-                              ),
-                            ),
-                          ),
-
-                          // Outer faint ring
-                          Center(
-                            child: Container(
-                              width: 260,
-                              height: 260,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: theme.textPrimary
-                                      .withValues(alpha: 0.03 + 0.02 * pulse),
-                                  width: 0.5,
-                                ),
-                              ),
-                            ),
-                          ),
-
-                          // Custom painter
-                          if (content.painterBuilder != null)
-                            Positioned.fill(
-                              child: CustomPaint(
-                                painter: content.painterBuilder!(
-                                  _bgRotateController.value,
-                                  pulse,
-                                  theme.textPrimary,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 52),
-
-              // ── Subtitle (small label above title) ──
-              Builder(builder: (context) {
-                final subtitleEntry = Curves.easeOutCubic
-                    .transform((entry * 1.2 - 0.15).clamp(0.0, 1.0));
-                return Transform.translate(
-                  offset: Offset(0, 12 * (1 - subtitleEntry)),
-                  child: Opacity(
-                    opacity: subtitleEntry * 0.6,
-                    child: Text(
-                      content.subtitle,
-                      style: GoogleFonts.ibmPlexMono(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w500,
-                        letterSpacing: 4,
-                        color: theme.textTertiary,
-                      ),
-                    ),
-                  ),
-                );
-              }),
-
-              const SizedBox(height: 12),
-
-              // ── Title ──
-              Transform.translate(
-                offset: Offset(0, 18 * (1 - entry)),
-                child: Opacity(
-                  opacity: entry,
-                  child: Text(
-                    content.title,
-                    style: GoogleFonts.ibmPlexMono(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 8,
-                      color: theme.textPrimary,
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 6),
-
-              // ── Decorative line under title ──
-              Builder(builder: (context) {
-                final lineEntry = Curves.easeOutCubic
-                    .transform((entry * 1.4 - 0.35).clamp(0.0, 1.0));
-                return Opacity(
-                  opacity: lineEntry * 0.3,
-                  child: Container(
-                    width: 40 * lineEntry,
-                    height: 1,
-                    color: theme.textPrimary,
-                  ),
-                );
-              }),
-
-              const SizedBox(height: 20),
-
-              // ── Description ──
-              Builder(builder: (context) {
-                final descEntry = Curves.easeOutCubic
-                    .transform((entry * 1.4 - 0.4).clamp(0.0, 1.0));
-                return Transform.translate(
-                  offset: Offset(0, 14 * (1 - descEntry)),
-                  child: Opacity(
-                    opacity: descEntry,
-                    child: Text(
-                      content.description,
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.ibmPlexSans(
-                        fontSize: 15,
-                        height: 1.7,
-                        color: theme.textSecondary,
-                        letterSpacing: 0.3,
-                      ),
-                    ),
-                  ),
-                );
-              }),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildPageIndicator(VoidTheme theme) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: List.generate(
-        _contents.length,
-        (index) {
-          final isActive = _currentPage == index;
-          return AnimatedContainer(
-            duration: const Duration(milliseconds: 400),
-            curve: Curves.easeOutCubic,
-            margin: const EdgeInsets.symmetric(horizontal: 5),
-            height: 3,
-            width: isActive ? 32 : 8,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(1.5),
-              color: isActive
-                  ? theme.textPrimary.withValues(alpha: 0.9)
-                  : theme.textPrimary.withValues(alpha: 0.12),
-              boxShadow: isActive
-                  ? [
-                      BoxShadow(
-                        color: theme.textPrimary.withValues(alpha: 0.25),
-                        blurRadius: 10,
-                        spreadRadius: 1,
-                      ),
-                    ]
-                  : null,
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildCTAButton(VoidTheme theme, bool isDark) {
-    return AnimatedBuilder(
-      animation: _nameController,
-      builder: (context, child) {
-        final isLast = _currentPage == _contents.length - 1;
-        final bool isProfileSetupReady = _nameController.text.trim().isNotEmpty;
-        final bool isClickable = !isLast || isProfileSetupReady;
-        final bool showSolid = isLast && isProfileSetupReady;
-
-        return GestureDetector(
-          onTap: isClickable ? _onNext : null,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 500),
-            curve: Curves.easeOutCubic,
-            width: double.infinity,
-            height: 58,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              color: showSolid
-                  ? theme.textPrimary
-                  : theme.textPrimary.withValues(alpha: isDark ? 0.06 : 0.08),
-              border: Border.all(
-                color: theme.textPrimary
-                    .withValues(alpha: showSolid ? 0.0 : 0.10),
-                width: 1,
-              ),
-              boxShadow: showSolid
-                  ? [
-                      BoxShadow(
-                        color: theme.textPrimary.withValues(alpha: 0.20),
-                        blurRadius: 24,
-                        spreadRadius: 0,
-                        offset: const Offset(0, 6),
-                      ),
-                      BoxShadow(
-                        color: theme.textPrimary.withValues(alpha: 0.08),
-                        blurRadius: 60,
-                        spreadRadius: 0,
-                      ),
-                    ]
-                  : null,
-            ),
-            child: Center(
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 300),
-                switchInCurve: Curves.easeOut,
-                switchOutCurve: Curves.easeIn,
-                child: Row(
-                  key: ValueKey(isLast),
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      isLast ? "GET STARTED" : "NEXT",
-                      style: GoogleFonts.ibmPlexMono(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 3,
-                        color: showSolid ? theme.bgPrimary : theme.textPrimary.withValues(alpha: isClickable ? 1.0 : 0.5),
-                      ),
-                    ),
-                    if (!isLast) ...[
                       const SizedBox(width: 8),
-                      Icon(
-                        Icons.arrow_forward_rounded,
-                        size: 16,
-                        color: theme.textPrimary.withValues(alpha: 0.5),
-                      ),
+                      const Icon(Icons.arrow_forward_rounded, size: 18),
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),
-          ),
-        );
-      }
+          ],
+        ),
+      ),
     );
   }
 }
 
-class OnboardingContent {
+class _OnboardingStep extends StatelessWidget {
+  final VoidTheme theme;
+  final String badge;
+  final IconData icon;
+  final Color accentColor;
   final String title;
-  final String subtitle;
   final String description;
-  final CustomPainter Function(double progress, double pulse, Color color)?
-      painterBuilder;
-  final bool isProfileSetup;
+  final Widget preview;
 
-  OnboardingContent({
-    this.title = '',
-    this.subtitle = '',
-    this.description = '',
-    this.painterBuilder,
-    this.isProfileSetup = false,
+  const _OnboardingStep({
+    required this.theme,
+    required this.badge,
+    required this.icon,
+    required this.accentColor,
+    required this.title,
+    required this.description,
+    required this.preview,
   });
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: accentColor.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              badge,
+              style: theme.monoStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
+                color: accentColor,
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
+          Text(title, style: theme.displayStyle(fontSize: 34)),
+          const SizedBox(height: 14),
+          Text(
+            description,
+            style: theme.bodyStyle(fontSize: 15, color: theme.textSecondary),
+          ),
+          const SizedBox(height: 28),
+          preview,
+        ],
+      ),
+    );
+  }
+}
+
+class _CapturePreviewCard extends StatelessWidget {
+  final VoidTheme theme;
+  const _CapturePreviewCard({required this.theme});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: theme.bgCard,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: theme.borderSubtle),
+      ),
+      child: Column(
+        children: [
+          _previewRow(
+            Icons.link_rounded,
+            const Color(0xFF38BDF8),
+            'Saved Article',
+            'Designing local-first software',
+          ),
+          const SizedBox(height: 12),
+          _previewRow(
+            Icons.edit_note_rounded,
+            theme.saffron,
+            'Quick Thought',
+            'Architecture notes for offline sync...',
+          ),
+          const SizedBox(height: 12),
+          _previewRow(
+            Icons.picture_as_pdf_outlined,
+            theme.danger,
+            'Research PDF',
+            '2026_neural_compression.pdf',
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _previewRow(IconData icon, Color c, String label, String subtitle) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: theme.bgSurface,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: c.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, color: c, size: 20),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: theme.monoStyle(
+                    fontSize: 10,
+                    color: c,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.bodyStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: theme.textPrimary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PrivacyPreviewCard extends StatelessWidget {
+  final VoidTheme theme;
+  const _PrivacyPreviewCard({required this.theme});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: theme.bgCard,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: theme.borderSubtle),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: theme.saffronSoft,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Icon(
+              Icons.fingerprint_rounded,
+              color: theme.saffron,
+              size: 30,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'On-Device Vault',
+                  style: theme.headingStyle(fontSize: 16),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Zero accounts required. Biometric lock & local Hive storage.',
+                  style: theme.bodyStyle(fontSize: 13),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SemanticPreviewCard extends StatelessWidget {
+  final VoidTheme theme;
+  const _SemanticPreviewCard({required this.theme});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: theme.bgCard,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: theme.borderSubtle),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            decoration: BoxDecoration(
+              color: theme.bgSurface,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.auto_awesome_rounded, color: theme.accent, size: 18),
+                const SizedBox(width: 10),
+                Text(
+                  '“offline sync architecture”',
+                  style: theme.bodyStyle(
+                    fontSize: 13.5,
+                    color: theme.textPrimary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: ['local-first', 'crdt', 'embeddings', 'research']
+                .map(
+                  (tag) => Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: theme.accentSoft,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      '#$tag',
+                      style: theme.monoStyle(
+                        fontSize: 11,
+                        color: theme.accent,
+                      ),
+                    ),
+                  ),
+                )
+                .toList(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PersonalizeStep extends StatelessWidget {
+  final VoidTheme theme;
+  final TextEditingController nameController;
+  final String? avatarPath;
+  final VoidCallback onPickAvatar;
+
+  const _PersonalizeStep({
+    required this.theme,
+    required this.nameController,
+    required this.avatarPath,
+    required this.onPickAvatar,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: theme.saffronSoft,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              '04 / STUDIO SETUP',
+              style: theme.monoStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
+                color: theme.saffron,
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
+          Text(
+            'Make this space\nyours.',
+            style: theme.displayStyle(fontSize: 34),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Set a display name for your vault header. You can change this anytime in Studio settings.',
+            style: theme.bodyStyle(fontSize: 15),
+          ),
+          const SizedBox(height: 28),
+          Center(
+            child: GestureDetector(
+              onTap: onPickAvatar,
+              child: Stack(
+                children: [
+                  Container(
+                    width: 92,
+                    height: 92,
+                    decoration: BoxDecoration(
+                      color: theme.bgCard,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: theme.accent, width: 2),
+                      image: avatarPath != null && File(avatarPath!).existsSync()
+                          ? DecorationImage(
+                              image: FileImage(File(avatarPath!)),
+                              fit: BoxFit.cover,
+                            )
+                          : null,
+                    ),
+                    child: avatarPath == null
+                        ? Icon(
+                            Icons.person_outline_rounded,
+                            size: 38,
+                            color: theme.textTertiary,
+                          )
+                        : null,
+                  ),
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: Container(
+                      padding: const EdgeInsets.all(7),
+                      decoration: BoxDecoration(
+                        color: theme.accent,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: theme.bgPrimary, width: 2),
+                      ),
+                      child: Icon(
+                        Icons.camera_alt_outlined,
+                        size: 15,
+                        color: theme.isDark ? Colors.black : Colors.white,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+          TextField(
+            controller: nameController,
+            style: theme.bodyStyle(fontSize: 16, color: theme.textPrimary),
+            decoration: InputDecoration(
+              labelText: 'Your Name',
+              hintText: 'e.g. Naveen',
+              labelStyle: theme.bodyStyle(fontSize: 14, color: theme.textTertiary),
+              filled: true,
+              fillColor: theme.bgCard,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(color: theme.borderSubtle),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(color: theme.borderSubtle),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(color: theme.accent, width: 1.5),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

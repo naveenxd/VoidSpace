@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../theme/void_theme.dart';
 
 class VoidDialog {
@@ -9,76 +8,77 @@ class VoidDialog {
     required String message,
     required String confirmText,
     IconData icon = Icons.delete_sweep_rounded,
+    bool isDestructive = true,
   }) {
     return showGeneralDialog<bool>(
       context: context,
       barrierDismissible: true,
-      barrierLabel: "Dismiss",
-      transitionDuration: const Duration(milliseconds: 300),
+      barrierLabel: 'Dismiss',
+      transitionDuration: const Duration(milliseconds: 240),
       pageBuilder: (context, anim1, anim2) => const SizedBox(),
       transitionBuilder: (context, anim1, anim2, child) {
         final theme = VoidTheme.of(context);
+        final tone = isDestructive ? theme.danger : theme.accent;
         return ScaleTransition(
-          scale: CurvedAnimation(parent: anim1, curve: Curves.easeOutBack),
+          scale: CurvedAnimation(parent: anim1, curve: Curves.easeOutCubic),
           child: FadeTransition(
             opacity: anim1,
             child: AlertDialog(
               backgroundColor: theme.bgCard,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(28),
+                borderRadius: BorderRadius.circular(24),
                 side: BorderSide(color: theme.borderSubtle, width: 1),
               ),
-              contentPadding: const EdgeInsets.fromLTRB(24, 32, 24, 16),
+              contentPadding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: Colors.red.withValues(alpha: 0.1),
+                      color: tone.withValues(alpha: 0.12),
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(icon, color: Colors.redAccent, size: 32),
+                    child: Icon(icon, color: tone, size: 28),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 18),
                   Text(
                     title,
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.ibmPlexMono(
-                      color: theme.textPrimary,
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.5,
+                    style: theme.headingStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                   Text(
                     message,
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: theme.textSecondary, 
-                      fontSize: 13, 
-                      height: 1.5
+                    style: theme.bodyStyle(
+                      fontSize: 13.5,
+                      color: theme.textSecondary,
                     ),
                   ),
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 24),
                   Row(
                     children: [
                       Expanded(
                         child: OutlinedButton(
                           onPressed: () => Navigator.pop(context, false),
                           style: OutlinedButton.styleFrom(
-                            side: BorderSide(color: theme.borderSubtle),
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                            side: BorderSide(color: theme.borderMedium),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
                           ),
                           child: Text(
-                            "CANCEL", 
-                            style: TextStyle(
-                              color: theme.textMuted, 
-                              fontSize: 12, 
-                              fontWeight: FontWeight.bold
-                            )
+                            'Cancel',
+                            style: theme.bodyStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: theme.textSecondary,
+                            ),
                           ),
                         ),
                       ),
@@ -87,15 +87,25 @@ class VoidDialog {
                         child: ElevatedButton(
                           onPressed: () => Navigator.pop(context, true),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.redAccent,
-                            foregroundColor: Colors.white,
+                            backgroundColor: tone,
+                            foregroundColor: isDestructive
+                                ? Colors.white
+                                : (theme.isDark ? Colors.black : Colors.white),
                             elevation: 0,
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
                           ),
                           child: Text(
-                            confirmText, 
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)
+                            confirmText,
+                            style: theme.bodyStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: isDestructive
+                                  ? Colors.white
+                                  : (theme.isDark ? Colors.black : Colors.white),
+                            ),
                           ),
                         ),
                       ),
