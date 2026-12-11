@@ -84,7 +84,7 @@ class NothingCircleButton extends StatelessWidget {
     required this.onTap,
     this.tooltip,
     this.active = false,
-    this.size = 42,
+    this.size = 44,
   });
 
   @override
@@ -101,12 +101,12 @@ class NothingCircleButton extends StatelessWidget {
           color: active ? theme.textPrimary : theme.bgCard,
           border: Border.all(
             color: active ? theme.textPrimary : theme.borderMedium,
-            width: 1.2,
+            width: 1.5,
           ),
         ),
         child: Icon(
           icon,
-          size: size * 0.45,
+          size: size * 0.48,
           color: active ? theme.bgPrimary : theme.textPrimary,
         ),
       ),

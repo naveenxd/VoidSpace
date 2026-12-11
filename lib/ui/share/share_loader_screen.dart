@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../data/models/void_item.dart';
 import '../../data/stores/void_store.dart';
@@ -7,6 +8,7 @@ import '../../services/haptic_service.dart';
 import '../../services/link_metadata_service.dart';
 import '../../services/share_bridge.dart';
 import '../theme/void_theme.dart';
+import '../widgets/nothing_widgets.dart';
 
 class ShareLoaderScreen extends StatefulWidget {
   const ShareLoaderScreen({super.key});
@@ -15,15 +17,27 @@ class ShareLoaderScreen extends StatefulWidget {
   State<ShareLoaderScreen> createState() => _ShareLoaderScreenState();
 }
 
-class _ShareLoaderScreenState extends State<ShareLoaderScreen> {
-  String _status = 'Capturing to VoidSpace...';
+class _ShareLoaderScreenState extends State<ShareLoaderScreen>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _orbController;
+  String _status = 'CAPTURING';
   bool _done = false;
   bool _isError = false;
 
   @override
   void initState() {
     super.initState();
+    _orbController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    )..repeat();
     _processShare();
+  }
+
+  @override
+  void dispose() {
+    _orbController.dispose();
+    super.dispose();
   }
 
   Future<void> _processShare() async {
@@ -53,7 +67,8 @@ class _ShareLoaderScreenState extends State<ShareLoaderScreen> {
         );
       } else if (sharedText != null && sharedText.trim().isNotEmpty) {
         final text = sharedText.trim();
-        final isLink = text.startsWith('http://') || text.startsWith('https://');
+        final isLink =
+            text.startsWith('http://') || text.startsWith('https://');
         if (isLink) {
           try {
             item = await LinkMetadataService.fetch(text)
@@ -86,31 +101,35 @@ class _ShareLoaderScreenState extends State<ShareLoaderScreen> {
         await VoidStore.add(item);
         HapticService.success();
         if (mounted) {
+          _orbController.stop();
           setState(() {
             _done = true;
-            _status = 'Saved to Vault';
+            _status = 'SAVED';
           });
         }
       } else {
         if (mounted) {
+          _orbController.stop();
           setState(() {
             _isError = true;
-            _status = 'Nothing to save';
+            _status = 'EMPTY';
           });
         }
       }
     } on DuplicateItemException {
       if (mounted) {
+        _orbController.stop();
         setState(() {
           _done = true;
-          _status = 'Already in Vault';
+          _status = 'EXISTS';
         });
       }
     } catch (_) {
       if (mounted) {
+        _orbController.stop();
         setState(() {
           _isError = true;
-          _status = 'Capture failed';
+          _status = 'FAILED';
         });
       }
     }
@@ -124,38 +143,42 @@ class _ShareLoaderScreenState extends State<ShareLoaderScreen> {
     final theme = VoidTheme.of(context);
 
     return Scaffold(
-      backgroundColor: Colors.black.withValues(alpha: 0.65),
+      backgroundColor: Colors.black.withValues(alpha: 0.8),
       body: Center(
         child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 36),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 22),
+          width: 240,
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
           decoration: BoxDecoration(
             color: theme.bgCard,
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(color: theme.borderMedium),
           ),
-          child: Row(
+          child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (_done)
-                Icon(Icons.check_circle_rounded, color: theme.accent, size: 24)
-              else if (_isError)
-                Icon(Icons.error_outline_rounded, color: theme.danger, size: 24)
-              else
-                SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.5,
-                    color: theme.accent,
-                  ),
-                ),
-              const SizedBox(width: 14),
-              Flexible(
-                child: Text(
-                  _status,
-                  style: theme.headingStyle(fontSize: 15),
-                ),
+              AnimatedBuilder(
+                animation: _orbController,
+                builder: (context, _) {
+                  return CustomPaint(
+                    size: const Size(68, 68),
+                    painter: _NothingDotOrbPainter(
+                      progress: _orbController.value,
+                      done: _done,
+                      isError: _isError,
+                      baseColor: theme.textPrimary,
+                      mutedColor: theme.borderMedium,
+                      accentColor: theme.accent,
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 22),
+              NothingDotMatrixText(
+                _status,
+                dotSize: 2.0,
+                dotSpacing: 0.8,
+                charSpacing: 3.0,
+                color: _isError ? theme.accent : theme.textPrimary,
               ),
             ],
           ),
@@ -163,4 +186,78 @@ class _ShareLoaderScreenState extends State<ShareLoaderScreen> {
       ),
     );
   }
+}
+
+/// 16-dot Nothing OS LED orbital ring with sweeping tail & Nothing Red active head.
+class _NothingDotOrbPainter extends CustomPainter {
+  final double progress;
+  final bool done;
+  final bool isError;
+  final Color baseColor;
+  final Color mutedColor;
+  final Color accentColor;
+
+  _NothingDotOrbPainter({
+    required this.progress,
+    required this.done,
+    required this.isError,
+    required this.baseColor,
+    required this.mutedColor,
+    required this.accentColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2 - 6;
+    const dotCount = 16;
+
+    if (done || isError) {
+      final dotPaint = Paint()..color = isError ? accentColor : baseColor;
+      for (int i = 0; i < dotCount; i++) {
+        final angle = (2 * math.pi * i) / dotCount - math.pi / 2;
+        final pos = Offset(
+          center.dx + radius * math.cos(angle),
+          center.dy + radius * math.sin(angle),
+        );
+        canvas.drawCircle(pos, 2.4, dotPaint);
+      }
+      canvas.drawCircle(
+        center,
+        4.5,
+        Paint()..color = isError ? accentColor : baseColor,
+      );
+      return;
+    }
+
+    final headIndex = (progress * dotCount) % dotCount;
+    for (int i = 0; i < dotCount; i++) {
+      final angle = (2 * math.pi * i) / dotCount - math.pi / 2;
+      final pos = Offset(
+        center.dx + radius * math.cos(angle),
+        center.dy + radius * math.sin(angle),
+      );
+
+      // Distance behind head along the ring
+      final dist = (headIndex - i + dotCount) % dotCount;
+      if (dist < 1.0) {
+        canvas.drawCircle(pos, 3.2, Paint()..color = accentColor);
+      } else if (dist < 5.0) {
+        final alpha = 1.0 - (dist / 5.0) * 0.75;
+        canvas.drawCircle(
+          pos,
+          2.5,
+          Paint()..color = baseColor.withValues(alpha: alpha),
+        );
+      } else {
+        canvas.drawCircle(pos, 1.8, Paint()..color = mutedColor);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _NothingDotOrbPainter oldDelegate) =>
+      oldDelegate.progress != progress ||
+      oldDelegate.done != done ||
+      oldDelegate.isError != isError;
 }

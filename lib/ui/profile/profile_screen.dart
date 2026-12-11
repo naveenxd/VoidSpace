@@ -288,12 +288,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
               GestureDetector(
                 onTap: _pickAvatar,
                 child: Container(
-                  width: 52,
-                  height: 52,
+                  width: 76,
+                  height: 76,
                   decoration: BoxDecoration(
                     color: theme.bgCard,
                     shape: BoxShape.circle,
-                    border: Border.all(color: theme.borderMedium),
+                    border: Border.all(color: theme.borderMedium, width: 1.5),
                     image: _profilePicPath != null &&
                             File(_profilePicPath!).existsSync()
                         ? DecorationImage(
@@ -308,8 +308,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             _displayName.isNotEmpty
                                 ? _displayName[0].toUpperCase()
                                 : 'V',
-                            style: theme.headingStyle(
-                              fontSize: 20,
+                            style: theme.displayStyle(
+                              fontSize: 28,
                               color: theme.textPrimary,
                             ),
                           ),
@@ -317,7 +317,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       : null,
                 ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -568,6 +568,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   NothingCircleButton(
                     icon: Icons.arrow_back_rounded,
                     tooltip: 'Back',
+                    size: 46,
                     onTap: () => Navigator.pop(context),
                   ),
                   const SizedBox(width: 14),

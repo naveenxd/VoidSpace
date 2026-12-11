@@ -8,6 +8,7 @@ import '../../services/rag_service.dart';
 import '../detail/item_detail_screen.dart';
 import '../profile/profile_screen.dart';
 import '../theme/theme_provider.dart';
+import '../theme/void_design.dart';
 import '../theme/void_theme.dart';
 import '../widgets/nothing_widgets.dart';
 import '../widgets/tactile_pressable.dart';
@@ -295,60 +296,110 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                               ),
                             )
                           else ...[
-                            // Unboxed Hero Metric (Left) + Metadata/Revisit Stack (Right) per SKILL.md 2.4 & 2.7
+                            // Unboxed Hero Metric (Left) + Status (Right) + Dedicated Revisit Strip
                             SliverToBoxAdapter(
                               child: Padding(
                                 padding:
-                                    const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                    const EdgeInsets.fromLTRB(16, 8, 16, 18),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    NothingDotMatrixText(
-                                      controller.totalCount
-                                          .toString()
-                                          .padLeft(2, '0'),
-                                      dotSize: 4.2,
-                                      dotSpacing: 1.4,
-                                      charSpacing: 5.0,
-                                      color: theme.textPrimary,
-                                    ),
-                                    const SizedBox(width: 18),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.end,
-                                        children: [
-                                          Text(
-                                            isSemanticReady
-                                                ? '[NEURAL READY]'
-                                                : '[LOCAL VAULT]',
-                                            style: theme.monoStyle(
-                                              fontSize: 10.5,
-                                              color: theme.textTertiary,
-                                            ),
+                                    Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.end,
+                                      children: [
+                                        NothingDotMatrixText(
+                                          controller.totalCount
+                                              .toString()
+                                              .padLeft(2, '0'),
+                                          dotSize: 4.2,
+                                          dotSpacing: 1.4,
+                                          charSpacing: 5.0,
+                                          color: theme.textPrimary,
+                                        ),
+                                        const Spacer(),
+                                        Text(
+                                          isSemanticReady
+                                              ? '[NEURAL READY]'
+                                              : '[LOCAL VAULT]',
+                                          style: theme.monoStyle(
+                                            fontSize: 10.5,
+                                            color: theme.textTertiary,
                                           ),
-                                          if (controller
-                                              .rediscoverItems.isNotEmpty) ...[
-                                            const SizedBox(height: 6),
-                                            TactilePressable(
-                                              onTap: () => _openDetail(
-                                                controller.rediscoverItems.first,
-                                              ),
-                                              child: Text(
-                                                'REVISIT: ${controller.rediscoverItems.first.title.isNotEmpty ? controller.rediscoverItems.first.title : controller.rediscoverItems.first.content}',
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                textAlign: TextAlign.right,
-                                                style: theme.bodyStyle(
-                                                  fontSize: 12.5,
-                                                  color: theme.textSecondary,
+                                        ),
+                                      ],
+                                    ),
+                                    if (controller
+                                        .rediscoverItems.isNotEmpty) ...[
+                                      const SizedBox(height: 16),
+                                      Divider(
+                                        height: 1,
+                                        color: theme.borderSubtle,
+                                      ),
+                                      TactilePressable(
+                                        onTap: () => _openDetail(
+                                          controller.rediscoverItems.first,
+                                        ),
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 12,
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              Text(
+                                                'REVISIT',
+                                                style: theme.monoStyle(
+                                                  fontSize: 10,
+                                                  color: theme.textMuted,
                                                 ),
                                               ),
-                                            ),
-                                          ],
-                                        ],
+                                              const SizedBox(width: 10),
+                                              Text(
+                                                '[${VoidDesign.getTypeLabel(controller.rediscoverItems.first.type)}]',
+                                                style: theme.monoStyle(
+                                                  fontSize: 10,
+                                                  color: theme.textTertiary,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 10),
+                                              Expanded(
+                                                child: Text(
+                                                  controller.rediscoverItems
+                                                          .first.title.isNotEmpty
+                                                      ? controller
+                                                          .rediscoverItems
+                                                          .first
+                                                          .title
+                                                      : controller
+                                                          .rediscoverItems
+                                                          .first
+                                                          .content,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: theme.headingStyle(
+                                                    fontSize: 13.5,
+                                                    color: theme.textPrimary,
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Text(
+                                                '>',
+                                                style: theme.monoStyle(
+                                                  fontSize: 12,
+                                                  color: theme.textTertiary,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
                                       ),
-                                    ),
+                                      Divider(
+                                        height: 1,
+                                        color: theme.borderSubtle,
+                                      ),
+                                    ],
                                   ],
                                 ),
                               ),
