@@ -5,9 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../data/models/void_item.dart';
 import '../../data/stores/void_store.dart';
-import '../../services/ai_service.dart';
+import '../../services/background_enricher.dart';
 import '../../services/haptic_service.dart';
-import '../../services/link_metadata_service.dart';
 import '../../ui/theme/void_theme.dart';
 import '../../ui/widgets/nothing_widgets.dart';
 import '../../ui/widgets/tactile_pressable.dart';
@@ -89,52 +88,7 @@ class _ManualEntryOverlayState extends State<ManualEntryOverlay> {
     final isLink = _mode == CaptureMode.link || _looksLikeLink;
 
     try {
-      var normalized = text;
-      if (isLink && !normalized.startsWith('http')) {
-        normalized = 'https://$normalized';
-      }
-
-      final checkItem = VoidItem.fallback(
-        normalized,
-        type: isLink ? 'link' : 'note',
-      );
-      if (await VoidStore.isDuplicate(checkItem)) {
-        throw DuplicateItemException('ALREADY IN VAULT');
-      }
-
-      VoidItem item;
-      if (isLink) {
-        try {
-          item = await LinkMetadataService.fetch(normalized)
-              .timeout(const Duration(seconds: 20));
-        } catch (_) {
-          item = VoidItem.fallback(normalized, type: 'link');
-        }
-      } else {
-        try {
-          final aiContext = await AIService.analyze(
-            text.split('\n').first,
-            text,
-          ).timeout(const Duration(seconds: 20));
-
-          item = VoidItem(
-            id: DateTime.now().millisecondsSinceEpoch.toString(),
-            type: 'note',
-            content: text,
-            title: aiContext.title,
-            summary: aiContext.summary,
-            tldr: aiContext.tldr,
-            imageUrl: null,
-            createdAt: DateTime.now(),
-            tags: aiContext.tags,
-            embedding: aiContext.embedding,
-          );
-        } catch (_) {
-          item = VoidItem.fallback(text, type: 'note');
-        }
-      }
-
-      await VoidStore.add(item);
+      await BackgroundEnricher.captureTextOrLink(text, isLink: isLink);
       HapticService.success();
       widget.onSave();
       if (mounted) Navigator.pop(context);
@@ -182,7 +136,7 @@ class _ManualEntryOverlayState extends State<ManualEntryOverlay> {
         tags: const ['image'],
       );
 
-      await VoidStore.add(item);
+      await BackgroundEnricher.captureMedia(item);
       HapticService.success();
       widget.onSave();
       if (mounted) Navigator.pop(context);
@@ -225,7 +179,7 @@ class _ManualEntryOverlayState extends State<ManualEntryOverlay> {
         tags: [type],
       );
 
-      await VoidStore.add(item);
+      await BackgroundEnricher.captureMedia(item);
       HapticService.success();
       widget.onSave();
       if (mounted) Navigator.pop(context);
