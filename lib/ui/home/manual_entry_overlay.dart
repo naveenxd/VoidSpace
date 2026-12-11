@@ -11,7 +11,6 @@ import '../../services/link_metadata_service.dart';
 import '../../ui/theme/void_theme.dart';
 import '../../ui/widgets/nothing_widgets.dart';
 import '../../ui/widgets/tactile_pressable.dart';
-import '../../ui/widgets/void_snackbar.dart';
 
 enum CaptureMode { note, link, media }
 
@@ -34,13 +33,17 @@ class _ManualEntryOverlayState extends State<ManualEntryOverlay> {
   final FocusNode _focusNode = FocusNode();
   late CaptureMode _mode;
   bool _isProcessing = false;
+  String? _inlineError;
 
   @override
   void initState() {
     super.initState();
     _mode = widget.initialMode;
     _controller.addListener(() {
-      if (mounted) setState(() {});
+      if (mounted) {
+        if (_inlineError != null) _inlineError = null;
+        setState(() {});
+      }
     });
   }
 
@@ -77,7 +80,10 @@ class _ManualEntryOverlayState extends State<ManualEntryOverlay> {
     final text = _controller.text.trim();
     if (text.isEmpty || _isProcessing) return;
 
-    setState(() => _isProcessing = true);
+    setState(() {
+      _isProcessing = true;
+      _inlineError = null;
+    });
     HapticService.medium();
 
     final isLink = _mode == CaptureMode.link || _looksLikeLink;
@@ -93,7 +99,7 @@ class _ManualEntryOverlayState extends State<ManualEntryOverlay> {
         type: isLink ? 'link' : 'note',
       );
       if (await VoidStore.isDuplicate(checkItem)) {
-        throw DuplicateItemException('This item is already in your vault.');
+        throw DuplicateItemException('ALREADY IN VAULT');
       }
 
       VoidItem item;
@@ -134,24 +140,27 @@ class _ManualEntryOverlayState extends State<ManualEntryOverlay> {
       if (mounted) Navigator.pop(context);
     } on DuplicateItemException catch (e) {
       if (mounted) {
-        setState(() => _isProcessing = false);
-        VoidSnackBar.show(context, message: e.message, isError: true);
+        setState(() {
+          _isProcessing = false;
+          _inlineError = e.message;
+        });
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _isProcessing = false);
-        VoidSnackBar.show(
-          context,
-          message: 'Could not save item: $e',
-          isError: true,
-        );
+        setState(() {
+          _isProcessing = false;
+          _inlineError = 'SAVE FAILED';
+        });
       }
     }
   }
 
   Future<void> _pickImage() async {
     if (_isProcessing) return;
-    setState(() => _isProcessing = true);
+    setState(() {
+      _isProcessing = true;
+      _inlineError = null;
+    });
     HapticService.light();
 
     try {
@@ -177,21 +186,22 @@ class _ManualEntryOverlayState extends State<ManualEntryOverlay> {
       HapticService.success();
       widget.onSave();
       if (mounted) Navigator.pop(context);
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
-        setState(() => _isProcessing = false);
-        VoidSnackBar.show(
-          context,
-          message: 'Image import failed: $e',
-          isError: true,
-        );
+        setState(() {
+          _isProcessing = false;
+          _inlineError = 'IMAGE IMPORT FAILED';
+        });
       }
     }
   }
 
   Future<void> _pickFile() async {
     if (_isProcessing) return;
-    setState(() => _isProcessing = true);
+    setState(() {
+      _isProcessing = true;
+      _inlineError = null;
+    });
     HapticService.light();
 
     try {
@@ -219,14 +229,12 @@ class _ManualEntryOverlayState extends State<ManualEntryOverlay> {
       HapticService.success();
       widget.onSave();
       if (mounted) Navigator.pop(context);
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
-        setState(() => _isProcessing = false);
-        VoidSnackBar.show(
-          context,
-          message: 'File import failed: $e',
-          isError: true,
-        );
+        setState(() {
+          _isProcessing = false;
+          _inlineError = 'FILE IMPORT FAILED';
+        });
       }
     }
   }
@@ -237,24 +245,22 @@ class _ManualEntryOverlayState extends State<ManualEntryOverlay> {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return Container(
-      padding: EdgeInsets.fromLTRB(20, 14, 20, 22 + bottomInset),
+      padding: EdgeInsets.fromLTRB(20, 12, 20, 24 + bottomInset),
       decoration: BoxDecoration(
         color: theme.bgCard,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-        border: Border(top: BorderSide(color: theme.borderMedium, width: 1.2)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+        border: Border(top: BorderSide(color: theme.borderMedium)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // 2px centered handle bar per components.md Section 14
           Center(
             child: Container(
-              width: 38,
-              height: 4,
-              decoration: BoxDecoration(
-                color: theme.borderMedium,
-                borderRadius: BorderRadius.circular(2),
-              ),
+              width: 36,
+              height: 2,
+              color: theme.borderMedium,
             ),
           ),
           const SizedBox(height: 18),
@@ -273,7 +279,7 @@ class _ManualEntryOverlayState extends State<ManualEntryOverlay> {
                 ),
               ),
               if (!_isProcessing && _mode != CaptureMode.media)
-                TactilePressable(
+                GestureDetector(
                   onTap: _pasteFromClipboard,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
@@ -281,154 +287,225 @@ class _ManualEntryOverlayState extends State<ManualEntryOverlay> {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: theme.bgSurface,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: theme.borderSubtle),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: theme.borderMedium),
                     ),
                     child: Text(
                       'PASTE',
                       style: theme.monoStyle(
                         fontSize: 10.5,
-                        color: theme.textPrimary,
+                        color: theme.textSecondary,
                       ),
                     ),
                   ),
                 ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
 
-          // Nothing OS Mode Pills
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _ModeChip(
-                label: 'NOTE',
-                selected: _mode == CaptureMode.note,
-                theme: theme,
-                onTap: () => setState(() => _mode = CaptureMode.note),
-              ),
-              _ModeChip(
-                label: 'LINK',
-                selected: _mode == CaptureMode.link,
-                theme: theme,
-                onTap: () => setState(() => _mode = CaptureMode.link),
-              ),
-              _ModeChip(
-                label: 'MEDIA / FILE',
-                selected: _mode == CaptureMode.media,
-                theme: theme,
-                onTap: () => setState(() => _mode = CaptureMode.media),
-              ),
-            ],
+          // Segmented Control (1px border-visible, inverted active per components.md Section 8)
+          Container(
+            height: 40,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: theme.borderMedium),
+            ),
+            child: Row(
+              children: [
+                _SegmentTab(
+                  label: 'NOTE',
+                  selected: _mode == CaptureMode.note,
+                  theme: theme,
+                  onTap: () => setState(() => _mode = CaptureMode.note),
+                ),
+                _SegmentTab(
+                  label: 'LINK',
+                  selected: _mode == CaptureMode.link,
+                  theme: theme,
+                  onTap: () => setState(() => _mode = CaptureMode.link),
+                ),
+                _SegmentTab(
+                  label: 'FILE',
+                  selected: _mode == CaptureMode.media,
+                  theme: theme,
+                  onTap: () => setState(() => _mode = CaptureMode.media),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
 
           if (_mode == CaptureMode.media) ...[
             Row(
               children: [
                 Expanded(
-                  child: _MediaOptionCard(
-                    icon: Icons.image_outlined,
-                    title: 'IMAGE',
-                    subtitle: 'From gallery',
-                    theme: theme,
+                  child: TactilePressable(
                     onTap: _pickImage,
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: theme.borderMedium),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.image_outlined,
+                            size: 20,
+                            color: theme.textPrimary,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'IMAGE',
+                            style: theme.monoStyle(
+                              fontSize: 11,
+                              color: theme.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'From gallery',
+                            style: theme.bodyStyle(
+                              fontSize: 12.5,
+                              color: theme.textTertiary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: _MediaOptionCard(
-                    icon: Icons.picture_as_pdf_outlined,
-                    title: 'FILE / PDF',
-                    subtitle: 'From device',
-                    theme: theme,
+                  child: TactilePressable(
                     onTap: _pickFile,
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: theme.borderMedium),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.insert_drive_file_outlined,
+                            size: 20,
+                            color: theme.textPrimary,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'DOCUMENT',
+                            style: theme.monoStyle(
+                              fontSize: 11,
+                              color: theme.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'PDF or file',
+                            style: theme.bodyStyle(
+                              fontSize: 12.5,
+                              color: theme.textTertiary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ],
             ),
             if (_isProcessing) ...[
-              const SizedBox(height: 18),
-              Center(
-                child: CircularProgressIndicator(color: theme.accent),
+              const SizedBox(height: 16),
+              Text(
+                '[IMPORTING...]',
+                style: theme.monoStyle(
+                  fontSize: 11,
+                  color: theme.textTertiary,
+                ),
               ),
             ],
           ] else ...[
+            Text(
+              _mode == CaptureMode.link ? 'URL' : 'CONTENT',
+              style: theme.monoStyle(
+                fontSize: 11,
+                color: theme.textTertiary,
+              ),
+            ),
+            const SizedBox(height: 4),
             TextField(
               controller: _controller,
               focusNode: _focusNode,
-              maxLines: _mode == CaptureMode.link ? 2 : 5,
-              minLines: _mode == CaptureMode.link ? 1 : 3,
+              maxLines: _mode == CaptureMode.link ? 2 : 4,
+              minLines: 1,
               autofocus: true,
-              style: theme.bodyStyle(fontSize: 15, color: theme.textPrimary),
+              style: _mode == CaptureMode.link
+                  ? theme.monoStyle(fontSize: 13.5, color: theme.textPrimary)
+                  : theme.bodyStyle(fontSize: 15, color: theme.textPrimary),
               decoration: InputDecoration(
                 hintText: _mode == CaptureMode.link
                     ? 'https://example.com/article'
                     : 'Write a thought, snippet, or note...',
                 hintStyle: theme.bodyStyle(
                   fontSize: 14,
-                  color: theme.textTertiary,
+                  color: theme.textMuted,
                 ),
-                filled: true,
-                fillColor: theme.bgSurface,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide(color: theme.borderSubtle),
+                enabledBorder: UnderlineInputBorder(
+                  borderSide: BorderSide(
+                    color: _inlineError != null
+                        ? theme.accent
+                        : theme.borderMedium,
+                  ),
                 ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide(color: theme.borderSubtle),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide(color: theme.textPrimary, width: 1.3),
+                focusedBorder: UnderlineInputBorder(
+                  borderSide: BorderSide(
+                    color: _inlineError != null
+                        ? theme.accent
+                        : theme.textPrimary,
+                    width: 1.5,
+                  ),
                 ),
               ),
             ),
-            const SizedBox(height: 16),
-            TactilePressable(
-              onTap: _controller.text.trim().isEmpty || _isProcessing
-                  ? null
-                  : _saveTextOrLink,
-              pressedScale: 0.97,
-              child: Container(
-                width: double.infinity,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: _controller.text.trim().isEmpty || _isProcessing
-                      ? theme.bgSurface
-                      : theme.accent,
-                  borderRadius: BorderRadius.circular(26),
-                  border: Border.all(
-                    color: _controller.text.trim().isEmpty || _isProcessing
-                        ? theme.borderSubtle
-                        : theme.accent,
-                  ),
+            if (_inlineError != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                '[ERROR: $_inlineError]',
+                style: theme.monoStyle(fontSize: 11, color: theme.accent),
+              ),
+            ],
+            const SizedBox(height: 20),
+            // Primary Pill Button: --text-display bg, --black text, 999px radius
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: ElevatedButton(
+                onPressed: _controller.text.trim().isEmpty || _isProcessing
+                    ? null
+                    : _saveTextOrLink,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: theme.textPrimary,
+                  foregroundColor: theme.bgPrimary,
+                  disabledBackgroundColor: theme.bgSurface,
+                  disabledForegroundColor: theme.textMuted,
+                  elevation: 0,
+                  shape: const StadiumBorder(),
                 ),
-                child: Center(
-                  child: _isProcessing
-                      ? const SizedBox(
-                          height: 18,
-                          width: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Text(
-                          _mode == CaptureMode.link || _looksLikeLink
-                              ? 'SAVE LINK'
-                              : 'SAVE NOTE',
-                          style: theme.monoStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: _controller.text.trim().isEmpty
-                                ? theme.textTertiary
-                                : Colors.white,
-                          ),
-                        ),
+                child: Text(
+                  _isProcessing
+                      ? '[SAVING...]'
+                      : (_mode == CaptureMode.link || _looksLikeLink
+                          ? 'SAVE LINK'
+                          : 'SAVE NOTE'),
+                  style: theme.monoStyle(
+                    fontSize: 12,
+                    color: _controller.text.trim().isEmpty || _isProcessing
+                        ? theme.textMuted
+                        : theme.bgPrimary,
+                  ),
                 ),
               ),
             ),
@@ -439,13 +516,13 @@ class _ManualEntryOverlayState extends State<ManualEntryOverlay> {
   }
 }
 
-class _ModeChip extends StatelessWidget {
+class _SegmentTab extends StatelessWidget {
   final String label;
   final bool selected;
   final VoidTheme theme;
   final VoidCallback onTap;
 
-  const _ModeChip({
+  const _SegmentTab({
     required this.label,
     required this.selected,
     required this.theme,
@@ -454,88 +531,24 @@ class _ModeChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TactilePressable(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 140),
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
-        decoration: BoxDecoration(
-          color: selected ? theme.textPrimary : theme.bgSurface,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: selected ? theme.textPrimary : theme.borderSubtle,
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          decoration: BoxDecoration(
+            color: selected ? theme.textPrimary : Colors.transparent,
+            borderRadius: BorderRadius.circular(7),
           ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (selected) ...[
-              Container(
-                width: 5,
-                height: 5,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: theme.accent,
-                ),
-              ),
-              const SizedBox(width: 6),
-            ],
-            Text(
+          child: Center(
+            child: Text(
               label,
               style: theme.monoStyle(
-                fontSize: 10.5,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                color: selected ? theme.bgPrimary : theme.textSecondary,
+                fontSize: 11,
+                color: selected ? theme.bgPrimary : theme.textTertiary,
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _MediaOptionCard extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidTheme theme;
-  final VoidCallback onTap;
-
-  const _MediaOptionCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.theme,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return TactilePressable(
-      onTap: onTap,
-      child: NothingCard(
-        showDotGrid: true,
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, color: theme.textPrimary, size: 22),
-            const SizedBox(height: 14),
-            Text(
-              title,
-              style: theme.monoStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                color: theme.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              subtitle,
-              style: theme.bodyStyle(fontSize: 12, color: theme.textTertiary),
-            ),
-          ],
+          ),
         ),
       ),
     );

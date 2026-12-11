@@ -208,7 +208,7 @@ void main() {
     // 5. Open Studio (Profile) via top circle button
     await tester.tap(find.byIcon(Icons.tune_rounded));
     await tester.pumpAndSettle();
-    expect(find.text('Storage'), findsOneWidget);
+    expect(find.text('ARCHIVE'), findsOneWidget);
     await captureShot(tester, homeLightKey, 'studio_profile_light.png');
 
     // 6. Capture Sheet
@@ -262,7 +262,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('On-Device Neural Search'), findsOneWidget);
+    expect(find.text('ON-DEVICE NEURAL SEARCH'), findsOneWidget);
     await captureShot(tester, aboutKey, 'about_dark.png');
 
     final profileKey = GlobalKey();

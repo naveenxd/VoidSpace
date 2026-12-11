@@ -14,14 +14,15 @@ import '../../services/embedding_service.dart';
 import '../../services/haptic_service.dart';
 import '../../services/security_service.dart';
 import '../theme/theme_provider.dart';
-import '../theme/void_design.dart';
 import '../theme/void_theme.dart';
 import '../trash/trash_screen.dart';
 import '../widgets/nothing_widgets.dart';
+import '../widgets/tactile_pressable.dart';
 import '../widgets/void_dialog.dart';
 import '../widgets/void_snackbar.dart';
 import 'about_screen.dart';
 
+/// Studio screen following nothing-design-skill Section 4 (full-width 1px divider rows).
 class ProfileScreen extends StatefulWidget {
   final bool embedded;
   final VoidCallback? onVaultChanged;
@@ -154,10 +155,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await SecurityService.setLockEnabled(value);
     if (mounted) {
       setState(() => _isLockEnabled = value);
-      VoidSnackBar.show(
-        context,
-        message: value ? 'Vault lock enabled' : 'Vault lock disabled',
-      );
     }
   }
 
@@ -173,8 +170,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         VoidSnackBar.show(
           context,
           message: EmbeddingService.isInitialized
-              ? 'Neural index is up to date'
-              : 'Embedding model unavailable on this device',
+              ? 'Neural index updated'
+              : 'Embedding model unavailable',
           isError: !EmbeddingService.isInitialized,
         );
       }
@@ -196,7 +193,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final file = File(
         '${dir.path}/voidspace_backup_${DateTime.now().millisecondsSinceEpoch}.json',
       );
-      await file.writeAsString(const JsonEncoder.withIndent('  ').convert(payload));
+      await file.writeAsString(
+        const JsonEncoder.withIndent('  ').convert(payload),
+      );
       await SharePlus.instance.share(
         ShareParams(
           files: [XFile(file.path)],
@@ -236,11 +235,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (!mounted) return;
       final confirm = await VoidDialog.show(
         context: context,
-        title: 'Import ${items.length} Items?',
+        title: 'IMPORT ${items.length} ITEMS?',
         message:
             'Merge ${items.length} items from this backup into your existing vault?',
-        confirmText: 'Import',
-        icon: Icons.download_rounded,
+        confirmText: 'IMPORT',
         isDestructive: false,
       );
 
@@ -255,10 +253,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         await _loadData();
         widget.onVaultChanged?.call();
         if (mounted) {
-          VoidSnackBar.show(
-            context,
-            message: 'Imported $added items',
-          );
+          VoidSnackBar.show(context, message: 'Imported $added items');
         }
       }
     } catch (e) {
@@ -279,32 +274,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     final body = ListView(
       padding: EdgeInsets.fromLTRB(
-        20,
-        widget.embedded ? 16 : 12,
-        20,
-        widget.embedded ? 120 : 32,
+        16,
+        widget.embedded ? 16 : 8,
+        16,
+        widget.embedded ? 100 : 32,
       ),
       children: [
-        if (widget.embedded) ...[
-          Text('Studio', style: theme.displayStyle(fontSize: 32)),
-          const SizedBox(height: 16),
-        ],
-
-        // Identity Card
-        NothingCard(
-          showDotGrid: true,
-          padding: const EdgeInsets.all(18),
+        // Unboxed Identity Header
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
           child: Row(
             children: [
               GestureDetector(
                 onTap: _pickAvatar,
                 child: Container(
-                  width: 60,
-                  height: 60,
+                  width: 52,
+                  height: 52,
                   decoration: BoxDecoration(
-                    color: theme.accentSoft,
+                    color: theme.bgCard,
                     shape: BoxShape.circle,
-                    border: Border.all(color: theme.accent, width: 1.5),
+                    border: Border.all(color: theme.borderMedium),
                     image: _profilePicPath != null &&
                             File(_profilePicPath!).existsSync()
                         ? DecorationImage(
@@ -319,16 +308,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             _displayName.isNotEmpty
                                 ? _displayName[0].toUpperCase()
                                 : 'V',
-                            style: theme.displayStyle(
-                              fontSize: 26,
-                              color: theme.accent,
+                            style: theme.headingStyle(
+                              fontSize: 20,
+                              color: theme.textPrimary,
                             ),
                           ),
                         )
                       : null,
                 ),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -338,14 +327,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         controller: _nameController,
                         autofocus: true,
                         onSubmitted: _saveName,
-                        style: theme.headingStyle(fontSize: 17),
+                        style: theme.headingStyle(fontSize: 18),
                         decoration: InputDecoration(
                           isDense: true,
-                          contentPadding: const EdgeInsets.symmetric(
-                            vertical: 6,
+                          enabledBorder: UnderlineInputBorder(
+                            borderSide: BorderSide(color: theme.borderMedium),
+                          ),
+                          focusedBorder: UnderlineInputBorder(
+                            borderSide: BorderSide(color: theme.textPrimary),
                           ),
                           suffixIcon: IconButton(
-                            icon: Icon(Icons.check_rounded, color: theme.accent),
+                            icon: Icon(
+                              Icons.check_rounded,
+                              color: theme.textPrimary,
+                            ),
                             onPressed: () => _saveName(_nameController.text),
                           ),
                         ),
@@ -366,17 +361,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             const SizedBox(width: 6),
                             Icon(
                               Icons.edit_outlined,
-                              size: 15,
+                              size: 14,
                               color: theme.textTertiary,
                             ),
                           ],
                         ),
                       ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 3),
                     Text(
                       _systemId,
                       style: theme.monoStyle(
-                        fontSize: 11,
+                        fontSize: 10.5,
                         color: theme.textTertiary,
                       ),
                     ),
@@ -386,230 +381,174 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ],
           ),
         ),
+
         const SizedBox(height: 16),
 
-        // Vault Breakdown Card
-        NothingCard(
-          showDotGrid: true,
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Text(
-                    'Storage',
-                    style: theme.headingStyle(
-                      fontSize: 14,
+        // Storage & Neural Index Readout (Unboxed hero + Segmented Bar)
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            NothingDotMatrixText(
+              _itemCount.toString().padLeft(2, '0'),
+              dotSize: 3.4,
+              dotSpacing: 1.1,
+              charSpacing: 4.5,
+              color: theme.textPrimary,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'INDEXED $_embeddedCount / $_itemCount',
+                textAlign: TextAlign.right,
+                style: theme.monoStyle(
+                  fontSize: 10.5,
+                  color: theme.textTertiary,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        NothingSegmentedBar(
+          progress: _itemCount == 0 ? 0 : (_embeddedCount / _itemCount),
+          segments: 24,
+          height: 8,
+          fillColor: theme.textPrimary,
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'LINKS $_linkCount  ·  NOTES $_noteCount  ·  IMAGES $_imageCount  ·  FILES $_fileCount',
+          style: theme.monoStyle(
+            fontSize: 10,
+            color: theme.textMuted,
+          ),
+        ),
+
+        const SizedBox(height: 32),
+
+        // Full-width 1px Divider List Rows per components.md Section 4
+        Text(
+          'SYSTEM',
+          style: theme.monoStyle(fontSize: 10.5, color: theme.textMuted),
+        ),
+        const SizedBox(height: 8),
+        Divider(height: 1, color: theme.borderSubtle),
+        _DividerRow(
+          theme: theme,
+          label: 'NEURAL INDEX',
+          trailing: _isRebuildingIndex
+              ? Text(
+                  '[REBUILDING...]',
+                  style: theme.monoStyle(
+                    fontSize: 11,
+                    color: theme.textTertiary,
+                  ),
+                )
+              : GestureDetector(
+                  onTap: _rebuildIndex,
+                  child: Text(
+                    'REBUILD',
+                    style: theme.monoStyle(
+                      fontSize: 11,
                       color: theme.textPrimary,
                     ),
                   ),
-                  const Spacer(),
-                  Text(
-                    '$_itemCount items',
-                    style: theme.bodyStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: theme.accent,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              NothingSegmentedBar(
-                progress: _itemCount == 0 ? 0 : (_embeddedCount / _itemCount),
-                segments: 24,
-                height: 10,
-                fillColor: theme.textPrimary,
-              ),
-              const SizedBox(height: 14),
-              Wrap(
-                spacing: 14,
-                runSpacing: 8,
-                children: [
-                  _StatDot(
-                    label: 'Links',
-                    count: _linkCount,
-                    color: VoidDesign.getTypeColor(
-                      'link',
-                      brightness: theme.brightness,
-                    ),
-                    theme: theme,
-                  ),
-                  _StatDot(
-                    label: 'Notes',
-                    count: _noteCount,
-                    color: VoidDesign.getTypeColor(
-                      'note',
-                      brightness: theme.brightness,
-                    ),
-                    theme: theme,
-                  ),
-                  _StatDot(
-                    label: 'Images',
-                    count: _imageCount,
-                    color: VoidDesign.getTypeColor(
-                      'image',
-                      brightness: theme.brightness,
-                    ),
-                    theme: theme,
-                  ),
-                  _StatDot(
-                    label: 'Files',
-                    count: _fileCount,
-                    color: VoidDesign.getTypeColor(
-                      'file',
-                      brightness: theme.brightness,
-                    ),
-                    theme: theme,
-                  ),
-                ],
-              ),
-            ],
+                ),
+        ),
+        Divider(height: 1, color: theme.borderSubtle),
+        _DividerRow(
+          theme: theme,
+          label: 'BIOMETRIC LOCK',
+          trailing: _MechanicalSwitch(
+            value: _isLockEnabled,
+            theme: theme,
+            onChanged: _toggleLock,
           ),
         ),
-        const SizedBox(height: 16),
-
-        // Neural Index
-        _SectionLabel(label: 'Security & search', theme: theme),
-        const SizedBox(height: 8),
-        _ActionGroup(
+        Divider(height: 1, color: theme.borderSubtle),
+        _DividerRow(
           theme: theme,
-          children: [
-            _SettingRow(
-              theme: theme,
-              icon: Icons.auto_awesome_rounded,
-              iconColor: theme.accent,
-              title: 'Neural Search Index',
-              subtitle: '$_embeddedCount of $_itemCount items indexed',
-              trailing: _isRebuildingIndex
-                  ? SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: theme.accent,
-                      ),
-                    )
-                  : TextButton(
-                      onPressed: _rebuildIndex,
-                      child: Text(
-                        'Rebuild',
-                        style: theme.bodyStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: theme.accent,
-                        ),
-                      ),
-                    ),
-            ),
-            Divider(height: 1, color: theme.borderSubtle),
-            _SettingRow(
-              theme: theme,
-              icon: Icons.fingerprint_rounded,
-              iconColor: theme.saffron,
-              title: 'Biometric Vault Lock',
-              subtitle: 'Require device unlock on launch',
-              trailing: Switch(
-                value: _isLockEnabled,
-                activeThumbColor: theme.accent,
-                onChanged: _toggleLock,
-              ),
-            ),
-            Divider(height: 1, color: theme.borderSubtle),
-            _SettingRow(
-              theme: theme,
-              icon: themeProvider.isDarkMode
-                  ? Icons.dark_mode_outlined
-                  : Icons.light_mode_outlined,
-              iconColor: theme.textPrimary,
-              title: 'Appearance',
-              subtitle: themeProvider.isDarkMode
-                  ? 'Obsidian Studio (Dark)'
-                  : 'Warm Paper (Light)',
-              trailing: Switch(
-                value: themeProvider.isDarkMode,
-                activeThumbColor: theme.accent,
-                onChanged: (_) {
-                  HapticService.selection();
-                  themeProvider.toggleTheme();
-                },
-              ),
-            ),
-          ],
+          label: 'DARK MODE',
+          trailing: _MechanicalSwitch(
+            value: themeProvider.isDarkMode,
+            theme: theme,
+            onChanged: (_) {
+              HapticService.selection();
+              themeProvider.toggleTheme();
+            },
+          ),
         ),
-        const SizedBox(height: 18),
+        Divider(height: 1, color: theme.borderSubtle),
 
-        _SectionLabel(label: 'Archive', theme: theme),
-        const SizedBox(height: 8),
-        _ActionGroup(
-          theme: theme,
-          children: [
-            _SettingRow(
-              theme: theme,
-              icon: Icons.delete_outline_rounded,
-              iconColor: theme.danger,
-              title: 'Trash Bin',
-              subtitle: _trashCount == 0
-                  ? 'Empty'
-                  : '$_trashCount recoverable ${_trashCount == 1 ? 'item' : 'items'}',
-              onTap: () async {
-                await Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const TrashScreen()),
-                );
-                await _loadData();
-                widget.onVaultChanged?.call();
-              },
-              trailing: Icon(
-                Icons.chevron_right_rounded,
-                color: theme.textTertiary,
-              ),
-            ),
-            Divider(height: 1, color: theme.borderSubtle),
-            _SettingRow(
-              theme: theme,
-              icon: Icons.upload_file_outlined,
-              iconColor: theme.accent,
-              title: 'Export Backup (JSON)',
-              subtitle: 'Share or archive your entire vault',
-              onTap: _exportData,
-              trailing: Icon(
-                Icons.chevron_right_rounded,
-                color: theme.textTertiary,
-              ),
-            ),
-            Divider(height: 1, color: theme.borderSubtle),
-            _SettingRow(
-              theme: theme,
-              icon: Icons.download_outlined,
-              iconColor: theme.saffron,
-              title: 'Import Backup (JSON)',
-              subtitle: 'Restore items from a VoidSpace export',
-              onTap: _importData,
-              trailing: Icon(
-                Icons.chevron_right_rounded,
-                color: theme.textTertiary,
-              ),
-            ),
-            Divider(height: 1, color: theme.borderSubtle),
-            _SettingRow(
-              theme: theme,
-              icon: Icons.info_outline_rounded,
-              iconColor: theme.textSecondary,
-              title: 'About VoidSpace',
-              subtitle: 'Architecture & version colophon',
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const AboutScreen()),
-              ),
-              trailing: Icon(
-                Icons.chevron_right_rounded,
-                color: theme.textTertiary,
-              ),
-            ),
-          ],
+        const SizedBox(height: 32),
+        Text(
+          'ARCHIVE',
+          style: theme.monoStyle(fontSize: 10.5, color: theme.textMuted),
         ),
+        const SizedBox(height: 8),
+        Divider(height: 1, color: theme.borderSubtle),
+        _DividerRow(
+          theme: theme,
+          label: 'TRASH BIN',
+          onTap: () async {
+            await Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const TrashScreen()),
+            );
+            await _loadData();
+            widget.onVaultChanged?.call();
+          },
+          trailing: Text(
+            '$_trashCount >',
+            style: theme.monoStyle(
+              fontSize: 11.5,
+              color: theme.textSecondary,
+            ),
+          ),
+        ),
+        Divider(height: 1, color: theme.borderSubtle),
+        _DividerRow(
+          theme: theme,
+          label: 'EXPORT BACKUP',
+          onTap: _exportData,
+          trailing: Text(
+            'JSON >',
+            style: theme.monoStyle(
+              fontSize: 11,
+              color: theme.textSecondary,
+            ),
+          ),
+        ),
+        Divider(height: 1, color: theme.borderSubtle),
+        _DividerRow(
+          theme: theme,
+          label: 'IMPORT BACKUP',
+          onTap: _importData,
+          trailing: Text(
+            'JSON >',
+            style: theme.monoStyle(
+              fontSize: 11,
+              color: theme.textSecondary,
+            ),
+          ),
+        ),
+        Divider(height: 1, color: theme.borderSubtle),
+        _DividerRow(
+          theme: theme,
+          label: 'ABOUT VOIDSPACE',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const AboutScreen()),
+          ),
+          trailing: Text(
+            'V1.1.0 >',
+            style: theme.monoStyle(
+              fontSize: 11,
+              color: theme.textSecondary,
+            ),
+          ),
+        ),
+        Divider(height: 1, color: theme.borderSubtle),
       ],
     );
 
@@ -622,27 +561,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            if (!widget.embedded)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-                child: Row(
-                  children: [
-                    NothingCircleButton(
-                      icon: Icons.arrow_back_rounded,
-                      tooltip: 'Back',
-                      onTap: () => Navigator.pop(context),
-                    ),
-                    const SizedBox(width: 14),
-                    NothingDotMatrixText(
-                      'STUDIO',
-                      dotSize: 2.2,
-                      dotSpacing: 0.8,
-                      charSpacing: 3.5,
-                      color: theme.textPrimary,
-                    ),
-                  ],
-                ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+              child: Row(
+                children: [
+                  NothingCircleButton(
+                    icon: Icons.arrow_back_rounded,
+                    tooltip: 'Back',
+                    onTap: () => Navigator.pop(context),
+                  ),
+                  const SizedBox(width: 14),
+                  NothingDotMatrixText(
+                    'STUDIO',
+                    dotSize: 2.2,
+                    dotSpacing: 0.8,
+                    charSpacing: 3.5,
+                    color: theme.textPrimary,
+                  ),
+                ],
               ),
+            ),
             Expanded(child: body),
           ],
         ),
@@ -651,136 +589,86 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 }
 
-class _StatDot extends StatelessWidget {
+class _DividerRow extends StatelessWidget {
+  final VoidTheme theme;
   final String label;
-  final int count;
-  final Color color;
-  final VoidTheme theme;
-
-  const _StatDot({
-    required this.label,
-    required this.count,
-    required this.color,
-    required this.theme,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 6),
-        Text(
-          '$label ($count)',
-          style: theme.bodyStyle(fontSize: 12.5, color: theme.textSecondary),
-        ),
-      ],
-    );
-  }
-}
-
-class _SectionLabel extends StatelessWidget {
-  final String label;
-  final VoidTheme theme;
-
-  const _SectionLabel({required this.label, required this.theme});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 4),
-      child: Text(
-        label,
-        style: theme.headingStyle(
-          fontSize: 14,
-          color: theme.textSecondary,
-        ),
-      ),
-    );
-  }
-}
-
-class _ActionGroup extends StatelessWidget {
-  final VoidTheme theme;
-  final List<Widget> children;
-
-  const _ActionGroup({required this.theme, required this.children});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.bgCard,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: theme.borderSubtle),
-      ),
-      child: Column(children: children),
-    );
-  }
-}
-
-class _SettingRow extends StatelessWidget {
-  final VoidTheme theme;
-  final IconData icon;
-  final Color iconColor;
-  final String title;
-  final String subtitle;
   final Widget trailing;
   final VoidCallback? onTap;
 
-  const _SettingRow({
+  const _DividerRow({
     required this.theme,
-    required this.icon,
-    required this.iconColor,
-    required this.title,
-    required this.subtitle,
+    required this.label,
     required this.trailing,
     this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: iconColor.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, size: 19, color: iconColor),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: theme.headingStyle(fontSize: 14.5)),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: theme.bodyStyle(
-                      fontSize: 12.5,
-                      color: theme.textTertiary,
-                    ),
-                  ),
-                ],
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: theme.monoStyle(
+                fontSize: 11.5,
+                color: theme.textTertiary,
               ),
             ),
-            const SizedBox(width: 8),
-            trailing,
-          ],
+          ),
+          trailing,
+        ],
+      ),
+    );
+
+    return onTap != null
+        ? TactilePressable(onTap: onTap, child: row)
+        : row;
+  }
+}
+
+/// Mechanical toggle per nothing-design-skill components.md Section 10.
+class _MechanicalSwitch extends StatelessWidget {
+  final bool value;
+  final VoidTheme theme;
+  final ValueChanged<bool> onChanged;
+
+  const _MechanicalSwitch({
+    required this.value,
+    required this.theme,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () => onChanged(!value),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        width: 46,
+        height: 26,
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(999),
+          color: value ? theme.textPrimary : Colors.transparent,
+          border: Border.all(
+            color: value ? theme.textPrimary : theme.borderMedium,
+            width: 1.2,
+          ),
+        ),
+        child: AnimatedAlign(
+          duration: const Duration(milliseconds: 180),
+          curve: const Cubic(0.25, 0.1, 0.25, 1.0),
+          alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+          child: Container(
+            width: 18,
+            height: 18,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: value ? theme.bgPrimary : theme.textMuted,
+            ),
+          ),
         ),
       ),
     );

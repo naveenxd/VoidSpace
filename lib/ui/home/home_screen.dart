@@ -10,6 +10,7 @@ import '../profile/profile_screen.dart';
 import '../theme/theme_provider.dart';
 import '../theme/void_theme.dart';
 import '../widgets/nothing_widgets.dart';
+import '../widgets/tactile_pressable.dart';
 import 'components/studio_dock.dart';
 import 'components/vault_item_card.dart';
 import 'controllers/home_controller.dart';
@@ -64,6 +65,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      barrierColor: Colors.black.withValues(alpha: 0.8),
       backgroundColor: Colors.transparent,
       builder: (_) => ManualEntryOverlay(
         initialMode: mode,
@@ -75,28 +77,36 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void _openTagFilterSheet(VoidTheme theme) {
     showModalBottomSheet(
       context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.8),
       backgroundColor: theme.bgCard,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       builder: (_) {
         return StatefulBuilder(
           builder: (context, setSheetState) {
             return SafeArea(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Center(
+                      child: Container(
+                        width: 36,
+                        height: 2,
+                        color: theme.borderMedium,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
                     Row(
                       children: [
                         Text(
                           'TAGS',
                           style: theme.monoStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: theme.textPrimary,
+                            fontSize: 11,
+                            color: theme.textTertiary,
                           ),
                         ),
                         const Spacer(),
@@ -132,27 +142,37 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         children: _controller.availableTags.map((tag) {
                           final active =
                               _controller.selectedTags.contains(tag);
-                          return FilterChip(
-                            label: Text('#$tag'),
-                            selected: active,
-                            selectedColor: theme.textPrimary,
-                            checkmarkColor: theme.bgPrimary,
-                            labelStyle: theme.monoStyle(
-                              fontSize: 11.5,
-                              color: active
-                                  ? theme.bgPrimary
-                                  : theme.textSecondary,
-                            ),
-                            backgroundColor: theme.bgSurface,
-                            side: BorderSide(
-                              color: active
-                                  ? theme.textPrimary
-                                  : theme.borderSubtle,
-                            ),
-                            onSelected: (_) {
+                          return GestureDetector(
+                            onTap: () {
                               _controller.toggleTag(tag);
                               setSheetState(() {});
                             },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: active
+                                    ? theme.textPrimary
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: active
+                                      ? theme.textPrimary
+                                      : theme.borderMedium,
+                                ),
+                              ),
+                              child: Text(
+                                '#${tag.toUpperCase()}',
+                                style: theme.monoStyle(
+                                  fontSize: 11,
+                                  color: active
+                                      ? theme.bgPrimary
+                                      : theme.textSecondary,
+                                ),
+                              ),
+                            ),
                           );
                         }).toList(),
                       ),
@@ -197,26 +217,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   SafeArea(
                     bottom: false,
                     child: RefreshIndicator(
-                      color: theme.accent,
+                      color: theme.textPrimary,
                       onRefresh: controller.refresh,
                       child: CustomScrollView(
                         physics: const AlwaysScrollableScrollPhysics(),
                         slivers: [
-                          // Minimalist Nothing OS Header
+                          // Monochrome Top Header
                           SliverToBoxAdapter(
                             child: Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+                              padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
                               child: Row(
                                 children: [
-                                  Container(
-                                    width: 8,
-                                    height: 8,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: theme.accent,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
                                   Expanded(
                                     child: Align(
                                       alignment: Alignment.centerLeft,
@@ -260,8 +271,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           ),
 
                           if (controller.loading)
-                            const SliverFillRemaining(
-                              child: Center(child: CircularProgressIndicator()),
+                            SliverFillRemaining(
+                              child: Center(
+                                child: Text(
+                                  '[LOADING...]',
+                                  style: theme.monoStyle(
+                                    fontSize: 12,
+                                    color: theme.textTertiary,
+                                  ),
+                                ),
+                              ),
                             )
                           else if (controller.isEmpty)
                             SliverFillRemaining(
@@ -276,131 +295,66 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                               ),
                             )
                           else ...[
-                            // Nothing OS Essential Widget Strip (Dot-Grid + Dot-Matrix Counter + Revisit)
+                            // Unboxed Hero Metric (Left) + Metadata/Revisit Stack (Right) per SKILL.md 2.4 & 2.7
                             SliverToBoxAdapter(
                               child: Padding(
-                                padding: const EdgeInsets.fromLTRB(16, 2, 16, 12),
-                                child: IntrinsicHeight(
-                                  child: Row(
-                                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                                    children: [
-                                      Expanded(
-                                        flex: 4,
-                                        child: NothingCard(
-                                          showDotGrid: true,
-                                          padding: const EdgeInsets.all(14),
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.spaceBetween,
-                                            children: [
-                                              Row(
-                                                children: [
-                                                  Container(
-                                                    width: 6,
-                                                    height: 6,
-                                                    decoration: BoxDecoration(
-                                                      shape: BoxShape.circle,
-                                                      color: isSemanticReady
-                                                          ? theme.accent
-                                                          : theme.textTertiary,
-                                                    ),
-                                                  ),
-                                                  const SizedBox(width: 6),
-                                                  Text(
-                                                    isSemanticReady
-                                                        ? 'NEURAL'
-                                                        : 'LOCAL',
-                                                    style: theme.monoStyle(
-                                                      fontSize: 9.5,
-                                                      color: theme.textTertiary,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                              const SizedBox(height: 10),
-                                              NothingDotMatrixText(
-                                                controller.totalCount
-                                                    .toString()
-                                                    .padLeft(2, '0'),
-                                                dotSize: 3.0,
-                                                dotSpacing: 1.0,
-                                                charSpacing: 4.0,
-                                                color: theme.textPrimary,
-                                              ),
-                                            ],
+                                padding:
+                                    const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    NothingDotMatrixText(
+                                      controller.totalCount
+                                          .toString()
+                                          .padLeft(2, '0'),
+                                      dotSize: 4.2,
+                                      dotSpacing: 1.4,
+                                      charSpacing: 5.0,
+                                      color: theme.textPrimary,
+                                    ),
+                                    const SizedBox(width: 18),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.end,
+                                        children: [
+                                          Text(
+                                            isSemanticReady
+                                                ? '[NEURAL READY]'
+                                                : '[LOCAL VAULT]',
+                                            style: theme.monoStyle(
+                                              fontSize: 10.5,
+                                              color: theme.textTertiary,
+                                            ),
                                           ),
-                                        ),
+                                          if (controller
+                                              .rediscoverItems.isNotEmpty) ...[
+                                            const SizedBox(height: 6),
+                                            TactilePressable(
+                                              onTap: () => _openDetail(
+                                                controller.rediscoverItems.first,
+                                              ),
+                                              child: Text(
+                                                'REVISIT: ${controller.rediscoverItems.first.title.isNotEmpty ? controller.rediscoverItems.first.title : controller.rediscoverItems.first.content}',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                textAlign: TextAlign.right,
+                                                style: theme.bodyStyle(
+                                                  fontSize: 12.5,
+                                                  color: theme.textSecondary,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ],
                                       ),
-                                      if (controller.rediscoverItems.isNotEmpty) ...[
-                                        const SizedBox(width: 10),
-                                        Expanded(
-                                          flex: 7,
-                                          child: GestureDetector(
-                                            onTap: () => _openDetail(
-                                              controller.rediscoverItems.first,
-                                            ),
-                                            child: NothingCard(
-                                              showDotGrid: true,
-                                              padding: const EdgeInsets.all(14),
-                                              child: Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
-                                                mainAxisAlignment:
-                                                    MainAxisAlignment.spaceBetween,
-                                                children: [
-                                                  Row(
-                                                    children: [
-                                                      Icon(
-                                                        Icons.history_rounded,
-                                                        size: 13,
-                                                        color: theme.accent,
-                                                      ),
-                                                      const SizedBox(width: 5),
-                                                      Text(
-                                                        'REVISIT',
-                                                        style: theme.monoStyle(
-                                                          fontSize: 9.5,
-                                                          color: theme.accent,
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                  const SizedBox(height: 8),
-                                                  Text(
-                                                    controller.rediscoverItems
-                                                            .first
-                                                            .title
-                                                            .isNotEmpty
-                                                        ? controller
-                                                            .rediscoverItems
-                                                            .first
-                                                            .title
-                                                        : controller
-                                                            .rediscoverItems
-                                                            .first
-                                                            .content,
-                                                    maxLines: 2,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                    style: theme.headingStyle(
-                                                      fontSize: 13.5,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),
 
-                            // Nothing OS Pill Filter Rail
+                            // Transparent Bordered Filter Chips (no fill when inactive per components.md 7)
                             SliverToBoxAdapter(
                               child: SizedBox(
                                 height: 34,
@@ -464,15 +418,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                         decoration: BoxDecoration(
                                           color: controller
                                                   .selectedTags.isNotEmpty
-                                              ? theme.accentSoft
-                                              : theme.bgCard,
+                                              ? theme.textPrimary
+                                              : Colors.transparent,
                                           borderRadius:
-                                              BorderRadius.circular(17),
+                                              BorderRadius.circular(999),
                                           border: Border.all(
                                             color: controller
                                                     .selectedTags.isNotEmpty
-                                                ? theme.accent
-                                                : theme.borderSubtle,
+                                                ? theme.textPrimary
+                                                : theme.borderMedium,
                                           ),
                                         ),
                                         child: Center(
@@ -484,8 +438,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                               fontSize: 10.5,
                                               color: controller
                                                       .selectedTags.isNotEmpty
-                                                  ? theme.accent
-                                                  : theme.textSecondary,
+                                                  ? theme.bgPrimary
+                                                  : theme.textTertiary,
                                             ),
                                           ),
                                         ),
@@ -496,7 +450,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                               ),
                             ),
 
-                            const SliverToBoxAdapter(child: SizedBox(height: 14)),
+                            const SliverToBoxAdapter(child: SizedBox(height: 16)),
 
                             if (controller.filteredItems.isEmpty)
                               SliverFillRemaining(
@@ -513,10 +467,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         Text(
-                                          'NO MATCHES',
+                                          '[NO MATCHES]',
                                           style: theme.monoStyle(
                                             fontSize: 12,
-                                            color: theme.textPrimary,
+                                            color: theme.textTertiary,
                                           ),
                                         ),
                                         const SizedBox(height: 8),
@@ -530,7 +484,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                             'RESET',
                                             style: theme.monoStyle(
                                               fontSize: 11,
-                                              color: theme.accent,
+                                              color: theme.textPrimary,
                                             ),
                                           ),
                                         ),
@@ -634,38 +588,24 @@ class _NothingFilterPill extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 140),
+        duration: const Duration(milliseconds: 160),
         margin: const EdgeInsets.only(right: 8),
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          color: selected ? theme.textPrimary : theme.bgCard,
-          borderRadius: BorderRadius.circular(17),
+          color: selected ? theme.textPrimary : Colors.transparent,
+          borderRadius: BorderRadius.circular(999),
           border: Border.all(
-            color: selected ? theme.textPrimary : theme.borderSubtle,
+            color: selected ? theme.textPrimary : theme.borderMedium,
           ),
         ),
-        child: Row(
-          children: [
-            if (selected) ...[
-              Container(
-                width: 5,
-                height: 5,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: theme.accent,
-                ),
-              ),
-              const SizedBox(width: 6),
-            ],
-            Text(
-              count > 0 ? '$label $count' : label,
-              style: theme.monoStyle(
-                fontSize: 10.5,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                color: selected ? theme.bgPrimary : theme.textSecondary,
-              ),
+        child: Center(
+          child: Text(
+            count > 0 ? '$label $count' : label,
+            style: theme.monoStyle(
+              fontSize: 10.5,
+              color: selected ? theme.bgPrimary : theme.textTertiary,
             ),
-          ],
+          ),
         ),
       ),
     );

@@ -7,7 +7,7 @@ import '../../theme/void_theme.dart';
 import '../../widgets/nothing_widgets.dart';
 import '../../widgets/tactile_pressable.dart';
 
-/// MyMind-inspired content-first card styled in Nothing OS matte monochrome.
+/// MyMind-inspired content-first card styled per nothing-design-skill (14px radius, 1px border).
 class VaultItemCard extends StatelessWidget {
   final VoidItem item;
   final bool isSelected;
@@ -29,16 +29,15 @@ class VaultItemCard extends StatelessWidget {
     final theme = VoidTheme.of(context);
     final lowerType = item.type.toLowerCase();
 
-    // Pure visual frame for images (MyMind style)
     if (lowerType == 'image') {
       return TactilePressable(
         onTap: onTap,
         onLongPress: onLongPress,
         child: NothingCard(
-          borderRadius: 18,
+          borderRadius: 14,
           selected: isSelected,
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(17),
+            borderRadius: BorderRadius.circular(13),
             child: Stack(
               children: [
                 SizedBox(
@@ -67,10 +66,10 @@ class VaultItemCard extends StatelessWidget {
       onTap: onTap,
       onLongPress: onLongPress,
       child: NothingCard(
-        borderRadius: 18,
+        borderRadius: 14,
         selected: isSelected,
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(17),
+          borderRadius: BorderRadius.circular(13),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -82,35 +81,28 @@ class VaultItemCard extends StatelessWidget {
                   child: _MediaBox(item: item, lowerType: lowerType, theme: theme),
                 ),
               Padding(
-                padding: const EdgeInsets.all(14),
+                padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (isSelectionMode || lowerType == 'pdf' || lowerType == 'document' || lowerType == 'file')
+                    if (isSelectionMode ||
+                        lowerType == 'pdf' ||
+                        lowerType == 'document' ||
+                        lowerType == 'file')
                       Padding(
                         padding: const EdgeInsets.only(bottom: 8),
                         child: Row(
                           children: [
-                            if (lowerType == 'pdf' || lowerType == 'document' || lowerType == 'file') ...[
-                              Container(
-                                width: 6,
-                                height: 6,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: lowerType == 'pdf'
-                                      ? theme.accent
-                                      : theme.textTertiary,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
+                            if (lowerType == 'pdf' ||
+                                lowerType == 'document' ||
+                                lowerType == 'file')
                               Text(
-                                VoidDesign.getTypeLabel(item.type),
+                                '[${VoidDesign.getTypeLabel(item.type)}]',
                                 style: theme.monoStyle(
                                   fontSize: 10,
                                   color: theme.textTertiary,
                                 ),
                               ),
-                            ],
                             const Spacer(),
                             if (isSelectionMode)
                               _SelectionDot(selected: isSelected, theme: theme),
@@ -121,7 +113,10 @@ class VaultItemCard extends StatelessWidget {
                       item.title.isNotEmpty ? item.title : item.content,
                       maxLines: lowerType == 'note' ? 3 : 2,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.headingStyle(fontSize: 14.5),
+                      style: theme.headingStyle(
+                        fontSize: 15,
+                        color: theme.textPrimary,
+                      ),
                     ),
                     if (_excerpt.isNotEmpty) ...[
                       const SizedBox(height: 6),
@@ -130,45 +125,31 @@ class VaultItemCard extends StatelessWidget {
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
                         style: theme.bodyStyle(
-                          fontSize: 12.5,
-                          color: theme.textSecondary,
+                          fontSize: 13,
+                          color: theme.textTertiary,
                         ),
                       ),
                     ],
                     if (lowerType == 'link' && _domain.isNotEmpty) ...[
                       const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.north_east_rounded,
-                            size: 12,
-                            color: theme.textTertiary,
-                          ),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              _domain,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.monoStyle(
-                                fontSize: 10,
-                                color: theme.textTertiary,
-                                letterSpacing: 0.2,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ] else if (item.tags.isNotEmpty) ...[
-                      const SizedBox(height: 10),
                       Text(
-                        item.tags.take(2).map((t) => '#$t').join(' '),
+                        _domain.toUpperCase(),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.monoStyle(
                           fontSize: 10,
-                          color: theme.textTertiary,
-                          letterSpacing: 0.2,
+                          color: theme.textMuted,
+                        ),
+                      ),
+                    ] else if (item.tags.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        item.tags.take(2).map((t) => '#${t.toUpperCase()}').join(' '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.monoStyle(
+                          fontSize: 10,
+                          color: theme.textMuted,
                         ),
                       ),
                     ],
@@ -218,7 +199,7 @@ class _SelectionDot extends StatelessWidget {
   Widget build(BuildContext context) {
     return Icon(
       selected
-          ? Icons.check_circle_rounded
+          ? Icons.check_circle_outline_rounded
           : Icons.radio_button_unchecked_rounded,
       size: 20,
       color: selected ? theme.accent : theme.textMuted,

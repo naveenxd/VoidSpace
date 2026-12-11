@@ -9,6 +9,7 @@ import '../widgets/tactile_pressable.dart';
 import '../widgets/void_dialog.dart';
 import '../widgets/void_snackbar.dart';
 
+/// Trash Bin following nothing-design-skill Section 4 (1px divider rows + destructive outline pill).
 class TrashScreen extends StatefulWidget {
   const TrashScreen({super.key});
 
@@ -127,37 +128,40 @@ class _TrashScreenState extends State<TrashScreen> {
                         'CANCEL',
                         style: theme.monoStyle(
                           fontSize: 10.5,
-                          color: theme.textSecondary,
+                          color: theme.textTertiary,
                         ),
                       ),
                     ),
-                    NothingCircleButton(
-                      icon: Icons.delete_forever_rounded,
-                      tooltip: 'Delete selected',
-                      onTap: _deleteSelected,
+                    OutlinedButton(
+                      onPressed: _deleteSelected,
+                      style: OutlinedButton.styleFrom(
+                        side: BorderSide(color: theme.accent),
+                        shape: const StadiumBorder(),
+                      ),
+                      child: Text(
+                        'DELETE',
+                        style: theme.monoStyle(
+                          fontSize: 10.5,
+                          color: theme.accent,
+                        ),
+                      ),
                     ),
                   ] else if (_items.isNotEmpty)
-                    TactilePressable(
-                      onTap: _emptyTrash,
-                      child: Container(
+                    OutlinedButton(
+                      onPressed: _emptyTrash,
+                      style: OutlinedButton.styleFrom(
+                        side: BorderSide(color: theme.accent),
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 7,
+                          horizontal: 14,
+                          vertical: 8,
                         ),
-                        decoration: BoxDecoration(
-                          color: theme.accentSoft,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: theme.accent.withValues(alpha: 0.4),
-                          ),
-                        ),
-                        child: Text(
-                          'EMPTY',
-                          style: theme.monoStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w600,
-                            color: theme.accent,
-                          ),
+                        shape: const StadiumBorder(),
+                      ),
+                      child: Text(
+                        'EMPTY',
+                        style: theme.monoStyle(
+                          fontSize: 10.5,
+                          color: theme.accent,
                         ),
                       ),
                     ),
@@ -166,7 +170,15 @@ class _TrashScreenState extends State<TrashScreen> {
             ),
             Expanded(
               child: _loading
-                  ? const Center(child: CircularProgressIndicator())
+                  ? Center(
+                      child: Text(
+                        '[LOADING...]',
+                        style: theme.monoStyle(
+                          fontSize: 12,
+                          color: theme.textTertiary,
+                        ),
+                      ),
+                    )
                   : _items.isEmpty
                       ? Center(
                           child: Column(
@@ -174,24 +186,29 @@ class _TrashScreenState extends State<TrashScreen> {
                             children: [
                               NothingDotMatrixText(
                                 'EMPTY',
-                                dotSize: 2.6,
-                                dotSpacing: 0.9,
-                                charSpacing: 4.0,
+                                dotSize: 2.8,
+                                dotSpacing: 1.0,
+                                charSpacing: 4.5,
                                 color: theme.textTertiary,
                               ),
                               const SizedBox(height: 12),
                               Text(
                                 'Deleted items appear here before removal.',
-                                style: theme.bodyStyle(fontSize: 13.5),
+                                style: theme.bodyStyle(
+                                  fontSize: 13.5,
+                                  color: theme.textMuted,
+                                ),
                               ),
                             ],
                           ),
                         )
                       : ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
                           itemCount: _items.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: 10),
+                          separatorBuilder: (_, _) => Divider(
+                            height: 1,
+                            color: theme.borderSubtle,
+                          ),
                           itemBuilder: (context, index) {
                             final item = _items[index];
                             final selected = _selectedIds.contains(item.id);
@@ -213,29 +230,14 @@ class _TrashScreenState extends State<TrashScreen> {
                                         }
                                       })
                                   : null,
-                              child: NothingCard(
-                                selected: selected,
-                                padding: const EdgeInsets.all(14),
-                                borderRadius: 18,
+                              child: Container(
+                                color: selected
+                                    ? theme.bgSurface
+                                    : Colors.transparent,
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 14),
                                 child: Row(
                                   children: [
-                                    Container(
-                                      width: 38,
-                                      height: 38,
-                                      decoration: BoxDecoration(
-                                        color: theme.bgSurface,
-                                        borderRadius: BorderRadius.circular(11),
-                                        border: Border.all(
-                                          color: theme.borderSubtle,
-                                        ),
-                                      ),
-                                      child: Icon(
-                                        VoidDesign.getTypeIcon(item.type),
-                                        size: 17,
-                                        color: theme.textPrimary,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
                                     Expanded(
                                       child: Column(
                                         crossAxisAlignment:
@@ -248,10 +250,10 @@ class _TrashScreenState extends State<TrashScreen> {
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: theme.headingStyle(
-                                              fontSize: 14.5,
+                                              fontSize: 15,
                                             ),
                                           ),
-                                          const SizedBox(height: 2),
+                                          const SizedBox(height: 4),
                                           Text(
                                             VoidDesign.getTypeLabel(item.type),
                                             style: theme.monoStyle(
@@ -263,18 +265,37 @@ class _TrashScreenState extends State<TrashScreen> {
                                       ),
                                     ),
                                     if (!_isSelectionMode) ...[
-                                      NothingCircleButton(
-                                        icon: Icons.restore_rounded,
-                                        tooltip: 'Restore',
-                                        size: 36,
+                                      GestureDetector(
                                         onTap: () => _restore(item),
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 6,
+                                          ),
+                                          child: Text(
+                                            'RESTORE',
+                                            style: theme.monoStyle(
+                                              fontSize: 10.5,
+                                              color: theme.textSecondary,
+                                            ),
+                                          ),
+                                        ),
                                       ),
-                                      const SizedBox(width: 8),
-                                      NothingCircleButton(
-                                        icon: Icons.delete_forever_outlined,
-                                        tooltip: 'Delete forever',
-                                        size: 36,
+                                      GestureDetector(
                                         onTap: () => _deleteForever(item),
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 6,
+                                          ),
+                                          child: Text(
+                                            'DELETE',
+                                            style: theme.monoStyle(
+                                              fontSize: 10.5,
+                                              color: theme.accent,
+                                            ),
+                                          ),
+                                        ),
                                       ),
                                     ],
                                   ],

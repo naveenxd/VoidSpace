@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../theme/void_theme.dart';
 import '../../widgets/tactile_pressable.dart';
 
-/// MyMind-style bottom search capsule + Nothing Red (#D71921) capture button.
+/// MyMind-style bottom search capsule + single Nothing Red (#D71921) capture button.
 class NothingCommandBar extends StatelessWidget {
   final TextEditingController searchController;
   final FocusNode searchFocusNode;
@@ -27,15 +27,15 @@ class NothingCommandBar extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(16, 0, 16, 14 + bottomInset),
+        padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + bottomInset),
         child: Row(
           children: [
             Expanded(
               child: Container(
-                height: 52,
+                height: 50,
                 decoration: BoxDecoration(
-                  color: theme.bgElevated,
-                  borderRadius: BorderRadius.circular(26),
+                  color: theme.bgCard,
+                  borderRadius: BorderRadius.circular(999),
                   border: Border.all(
                     color: searchFocusNode.hasFocus
                         ? theme.textPrimary
@@ -45,15 +45,10 @@ class NothingCommandBar extends StatelessWidget {
                 child: Row(
                   children: [
                     const SizedBox(width: 16),
-                    Container(
-                      width: 7,
-                      height: 7,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: isSemanticReady
-                            ? theme.accent
-                            : theme.textTertiary,
-                      ),
+                    Icon(
+                      Icons.search_rounded,
+                      size: 18,
+                      color: theme.textTertiary,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -65,7 +60,9 @@ class NothingCommandBar extends StatelessWidget {
                           color: theme.textPrimary,
                         ),
                         decoration: InputDecoration(
-                          hintText: 'Search your mind...',
+                          hintText: isSemanticReady
+                              ? 'Search your mind...'
+                              : 'Search vault...',
                           hintStyle: theme.bodyStyle(
                             fontSize: 14,
                             color: theme.textTertiary,
@@ -86,18 +83,18 @@ class NothingCommandBar extends StatelessWidget {
                         ),
                       )
                     else
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 14),
                   ],
                 ),
               ),
             ),
             const SizedBox(width: 10),
+            // Single Nothing Red interrupt element on Home
             TactilePressable(
               onTap: onCaptureTap,
-              pressedScale: 0.92,
               child: Container(
-                width: 52,
-                height: 52,
+                width: 50,
+                height: 50,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: theme.accent,
@@ -105,7 +102,7 @@ class NothingCommandBar extends StatelessWidget {
                 child: const Icon(
                   Icons.add_rounded,
                   color: Colors.white,
-                  size: 26,
+                  size: 24,
                 ),
               ),
             ),
@@ -135,13 +132,13 @@ class SelectionActionBar extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: Container(
-          height: 56,
+          height: 54,
           padding: const EdgeInsets.symmetric(horizontal: 18),
           decoration: BoxDecoration(
-            color: theme.bgElevated,
-            borderRadius: BorderRadius.circular(28),
+            color: theme.bgCard,
+            borderRadius: BorderRadius.circular(999),
             border: Border.all(color: theme.borderMedium),
           ),
           child: Row(
@@ -149,8 +146,7 @@ class SelectionActionBar extends StatelessWidget {
               Text(
                 '$count SELECTED',
                 style: theme.monoStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 11.5,
                   color: theme.textPrimary,
                 ),
               ),
@@ -161,31 +157,28 @@ class SelectionActionBar extends StatelessWidget {
                   'CANCEL',
                   style: theme.monoStyle(
                     fontSize: 11,
-                    color: theme.textSecondary,
+                    color: theme.textTertiary,
                   ),
                 ),
               ),
               const SizedBox(width: 6),
-              ElevatedButton(
+              // Destructive pill: transparent + 1px solid #D71921 per components.md
+              OutlinedButton(
                 onPressed: onDelete,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: theme.accent,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: theme.accent,
+                  side: BorderSide(color: theme.accent),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
-                    vertical: 10,
+                    vertical: 8,
                   ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
-                  ),
+                  shape: const StadiumBorder(),
                 ),
                 child: Text(
                   'TRASH',
                   style: theme.monoStyle(
                     fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
+                    color: theme.accent,
                   ),
                 ),
               ),
