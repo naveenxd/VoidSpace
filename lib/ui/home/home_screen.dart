@@ -1,14 +1,16 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:provider/provider.dart';
 import '../../data/models/void_item.dart';
 import '../../data/stores/preferences_store.dart';
 import '../../services/haptic_service.dart';
+import '../../services/rag_service.dart';
 import '../detail/item_detail_screen.dart';
 import '../profile/profile_screen.dart';
 import '../theme/theme_provider.dart';
-import '../theme/void_design.dart';
 import '../theme/void_theme.dart';
+import '../widgets/spatial_backdrop.dart';
 import '../widgets/tactile_pressable.dart';
 import 'components/search_studio_view.dart';
 import 'components/studio_dock.dart';
@@ -73,9 +75,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void _openTagFilterSheet(VoidTheme theme) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: theme.bgCard,
+      backgroundColor: theme.bgElevated,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (_) {
         return StatefulBuilder(
@@ -89,7 +91,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   children: [
                     Row(
                       children: [
-                        Text('Filter by tag', style: theme.headingStyle(fontSize: 17)),
+                        Text('Filter by tag', style: theme.headingStyle(fontSize: 18)),
                         const Spacer(),
                         if (_controller.selectedTags.isNotEmpty)
                           TextButton(
@@ -129,9 +131,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             selected: active,
                             selectedColor: theme.accentSoft,
                             checkmarkColor: theme.accent,
-                            labelStyle: theme.bodyStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w500,
+                            labelStyle: theme.monoStyle(
+                              fontSize: 12,
                               color: active ? theme.accent : theme.textSecondary,
                             ),
                             backgroundColor: theme.bgSurface,
@@ -176,43 +177,45 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             child: Scaffold(
               backgroundColor: theme.bgPrimary,
               resizeToAvoidBottomInset: false,
-              body: Stack(
-                children: [
-                  IndexedStack(
-                    index: _tabIndex,
-                    children: [
-                      _buildVaultTab(context, theme, controller),
-                      SearchStudioView(
-                        controller: controller,
-                        searchController: _searchCtrl,
-                        searchFocusNode: _searchFocusNode,
-                      ),
-                      ProfileScreen(
-                        embedded: true,
-                        onVaultChanged: () => controller.refresh(),
-                      ),
-                    ],
-                  ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: controller.isSelectionMode
-                        ? SelectionActionBar(
-                            count: controller.selectedCount,
-                            onDelete: () => controller.deleteSelected(context),
-                            onCancel: controller.clearSelection,
-                          )
-                        : StudioDock(
-                            currentIndex: _tabIndex,
-                            onTabSelected: (index) {
-                              HapticService.selection();
-                              setState(() => _tabIndex = index);
-                            },
-                            onCaptureTap: () => _openCaptureSheet(),
-                          ),
-                  ),
-                ],
+              body: SpatialBackdrop(
+                child: Stack(
+                  children: [
+                    IndexedStack(
+                      index: _tabIndex,
+                      children: [
+                        _buildVaultTab(context, theme, controller),
+                        SearchStudioView(
+                          controller: controller,
+                          searchController: _searchCtrl,
+                          searchFocusNode: _searchFocusNode,
+                        ),
+                        ProfileScreen(
+                          embedded: true,
+                          onVaultChanged: () => controller.refresh(),
+                        ),
+                      ],
+                    ),
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: controller.isSelectionMode
+                          ? SelectionActionBar(
+                              count: controller.selectedCount,
+                              onDelete: () => controller.deleteSelected(context),
+                              onCancel: controller.clearSelection,
+                            )
+                          : StudioDock(
+                              currentIndex: _tabIndex,
+                              onTabSelected: (index) {
+                                HapticService.selection();
+                                setState(() => _tabIndex = index);
+                              },
+                              onCaptureTap: () => _openCaptureSheet(),
+                            ),
+                    ),
+                  ],
+                ),
               ),
             ),
           );
@@ -231,10 +234,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final avatarPath = PreferencesStore.userProfilePicture;
     final counts = controller.typeCounts;
     final rediscover = controller.rediscoverItems;
-    final showRediscover = rediscover.isNotEmpty &&
-        controller.selectedType == 'all' &&
-        controller.selectedTags.isEmpty &&
-        controller.currentQuery.isEmpty;
 
     return SafeArea(
       bottom: false,
@@ -244,70 +243,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
-            // Clean Editorial Header
+            // Top Utility Row
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 14, 16, 12),
+                padding: const EdgeInsets.fromLTRB(20, 12, 16, 12),
                 child: Row(
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'VoidSpace',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.displayStyle(fontSize: 30),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${controller.totalCount} ${controller.totalCount == 1 ? 'entry' : 'entries'}',
-                            style: theme.bodyStyle(
-                              fontSize: 12.5,
-                              color: theme.textTertiary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: controller.isGridMode
-                          ? 'List view'
-                          : 'Grid view',
-                      onPressed: controller.toggleViewMode,
-                      icon: Icon(
-                        controller.isGridMode
-                            ? Icons.view_agenda_outlined
-                            : Icons.grid_view_rounded,
-                        color: theme.textSecondary,
-                        size: 20,
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Toggle theme',
-                      onPressed: () {
-                        HapticService.selection();
-                        themeProvider.toggleTheme();
-                      },
-                      icon: Icon(
-                        themeProvider.isDarkMode
-                            ? Icons.light_mode_outlined
-                            : Icons.dark_mode_outlined,
-                        color: theme.textSecondary,
-                        size: 20,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
                     GestureDetector(
                       onTap: () => setState(() => _tabIndex = 2),
                       child: Container(
-                        width: 34,
-                        height: 34,
+                        width: 36,
+                        height: 36,
                         decoration: BoxDecoration(
-                          color: theme.bgSurface,
+                          color: theme.accentSoft,
                           shape: BoxShape.circle,
-                          border: Border.all(color: theme.borderMedium),
+                          border: Border.all(
+                            color: theme.accent.withValues(alpha: 0.45),
+                          ),
                           image: avatarPath != null &&
                                   File(avatarPath).existsSync()
                               ? DecorationImage(
@@ -323,12 +275,35 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                       ? userName[0].toUpperCase()
                                       : 'V',
                                   style: theme.headingStyle(
-                                    fontSize: 14,
-                                    color: theme.textPrimary,
+                                    fontSize: 15,
+                                    color: theme.accent,
                                   ),
                                 ),
                               )
                             : null,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'VoidSpace',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.displayStyle(fontSize: 25),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Toggle theme',
+                      onPressed: () {
+                        HapticService.selection();
+                        themeProvider.toggleTheme();
+                      },
+                      icon: Icon(
+                        themeProvider.isDarkMode
+                            ? Icons.light_mode_outlined
+                            : Icons.dark_mode_outlined,
+                        color: theme.textSecondary,
+                        size: 20,
                       ),
                     ),
                   ],
@@ -350,93 +325,125 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ),
               )
             else ...[
-              // Subtle Revisit Shelf (no uppercase eyebrow)
-              if (showRediscover)
-                SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
-                        child: Text(
-                          'Revisit',
-                          style: theme.headingStyle(
-                            fontSize: 14,
-                            color: theme.textSecondary,
+              // Asymmetric Top Bento Hero Row (Vault Pulse + Revisit Tile)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 2, 20, 14),
+                  child: IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          flex: 6,
+                          child: SpatialBentoSurface(
+                            padding: const EdgeInsets.all(16),
+                            glowColor: theme.accent,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Row(
+                                  children: [
+                                    Container(
+                                      width: 8,
+                                      height: 8,
+                                      decoration: BoxDecoration(
+                                        color: RagService.isInitialized
+                                            ? theme.accent
+                                            : theme.saffron,
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Flexible(
+                                      child: Text(
+                                        RagService.isInitialized
+                                            ? 'Neural ready'
+                                            : 'Local vault',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: theme.monoStyle(
+                                          fontSize: 10.5,
+                                          color: theme.textSecondary,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 14),
+                                Text(
+                                  '${controller.totalCount}',
+                                  style: theme.displayStyle(fontSize: 34),
+                                ),
+                                Text(
+                                  controller.totalCount == 1
+                                      ? 'saved item'
+                                      : 'saved items',
+                                  style: theme.bodyStyle(
+                                    fontSize: 12.5,
+                                    color: theme.textTertiary,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                      SizedBox(
-                        height: 88,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.symmetric(horizontal: 20),
-                          itemCount: rediscover.length,
-                          separatorBuilder: (_, _) => const SizedBox(width: 10),
-                          itemBuilder: (context, idx) {
-                            final item = rediscover[idx];
-                            final typeColor = VoidDesign.getTypeColor(
-                              item.type,
-                              brightness: theme.brightness,
-                            );
-                            return TactilePressable(
-                              onTap: () => _openDetail(item),
-                              child: Container(
-                                width: 196,
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: theme.bgCard,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: theme.borderSubtle),
-                                ),
+                        if (rediscover.isNotEmpty) ...[
+                          const SizedBox(width: 10),
+                          Expanded(
+                            flex: 5,
+                            child: TactilePressable(
+                              onTap: () => _openDetail(rediscover.first),
+                              child: SpatialBentoSurface(
+                                padding: const EdgeInsets.all(16),
+                                glowColor: theme.accentSecondary,
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Text(
-                                      item.title.isNotEmpty
-                                          ? item.title
-                                          : item.content,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: theme.headingStyle(fontSize: 13.5),
-                                    ),
                                     Row(
                                       children: [
                                         Icon(
-                                          VoidDesign.getTypeIcon(item.type),
-                                          size: 12,
-                                          color: typeColor,
+                                          Icons.history_rounded,
+                                          size: 14,
+                                          color: theme.accentSecondary,
                                         ),
                                         const SizedBox(width: 5),
                                         Text(
-                                          VoidDesign.getTypeLabel(item.type)
-                                              .toLowerCase(),
-                                          style: theme.bodyStyle(
-                                            fontSize: 11.5,
-                                            color: theme.textTertiary,
+                                          'Revisit',
+                                          style: theme.monoStyle(
+                                            fontSize: 10.5,
+                                            color: theme.accentSecondary,
                                           ),
                                         ),
                                       ],
                                     ),
+                                    const SizedBox(height: 10),
+                                    Text(
+                                      rediscover.first.title.isNotEmpty
+                                          ? rediscover.first.title
+                                          : rediscover.first.content,
+                                      maxLines: 3,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.headingStyle(fontSize: 13.5),
+                                    ),
                                   ],
                                 ),
                               ),
-                            );
-                          },
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                 ),
+              ),
 
-              // Clean Filter Rail
+              // Spatial Filter Pills
               SliverToBoxAdapter(
-                child: Container(
+                child: SizedBox(
                   height: 36,
-                  margin: const EdgeInsets.only(bottom: 8),
                   child: ListView(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -484,7 +491,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           decoration: BoxDecoration(
                             color: controller.selectedTags.isNotEmpty
                                 ? theme.saffronSoft
-                                : Colors.transparent,
+                                : theme.bgCard,
                             borderRadius: BorderRadius.circular(18),
                             border: Border.all(
                               color: controller.selectedTags.isNotEmpty
@@ -523,16 +530,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ),
               ),
 
-              SliverToBoxAdapter(
-                child: Divider(height: 1, color: theme.borderSubtle),
-              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 14)),
 
               if (controller.filteredItems.isEmpty)
                 SliverFillRemaining(
                   hasScrollBody: false,
                   child: Center(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(32, 0, 32, 100),
+                      padding: const EdgeInsets.fromLTRB(32, 0, 32, 110),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -560,40 +565,43 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     ),
                   ),
                 )
-              else if (controller.isGridMode)
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 100),
-                  sliver: SliverGrid.builder(
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      mainAxisSpacing: 10,
-                      crossAxisSpacing: 10,
-                      childAspectRatio: 0.94,
-                    ),
-                    itemCount: controller.filteredItems.length,
-                    itemBuilder: (context, index) {
-                      final item = controller.filteredItems[index];
-                      final selected = controller.selectedIds.contains(item.id);
-                      return VaultCompactCard(
-                        item: item,
-                        isSelected: selected,
+              else ...[
+                // Featured wide bento item when there are multiple items
+                if (controller.filteredItems.length > 1)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                      child: VaultItemCard(
+                        item: controller.filteredItems.first,
+                        featured: true,
+                        isSelected: controller.selectedIds
+                            .contains(controller.filteredItems.first.id),
                         isSelectionMode: controller.isSelectionMode,
                         onTap: () => controller.isSelectionMode
-                            ? controller.toggleSelection(item.id)
-                            : _openDetail(item),
-                        onLongPress: () => controller.toggleSelection(item.id),
-                      );
-                    },
+                            ? controller.toggleSelection(
+                                controller.filteredItems.first.id)
+                            : _openDetail(controller.filteredItems.first),
+                        onLongPress: () => controller.toggleSelection(
+                            controller.filteredItems.first.id),
+                      ),
+                    ),
                   ),
-                )
-              else
+
+                // Asymmetric 2-Column Bento Masonry Grid
                 SliverPadding(
-                  padding: const EdgeInsets.only(bottom: 96),
-                  sliver: SliverList.builder(
-                    itemCount: controller.filteredItems.length,
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 110),
+                  sliver: SliverMasonryGrid.count(
+                    crossAxisCount: 2,
+                    mainAxisSpacing: 10,
+                    crossAxisSpacing: 10,
+                    childCount: controller.filteredItems.length > 1
+                        ? controller.filteredItems.length - 1
+                        : controller.filteredItems.length,
                     itemBuilder: (context, index) {
-                      final item = controller.filteredItems[index];
+                      final itemIndex = controller.filteredItems.length > 1
+                          ? index + 1
+                          : index;
+                      final item = controller.filteredItems[itemIndex];
                       final selected = controller.selectedIds.contains(item.id);
                       return VaultItemCard(
                         item: item,
@@ -607,6 +615,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     },
                   ),
                 ),
+              ],
             ],
           ],
         ),
@@ -648,10 +657,10 @@ class _FilterPill extends StatelessWidget {
         margin: const EdgeInsets.only(right: 8),
         padding: const EdgeInsets.symmetric(horizontal: 13),
         decoration: BoxDecoration(
-          color: selected ? theme.textPrimary : Colors.transparent,
+          color: selected ? theme.accent : theme.bgCard,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: selected ? theme.textPrimary : theme.borderSubtle,
+            color: selected ? theme.accent : theme.borderSubtle,
           ),
         ),
         child: Row(
@@ -661,17 +670,21 @@ class _FilterPill extends StatelessWidget {
               style: theme.bodyStyle(
                 fontSize: 12.5,
                 fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                color: selected ? theme.bgPrimary : theme.textSecondary,
+                color: selected
+                    ? (theme.isDark ? Colors.black : Colors.white)
+                    : theme.textSecondary,
               ),
             ),
             if (count > 0) ...[
               const SizedBox(width: 5),
               Text(
                 '$count',
-                style: theme.bodyStyle(
-                  fontSize: 11.5,
+                style: theme.monoStyle(
+                  fontSize: 10.5,
                   color: selected
-                      ? theme.bgPrimary.withValues(alpha: 0.7)
+                      ? (theme.isDark
+                          ? Colors.black.withValues(alpha: 0.7)
+                          : Colors.white.withValues(alpha: 0.85))
                       : theme.textTertiary,
                 ),
               ),

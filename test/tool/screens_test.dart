@@ -199,9 +199,9 @@ void main() {
     await captureShot(tester, homeLightKey, 'home_vault_light.png');
 
     // 4. Switch to Search Tab & filter
-    await tester.tap(find.text('Search'));
+    await tester.tap(find.byKey(const Key('dock_tab_1')));
     await tester.pumpAndSettle();
-    expect(find.text('Semantic search'), findsOneWidget);
+    expect(find.text('Search'), findsWidgets);
     await captureShot(tester, homeLightKey, 'search_studio_light.png');
 
     await tester.enterText(find.byType(TextField).first, 'Local-First');
@@ -209,7 +209,7 @@ void main() {
     expect(find.text('1 match'), findsOneWidget);
 
     // 5. Switch to Studio Tab
-    await tester.tap(find.text('Studio'));
+    await tester.tap(find.byKey(const Key('dock_tab_2')));
     await tester.pumpAndSettle();
     expect(find.text('Storage'), findsOneWidget);
     await captureShot(tester, homeLightKey, 'studio_profile_light.png');

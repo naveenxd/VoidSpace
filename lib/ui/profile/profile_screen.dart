@@ -17,6 +17,7 @@ import '../theme/theme_provider.dart';
 import '../theme/void_design.dart';
 import '../theme/void_theme.dart';
 import '../trash/trash_screen.dart';
+import '../widgets/spatial_backdrop.dart';
 import '../widgets/void_dialog.dart';
 import '../widgets/void_snackbar.dart';
 import 'about_screen.dart';
@@ -290,13 +291,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ],
 
         // Identity Card
-        Container(
+        SpatialBentoSurface(
           padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: theme.bgCard,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: theme.borderSubtle),
-          ),
+          glowColor: theme.accent,
           child: Row(
             children: [
               GestureDetector(
@@ -392,13 +389,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         const SizedBox(height: 16),
 
         // Vault Breakdown Card
-        Container(
+        SpatialBentoSurface(
           padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: theme.bgCard,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: theme.borderSubtle),
-          ),
+          glowColor: theme.accentSecondary,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

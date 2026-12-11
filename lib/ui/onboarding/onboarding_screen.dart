@@ -5,6 +5,7 @@ import '../../data/stores/preferences_store.dart';
 import '../../services/haptic_service.dart';
 import '../home/home_screen.dart';
 import '../theme/void_theme.dart';
+import '../widgets/spatial_backdrop.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -76,7 +77,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
     return Scaffold(
       backgroundColor: theme.bgPrimary,
-      body: SafeArea(
+      body: SpatialBackdrop(
+        child: SafeArea(
         child: Column(
           children: [
             Padding(
@@ -189,6 +191,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ),
             ),
           ],
+        ),
         ),
       ),
     );
