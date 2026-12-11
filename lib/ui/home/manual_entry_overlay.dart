@@ -9,6 +9,8 @@ import '../../services/ai_service.dart';
 import '../../services/haptic_service.dart';
 import '../../services/link_metadata_service.dart';
 import '../../ui/theme/void_theme.dart';
+import '../../ui/widgets/nothing_widgets.dart';
+import '../../ui/widgets/tactile_pressable.dart';
 import '../../ui/widgets/void_snackbar.dart';
 
 enum CaptureMode { note, link, media }
@@ -235,20 +237,19 @@ class _ManualEntryOverlayState extends State<ManualEntryOverlay> {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return Container(
-      padding: EdgeInsets.fromLTRB(20, 12, 20, 20 + bottomInset),
+      padding: EdgeInsets.fromLTRB(20, 14, 20, 22 + bottomInset),
       decoration: BoxDecoration(
         color: theme.bgCard,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        border: Border(top: BorderSide(color: theme.borderMedium)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+        border: Border(top: BorderSide(color: theme.borderMedium, width: 1.2)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Drag handle
           Center(
             child: Container(
-              width: 40,
+              width: 38,
               height: 4,
               decoration: BoxDecoration(
                 color: theme.borderMedium,
@@ -260,59 +261,69 @@ class _ManualEntryOverlayState extends State<ManualEntryOverlay> {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  'Capture to Vault',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.displayStyle(fontSize: 24),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: NothingDotMatrixText(
+                    'CAPTURE',
+                    dotSize: 2.2,
+                    dotSpacing: 0.8,
+                    charSpacing: 3.5,
+                    color: theme.textPrimary,
+                  ),
                 ),
               ),
               if (!_isProcessing && _mode != CaptureMode.media)
-                TextButton.icon(
-                  onPressed: _pasteFromClipboard,
-                  icon: Icon(Icons.content_paste_rounded, size: 16, color: theme.accent),
-                  label: Text(
-                    'Paste',
-                    style: theme.bodyStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: theme.accent,
+                TactilePressable(
+                  onTap: _pasteFromClipboard,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: theme.bgSurface,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: theme.borderSubtle),
+                    ),
+                    child: Text(
+                      'PASTE',
+                      style: theme.monoStyle(
+                        fontSize: 10.5,
+                        color: theme.textPrimary,
+                      ),
                     ),
                   ),
                 ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
 
-          // Mode switcher
+          // Nothing OS Mode Pills
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
               _ModeChip(
-                label: 'Note',
-                icon: Icons.edit_note_rounded,
+                label: 'NOTE',
                 selected: _mode == CaptureMode.note,
                 theme: theme,
                 onTap: () => setState(() => _mode = CaptureMode.note),
               ),
               _ModeChip(
-                label: 'Link',
-                icon: Icons.link_rounded,
+                label: 'LINK',
                 selected: _mode == CaptureMode.link,
                 theme: theme,
                 onTap: () => setState(() => _mode = CaptureMode.link),
               ),
               _ModeChip(
-                label: 'Image / File',
-                icon: Icons.attach_file_rounded,
+                label: 'MEDIA / FILE',
                 selected: _mode == CaptureMode.media,
                 theme: theme,
                 onTap: () => setState(() => _mode = CaptureMode.media),
               ),
             ],
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
 
           if (_mode == CaptureMode.media) ...[
             Row(
@@ -320,20 +331,18 @@ class _ManualEntryOverlayState extends State<ManualEntryOverlay> {
                 Expanded(
                   child: _MediaOptionCard(
                     icon: Icons.image_outlined,
-                    title: 'Pick Image',
+                    title: 'IMAGE',
                     subtitle: 'From gallery',
-                    color: theme.accent,
                     theme: theme,
                     onTap: _pickImage,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 Expanded(
                   child: _MediaOptionCard(
                     icon: Icons.picture_as_pdf_outlined,
-                    title: 'Import File',
-                    subtitle: 'PDF or document',
-                    color: theme.saffron,
+                    title: 'FILE / PDF',
+                    subtitle: 'From device',
                     theme: theme,
                     onTap: _pickFile,
                   ),
@@ -357,9 +366,9 @@ class _ManualEntryOverlayState extends State<ManualEntryOverlay> {
               decoration: InputDecoration(
                 hintText: _mode == CaptureMode.link
                     ? 'https://example.com/article'
-                    : 'Write a thought, snippet, or idea...',
+                    : 'Write a thought, snippet, or note...',
                 hintStyle: theme.bodyStyle(
-                  fontSize: 14.5,
+                  fontSize: 14,
                   color: theme.textTertiary,
                 ),
                 filled: true,
@@ -374,45 +383,53 @@ class _ManualEntryOverlayState extends State<ManualEntryOverlay> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide(color: theme.accent, width: 1.4),
+                  borderSide: BorderSide(color: theme.textPrimary, width: 1.3),
                 ),
               ),
             ),
-            const SizedBox(height: 14),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: _controller.text.trim().isEmpty || _isProcessing
-                    ? null
-                    : _saveTextOrLink,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: theme.accent,
-                  foregroundColor: theme.isDark ? Colors.black : Colors.white,
-                  disabledBackgroundColor: theme.borderSubtle,
-                  elevation: 0,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
+            const SizedBox(height: 16),
+            TactilePressable(
+              onTap: _controller.text.trim().isEmpty || _isProcessing
+                  ? null
+                  : _saveTextOrLink,
+              pressedScale: 0.97,
+              child: Container(
+                width: double.infinity,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: _controller.text.trim().isEmpty || _isProcessing
+                      ? theme.bgSurface
+                      : theme.accent,
+                  borderRadius: BorderRadius.circular(26),
+                  border: Border.all(
+                    color: _controller.text.trim().isEmpty || _isProcessing
+                        ? theme.borderSubtle
+                        : theme.accent,
                   ),
                 ),
-                child: _isProcessing
-                    ? SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: theme.isDark ? Colors.black : Colors.white,
+                child: Center(
+                  child: _isProcessing
+                      ? const SizedBox(
+                          height: 18,
+                          width: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Text(
+                          _mode == CaptureMode.link || _looksLikeLink
+                              ? 'SAVE LINK'
+                              : 'SAVE NOTE',
+                          style: theme.monoStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: _controller.text.trim().isEmpty
+                                ? theme.textTertiary
+                                : Colors.white,
+                          ),
                         ),
-                      )
-                    : Text(
-                        _mode == CaptureMode.link || _looksLikeLink
-                            ? 'Fetch & Save Link'
-                            : 'Save Note',
-                        style: theme.headingStyle(
-                          fontSize: 15,
-                          color: theme.isDark ? Colors.black : Colors.white,
-                        ),
-                      ),
+                ),
               ),
             ),
           ],
@@ -424,14 +441,12 @@ class _ManualEntryOverlayState extends State<ManualEntryOverlay> {
 
 class _ModeChip extends StatelessWidget {
   final String label;
-  final IconData icon;
   final bool selected;
   final VoidTheme theme;
   final VoidCallback onTap;
 
   const _ModeChip({
     required this.label,
-    required this.icon,
     required this.selected,
     required this.theme,
     required this.onTap,
@@ -439,33 +454,38 @@ class _ModeChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return TactilePressable(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        duration: const Duration(milliseconds: 140),
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
         decoration: BoxDecoration(
-          color: selected ? theme.accentSoft : theme.bgSurface,
-          borderRadius: BorderRadius.circular(12),
+          color: selected ? theme.textPrimary : theme.bgSurface,
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: selected ? theme.accent : theme.borderSubtle,
+            color: selected ? theme.textPrimary : theme.borderSubtle,
           ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              icon,
-              size: 16,
-              color: selected ? theme.accent : theme.textSecondary,
-            ),
-            const SizedBox(width: 6),
+            if (selected) ...[
+              Container(
+                width: 5,
+                height: 5,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: theme.accent,
+                ),
+              ),
+              const SizedBox(width: 6),
+            ],
             Text(
               label,
-              style: theme.bodyStyle(
-                fontSize: 13,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: selected ? theme.accent : theme.textSecondary,
+              style: theme.monoStyle(
+                fontSize: 10.5,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                color: selected ? theme.bgPrimary : theme.textSecondary,
               ),
             ),
           ],
@@ -479,7 +499,6 @@ class _MediaOptionCard extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
-  final Color color;
   final VoidTheme theme;
   final VoidCallback onTap;
 
@@ -487,40 +506,34 @@ class _MediaOptionCard extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
-    required this.color,
     required this.theme,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return TactilePressable(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: theme.bgSurface,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: theme.borderSubtle),
-        ),
+      child: NothingCard(
+        showDotGrid: true,
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: color, size: 22),
-            ),
+            Icon(icon, color: theme.textPrimary, size: 22),
             const SizedBox(height: 14),
-            Text(title, style: theme.headingStyle(fontSize: 15)),
+            Text(
+              title,
+              style: theme.monoStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: theme.textPrimary,
+              ),
+            ),
             const SizedBox(height: 2),
             Text(
               subtitle,
-              style: theme.bodyStyle(fontSize: 12.5, color: theme.textTertiary),
+              style: theme.bodyStyle(fontSize: 12, color: theme.textTertiary),
             ),
           ],
         ),

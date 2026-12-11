@@ -5,6 +5,8 @@ import '../../data/stores/preferences_store.dart';
 import '../../services/haptic_service.dart';
 import '../home/home_screen.dart';
 import '../theme/void_theme.dart';
+import '../widgets/nothing_widgets.dart';
+import '../widgets/tactile_pressable.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -79,8 +81,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       body: SafeArea(
         child: Column(
           children: [
+            // Nothing OS Step Header
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 16, 16, 8),
+              padding: const EdgeInsets.fromLTRB(20, 16, 16, 8),
               child: Row(
                 children: [
                   Row(
@@ -89,11 +92,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       return AnimatedContainer(
                         duration: const Duration(milliseconds: 220),
                         margin: const EdgeInsets.only(right: 6),
-                        width: active ? 22 : 6,
-                        height: 6,
+                        width: active ? 24 : 7,
+                        height: 7,
                         decoration: BoxDecoration(
                           color: active ? theme.accent : theme.borderMedium,
-                          borderRadius: BorderRadius.circular(3),
+                          borderRadius: BorderRadius.circular(4),
                         ),
                       );
                     }),
@@ -110,10 +113,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         );
                       },
                       child: Text(
-                        'Skip',
-                        style: theme.bodyStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w500,
+                        'SKIP',
+                        style: theme.monoStyle(
+                          fontSize: 11,
                           color: theme.textTertiary,
                         ),
                       ),
@@ -121,34 +123,41 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 ],
               ),
             ),
+
             Expanded(
               child: PageView(
                 controller: _pageController,
                 onPageChanged: (idx) => setState(() => _currentPage = idx),
                 children: [
-                  _EditorialStep(
+                  _NothingStep(
                     theme: theme,
+                    dotTitle: 'CAPTURE',
+                    headline: 'One quiet vault\nfor everything.',
+                    description:
+                        'Save links, quick thoughts, images, and PDFs without folders or cloud clutter.',
                     icon: Icons.layers_outlined,
-                    accentColor: theme.accent,
-                    title: 'One quiet vault\nfor everything.',
-                    description:
-                        'Save links, quick thoughts, screenshots, and PDFs without folders or cloud clutter.',
+                    metaLeft: 'LOCAL STORAGE',
+                    metaRight: '01 / 04',
                   ),
-                  _EditorialStep(
+                  _NothingStep(
                     theme: theme,
+                    dotTitle: 'OFFLINE',
+                    headline: 'Yours alone.\nZero cloud.',
+                    description:
+                        'Everything lives on your device. Lock with biometrics and export JSON backups anytime.',
                     icon: Icons.fingerprint_rounded,
-                    accentColor: theme.saffron,
-                    title: 'Offline-first.\nYours alone.',
-                    description:
-                        'Everything lives locally on your device. Protect it with biometric lock and export JSON backups anytime.',
+                    metaLeft: 'BIOMETRIC READY',
+                    metaRight: '02 / 04',
                   ),
-                  _EditorialStep(
+                  _NothingStep(
                     theme: theme,
-                    icon: Icons.auto_awesome_outlined,
-                    accentColor: theme.accent,
-                    title: 'Find by meaning,\nnot exact words.',
+                    dotTitle: 'NEURAL',
+                    headline: 'Search by meaning,\nnot exact words.',
                     description:
-                        'On-device neural embeddings connect related notes, articles, and files automatically.',
+                        'On-device ONNX embeddings connect related notes, links, and files automatically.',
+                    icon: Icons.auto_awesome_outlined,
+                    metaLeft: 'ON-DEVICE AI',
+                    metaRight: '03 / 04',
                   ),
                   _PersonalizeStep(
                     theme: theme,
@@ -159,31 +168,45 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 ],
               ),
             ),
+
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
-              child: SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _nextPage,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: theme.accent,
-                    foregroundColor:
-                        theme.isDark ? Colors.black : Colors.white,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+              child: TactilePressable(
+                onTap: _nextPage,
+                pressedScale: 0.97,
+                child: Container(
+                  width: double.infinity,
+                  height: 54,
+                  decoration: BoxDecoration(
+                    color: _currentPage == _totalPages - 1
+                        ? theme.accent
+                        : theme.textPrimary,
+                    borderRadius: BorderRadius.circular(27),
                   ),
-                  child: Text(
-                    _currentPage == _totalPages - 1
-                        ? 'Enter VoidSpace'
-                        : 'Continue',
-                    style: theme.headingStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: theme.isDark ? Colors.black : Colors.white,
-                    ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        _currentPage == _totalPages - 1
+                            ? 'ENTER VOIDSPACE'
+                            : 'CONTINUE',
+                        style: theme.monoStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: _currentPage == _totalPages - 1
+                              ? Colors.white
+                              : theme.bgPrimary,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 16,
+                        color: _currentPage == _totalPages - 1
+                            ? Colors.white
+                            : theme.bgPrimary,
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -195,43 +218,99 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 }
 
-class _EditorialStep extends StatelessWidget {
+class _NothingStep extends StatelessWidget {
   final VoidTheme theme;
-  final IconData icon;
-  final Color accentColor;
-  final String title;
+  final String dotTitle;
+  final String headline;
   final String description;
+  final IconData icon;
+  final String metaLeft;
+  final String metaRight;
 
-  const _EditorialStep({
+  const _NothingStep({
     required this.theme,
-    required this.icon,
-    required this.accentColor,
-    required this.title,
+    required this.dotTitle,
+    required this.headline,
     required this.description,
+    required this.icon,
+    required this.metaLeft,
+    required this.metaRight,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: accentColor.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(14),
+          NothingCard(
+            showDotGrid: true,
+            padding: const EdgeInsets.all(22),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: theme.accent,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      metaLeft,
+                      style: theme.monoStyle(
+                        fontSize: 10,
+                        color: theme.textTertiary,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      metaRight,
+                      style: theme.monoStyle(
+                        fontSize: 10,
+                        color: theme.textTertiary,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 28),
+                Center(
+                  child: Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: theme.bgSurface,
+                      border: Border.all(color: theme.borderMedium),
+                    ),
+                    child: Icon(icon, size: 28, color: theme.textPrimary),
+                  ),
+                ),
+                const SizedBox(height: 28),
+                NothingDotMatrixText(
+                  dotTitle,
+                  dotSize: 2.8,
+                  dotSpacing: 1.0,
+                  charSpacing: 4.5,
+                  color: theme.textPrimary,
+                ),
+              ],
             ),
-            child: Icon(icon, color: accentColor, size: 26),
           ),
-          const SizedBox(height: 32),
-          Text(title, style: theme.displayStyle(fontSize: 36)),
-          const SizedBox(height: 16),
+          const SizedBox(height: 28),
+          Text(
+            headline,
+            style: theme.headingStyle(fontSize: 28, height: 1.15),
+          ),
+          const SizedBox(height: 12),
           Text(
             description,
-            style: theme.bodyStyle(fontSize: 15.5, color: theme.textSecondary),
+            style: theme.bodyStyle(fontSize: 14.5, color: theme.textSecondary),
           ),
         ],
       ),
@@ -255,20 +334,28 @@ class _PersonalizeStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 36, 24, 24),
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          NothingDotMatrixText(
+            'PROFILE',
+            dotSize: 2.8,
+            dotSpacing: 1.0,
+            charSpacing: 4.5,
+            color: theme.textPrimary,
+          ),
+          const SizedBox(height: 18),
           Text(
             'Make this space\nyours.',
-            style: theme.displayStyle(fontSize: 36),
+            style: theme.headingStyle(fontSize: 28, height: 1.15),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           Text(
-            'Add your name for the vault header. You can update this anytime in Studio.',
-            style: theme.bodyStyle(fontSize: 15),
+            'Set your display name and optional avatar. Editable anytime in Studio.',
+            style: theme.bodyStyle(fontSize: 14.5),
           ),
-          const SizedBox(height: 32),
+          const SizedBox(height: 28),
           Center(
             child: GestureDetector(
               onTap: onPickAvatar,
@@ -278,9 +365,9 @@ class _PersonalizeStep extends StatelessWidget {
                     width: 84,
                     height: 84,
                     decoration: BoxDecoration(
-                      color: theme.bgSurface,
+                      color: theme.bgCard,
                       shape: BoxShape.circle,
-                      border: Border.all(color: theme.borderMedium),
+                      border: Border.all(color: theme.borderMedium, width: 1.2),
                       image: avatarPath != null && File(avatarPath!).existsSync()
                           ? DecorationImage(
                               image: FileImage(File(avatarPath!)),
@@ -291,7 +378,7 @@ class _PersonalizeStep extends StatelessWidget {
                     child: avatarPath == null
                         ? Icon(
                             Icons.person_outline_rounded,
-                            size: 34,
+                            size: 32,
                             color: theme.textTertiary,
                           )
                         : null,
@@ -306,10 +393,10 @@ class _PersonalizeStep extends StatelessWidget {
                         shape: BoxShape.circle,
                         border: Border.all(color: theme.bgPrimary, width: 2),
                       ),
-                      child: Icon(
+                      child: const Icon(
                         Icons.camera_alt_outlined,
                         size: 14,
-                        color: theme.isDark ? Colors.black : Colors.white,
+                        color: Colors.white,
                       ),
                     ),
                   ),
@@ -317,23 +404,27 @@ class _PersonalizeStep extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 24),
           TextField(
             controller: nameController,
-            style: theme.bodyStyle(fontSize: 16, color: theme.textPrimary),
+            style: theme.bodyStyle(fontSize: 15.5, color: theme.textPrimary),
             decoration: InputDecoration(
-              labelText: 'Your Name',
+              labelText: 'DISPLAY NAME',
               hintText: 'e.g. Naveen',
-              labelStyle: theme.bodyStyle(fontSize: 14, color: theme.textTertiary),
+              labelStyle: theme.monoStyle(fontSize: 10.5, color: theme.textTertiary),
               filled: true,
-              fillColor: theme.bgSurface,
+              fillColor: theme.bgCard,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide.none,
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(color: theme.borderSubtle),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(color: theme.borderSubtle),
               ),
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: theme.accent, width: 1.2),
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(color: theme.textPrimary, width: 1.4),
               ),
             ),
           ),

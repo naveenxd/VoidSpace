@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/void_theme.dart';
+import 'nothing_widgets.dart';
 
 class VoidDialog {
   static Future<bool?> show({
@@ -14,11 +15,11 @@ class VoidDialog {
       context: context,
       barrierDismissible: true,
       barrierLabel: 'Dismiss',
-      transitionDuration: const Duration(milliseconds: 240),
+      transitionDuration: const Duration(milliseconds: 220),
       pageBuilder: (context, anim1, anim2) => const SizedBox(),
       transitionBuilder: (context, anim1, anim2, child) {
         final theme = VoidTheme.of(context);
-        final tone = isDestructive ? theme.danger : theme.accent;
+        final tone = isDestructive ? theme.accent : theme.textPrimary;
         return ScaleTransition(
           scale: CurvedAnimation(parent: anim1, curve: Curves.easeOutCubic),
           child: FadeTransition(
@@ -26,28 +27,31 @@ class VoidDialog {
             child: AlertDialog(
               backgroundColor: theme.bgCard,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(24),
-                side: BorderSide(color: theme.borderSubtle, width: 1),
+                borderRadius: BorderRadius.circular(22),
+                side: BorderSide(color: theme.borderMedium, width: 1.2),
               ),
-              contentPadding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
+              contentPadding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(14),
+                    width: 46,
+                    height: 46,
                     decoration: BoxDecoration(
-                      color: tone.withValues(alpha: 0.12),
+                      color: theme.bgSurface,
                       shape: BoxShape.circle,
+                      border: Border.all(color: theme.borderMedium),
                     ),
-                    child: Icon(icon, color: tone, size: 28),
+                    child: Icon(icon, color: tone, size: 22),
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 16),
                   Text(
                     title,
                     textAlign: TextAlign.center,
-                    style: theme.headingStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
+                    style: theme.monoStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: theme.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -59,7 +63,9 @@ class VoidDialog {
                       color: theme.textSecondary,
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 18),
+                  const NothingDotDivider(),
+                  const SizedBox(height: 18),
                   Row(
                     children: [
                       Expanded(
@@ -67,22 +73,21 @@ class VoidDialog {
                           onPressed: () => Navigator.pop(context, false),
                           style: OutlinedButton.styleFrom(
                             side: BorderSide(color: theme.borderMedium),
-                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            padding: const EdgeInsets.symmetric(vertical: 13),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(20),
                             ),
                           ),
                           child: Text(
-                            'Cancel',
-                            style: theme.bodyStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
+                            'CANCEL',
+                            style: theme.monoStyle(
+                              fontSize: 11,
                               color: theme.textSecondary,
                             ),
                           ),
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: ElevatedButton(
                           onPressed: () => Navigator.pop(context, true),
@@ -90,21 +95,21 @@ class VoidDialog {
                             backgroundColor: tone,
                             foregroundColor: isDestructive
                                 ? Colors.white
-                                : (theme.isDark ? Colors.black : Colors.white),
+                                : theme.bgPrimary,
                             elevation: 0,
-                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            padding: const EdgeInsets.symmetric(vertical: 13),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(20),
                             ),
                           ),
                           child: Text(
                             confirmText,
-                            style: theme.bodyStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
+                            style: theme.monoStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
                               color: isDestructive
                                   ? Colors.white
-                                  : (theme.isDark ? Colors.black : Colors.white),
+                                  : theme.bgPrimary,
                             ),
                           ),
                         ),

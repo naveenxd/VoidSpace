@@ -14,6 +14,8 @@ import '../../services/haptic_service.dart';
 import '../../services/link_metadata_service.dart';
 import '../theme/void_design.dart';
 import '../theme/void_theme.dart';
+import '../widgets/nothing_widgets.dart';
+import '../widgets/tactile_pressable.dart';
 import '../widgets/void_dialog.dart';
 import '../widgets/void_snackbar.dart';
 
@@ -87,8 +89,18 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: theme.bgCard,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('Add Tag', style: theme.headingStyle(fontSize: 17)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: theme.borderMedium),
+        ),
+        title: Text(
+          'ADD TAG',
+          style: theme.monoStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: theme.textPrimary,
+          ),
+        ),
         content: TextField(
           controller: tagCtrl,
           autofocus: true,
@@ -102,14 +114,18 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text('Cancel', style: theme.bodyStyle(color: theme.textTertiary)),
+            child: Text(
+              'CANCEL',
+              style: theme.monoStyle(fontSize: 11, color: theme.textTertiary),
+            ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, tagCtrl.text),
             child: Text(
-              'Add',
-              style: theme.bodyStyle(
-                fontWeight: FontWeight.w700,
+              'ADD',
+              style: theme.monoStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
                 color: theme.accent,
               ),
             ),
@@ -217,9 +233,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   Future<void> _confirmTrash() async {
     final confirm = await VoidDialog.show(
       context: context,
-      title: 'Move to Trash?',
+      title: 'MOVE TO TRASH?',
       message: 'You can restore this item from Trash anytime.',
-      confirmText: 'Move to Trash',
+      confirmText: 'TRASH',
     );
     if (confirm == true) {
       await VoidStore.delete(_item.id);
@@ -238,30 +254,36 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       ),
       builder: (sheetCtx) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 22),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Share & Export', style: theme.headingStyle(fontSize: 18)),
+              NothingDotMatrixText(
+                'EXPORT',
+                dotSize: 2.0,
+                dotSpacing: 0.8,
+                charSpacing: 3.2,
+                color: theme.textPrimary,
+              ),
               const SizedBox(height: 14),
+              const NothingDotDivider(),
+              const SizedBox(height: 8),
               _ShareOption(
                 theme: theme,
                 icon: Icons.text_snippet_outlined,
-                title: 'Share as Plain Text',
+                title: 'PLAIN TEXT',
                 onTap: () async {
                   Navigator.pop(sheetCtx);
                   await SharePlus.instance.share(
-                    ShareParams(
-                      text: '${_item.title}\n\n${_item.content}',
-                    ),
+                    ShareParams(text: '${_item.title}\n\n${_item.content}'),
                   );
                 },
               ),
               _ShareOption(
                 theme: theme,
                 icon: Icons.code_rounded,
-                title: 'Export as Markdown',
+                title: 'MARKDOWN (.MD)',
                 onTap: () async {
                   Navigator.pop(sheetCtx);
                   final md = StringBuffer()
@@ -281,7 +303,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               _ShareOption(
                 theme: theme,
                 icon: Icons.picture_as_pdf_outlined,
-                title: 'Export as PDF',
+                title: 'DOCUMENT (.PDF)',
                 onTap: () async {
                   Navigator.pop(sheetCtx);
                   final doc = pw.Document();
@@ -321,7 +343,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                 _ShareOption(
                   theme: theme,
                   icon: Icons.attach_file_rounded,
-                  title: 'Share Original File',
+                  title: 'ORIGINAL FILE',
                   onTap: () async {
                     Navigator.pop(sheetCtx);
                     await SharePlus.instance.share(
@@ -340,422 +362,489 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   Widget build(BuildContext context) {
     final theme = VoidTheme.of(context);
     final lowerType = _item.type.toLowerCase();
-    final typeColor = VoidDesign.getTypeColor(
-      _item.type,
-      brightness: theme.brightness,
-    );
 
     return Scaffold(
       backgroundColor: theme.bgPrimary,
-      appBar: AppBar(
-        backgroundColor: theme.bgPrimary,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: theme.textPrimary),
-          onPressed: () => Navigator.pop(context),
-        ),
-        actions: [
-          if (_isEditing)
-            TextButton(
-              onPressed: _saveChanges,
-              child: Text(
-                'Save',
-                style: theme.headingStyle(fontSize: 15, color: theme.accent),
-              ),
-            )
-          else ...[
-            IconButton(
-              tooltip: 'Edit',
-              icon: Icon(Icons.edit_outlined, color: theme.textSecondary),
-              onPressed: () => setState(() => _isEditing = true),
-            ),
-            IconButton(
-              tooltip: 'Share',
-              icon: Icon(Icons.ios_share_rounded, color: theme.textSecondary),
-              onPressed: () => _showShareSheet(theme),
-            ),
-            IconButton(
-              tooltip: 'Move to Trash',
-              icon: Icon(Icons.delete_outline_rounded, color: theme.danger),
-              onPressed: _confirmTrash,
-            ),
-          ],
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
-        children: [
-          // Type Badge + Date
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: typeColor.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      VoidDesign.getTypeIcon(_item.type),
-                      size: 14,
-                      color: typeColor,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      VoidDesign.getTypeLabel(_item.type),
-                      style: theme.monoStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w600,
-                        color: typeColor,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-              Text(
-                _item.createdAt.toLocal().toString().split('.').first,
-                style: theme.monoStyle(fontSize: 11, color: theme.textTertiary),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-
-          // Hero Media for Image / Link
-          if (lowerType == 'image' ||
-              (lowerType == 'link' &&
-                  _item.imageUrl != null &&
-                  _item.imageUrl!.isNotEmpty)) ...[
-            _buildHeroMedia(theme, lowerType),
-            const SizedBox(height: 18),
-          ],
-
-          // Title
-          if (_isEditing)
-            TextField(
-              controller: _titleCtrl,
-              style: theme.displayStyle(fontSize: 28),
-              maxLines: null,
-              decoration: InputDecoration(
-                labelText: 'Title',
-                filled: true,
-                fillColor: theme.bgCard,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-            )
-          else
-            Text(
-              _item.title.isNotEmpty ? _item.title : 'Untitled Item',
-              style: theme.displayStyle(fontSize: 30),
-            ),
-          const SizedBox(height: 14),
-
-          // Open External Button for Links & Files
-          if (lowerType != 'note') ...[
-            InkWell(
-              onTap: _openExternal,
-              borderRadius: BorderRadius.circular(14),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: theme.bgCard,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: theme.borderSubtle),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      lowerType == 'link'
-                          ? Icons.open_in_new_rounded
-                          : Icons.folder_open_rounded,
-                      size: 18,
-                      color: theme.accent,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        _item.content,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.monoStyle(
-                          fontSize: 12,
-                          color: theme.accent,
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      visualDensity: VisualDensity.compact,
-                      icon: Icon(
-                        Icons.copy_rounded,
-                        size: 16,
-                        color: theme.textTertiary,
-                      ),
-                      onPressed: () {
-                        Clipboard.setData(ClipboardData(text: _item.content));
-                        VoidSnackBar.show(context, message: 'Copied to clipboard');
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 18),
-          ],
-
-          // Summary
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: theme.bgCard,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: theme.borderSubtle),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      'Summary',
-                      style: theme.headingStyle(
-                        fontSize: 14,
-                        color: theme.textPrimary,
-                      ),
-                    ),
-                    const Spacer(),
-                    TextButton(
-                      onPressed: _isAnalyzing ? null : _distillWithAI,
-                      child: _isAnalyzing
-                          ? SizedBox(
-                              width: 14,
-                              height: 14,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: theme.accent,
-                              ),
-                            )
-                          : Text(
-                              'Distill',
-                              style: theme.bodyStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                                color: theme.accent,
-                              ),
-                            ),
-                    ),
-                  ],
-                ),
-                if (_isEditing)
-                  TextField(
-                    controller: _summaryCtrl,
-                    maxLines: null,
-                    style: theme.bodyStyle(
-                      fontSize: 14,
-                      color: theme.textPrimary,
-                    ),
-                    decoration: const InputDecoration(
-                      hintText: 'Add a summary...',
-                      border: InputBorder.none,
-                    ),
-                  )
-                else
-                  Text(
-                    (_item.tldr?.isNotEmpty == true
-                            ? _item.tldr
-                            : _item.summary) ??
-                        'No summary yet. Tap Distill to generate insights.',
-                    style: theme.bodyStyle(
-                      fontSize: 14,
-                      color: theme.textSecondary,
-                    ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Nothing OS Hardware Top Bar
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+              child: Row(
+                children: [
+                  NothingCircleButton(
+                    icon: Icons.arrow_back_rounded,
+                    tooltip: 'Back',
+                    onTap: () => Navigator.pop(context),
                   ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 18),
-
-          // Tags
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              ..._item.tags.map(
-                (tag) => Chip(
-                  label: Text('#$tag'),
-                  labelStyle: theme.monoStyle(
-                    fontSize: 11.5,
-                    color: theme.textPrimary,
-                  ),
-                  backgroundColor: theme.bgCard,
-                  side: BorderSide(color: theme.borderSubtle),
-                  deleteIcon: Icon(
-                    Icons.close_rounded,
-                    size: 15,
-                    color: theme.textTertiary,
-                  ),
-                  onDeleted: () => _removeTag(tag),
-                ),
-              ),
-              ActionChip(
-                avatar: Icon(Icons.add_rounded, size: 16, color: theme.accent),
-                label: Text(
-                  'Add Tag',
-                  style: theme.bodyStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: theme.accent,
-                  ),
-                ),
-                backgroundColor: theme.accentSoft,
-                side: BorderSide(color: theme.accent.withValues(alpha: 0.4)),
-                onPressed: () => _addTagDialog(theme),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-
-          // Full Note Content
-          if (lowerType == 'note') ...[
-            Text(
-              'Notes',
-              style: theme.headingStyle(
-                fontSize: 14,
-                color: theme.textSecondary,
-              ),
-            ),
-            const SizedBox(height: 10),
-            if (_isEditing)
-              TextField(
-                controller: _contentCtrl,
-                maxLines: null,
-                minLines: 6,
-                style: theme.bodyStyle(fontSize: 15, color: theme.textPrimary),
-                decoration: InputDecoration(
-                  filled: true,
-                  fillColor: theme.bgCard,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-              )
-            else
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: theme.bgCard,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: theme.borderSubtle),
-                ),
-                child: SelectableText(
-                  _item.content,
-                  style: theme.bodyStyle(
-                    fontSize: 15,
-                    color: theme.textPrimary,
-                    height: 1.65,
-                  ),
-                ),
-              ),
-          ],
-
-          // Related in Vault
-          if (_relatedItems.isNotEmpty) ...[
-            const SizedBox(height: 26),
-            Text(
-              'Related in vault',
-              style: theme.headingStyle(
-                fontSize: 14,
-                color: theme.textSecondary,
-              ),
-            ),
-            const SizedBox(height: 10),
-            ..._relatedItems.map(
-              (rel) => Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: InkWell(
-                  onTap: () => Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => ItemDetailScreen(item: rel),
+                  const SizedBox(width: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
                     ),
-                  ),
-                  borderRadius: BorderRadius.circular(14),
-                  child: Container(
-                    padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: theme.bgCard,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: theme.borderSubtle),
                     ),
                     child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          VoidDesign.getTypeIcon(rel.type),
-                          size: 18,
-                          color: VoidDesign.getTypeColor(
-                            rel.type,
-                            brightness: theme.brightness,
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: lowerType == 'pdf'
+                                ? theme.accent
+                                : theme.textTertiary,
                           ),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            rel.title.isNotEmpty ? rel.title : rel.content,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.headingStyle(fontSize: 14),
+                        const SizedBox(width: 6),
+                        Text(
+                          VoidDesign.getTypeLabel(_item.type),
+                          style: theme.monoStyle(
+                            fontSize: 10,
+                            color: theme.textPrimary,
                           ),
-                        ),
-                        Icon(
-                          Icons.chevron_right_rounded,
-                          size: 18,
-                          color: theme.textTertiary,
                         ),
                       ],
                     ),
                   ),
-                ),
+                  const Spacer(),
+                  if (_isEditing)
+                    TactilePressable(
+                      onTap: _saveChanges,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: theme.accent,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          'SAVE',
+                          style: theme.monoStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    )
+                  else ...[
+                    NothingCircleButton(
+                      icon: Icons.edit_outlined,
+                      tooltip: 'Edit',
+                      onTap: () => setState(() => _isEditing = true),
+                    ),
+                    const SizedBox(width: 8),
+                    NothingCircleButton(
+                      icon: Icons.ios_share_rounded,
+                      tooltip: 'Share',
+                      onTap: () => _showShareSheet(theme),
+                    ),
+                    const SizedBox(width: 8),
+                    NothingCircleButton(
+                      icon: Icons.delete_outline_rounded,
+                      tooltip: 'Move to Trash',
+                      onTap: _confirmTrash,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 40),
+                children: [
+                  if (lowerType == 'image' ||
+                      (lowerType == 'link' &&
+                          _item.imageUrl != null &&
+                          _item.imageUrl!.isNotEmpty)) ...[
+                    _buildHeroMedia(theme, lowerType),
+                    const SizedBox(height: 16),
+                  ],
+
+                  if (_isEditing)
+                    TextField(
+                      controller: _titleCtrl,
+                      style: theme.headingStyle(fontSize: 22),
+                      maxLines: null,
+                      decoration: InputDecoration(
+                        labelText: 'TITLE',
+                        labelStyle: theme.monoStyle(fontSize: 10),
+                        filled: true,
+                        fillColor: theme.bgCard,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                    )
+                  else
+                    Text(
+                      _item.title.isNotEmpty ? _item.title : 'Untitled Item',
+                      style: theme.headingStyle(fontSize: 24, height: 1.2),
+                    ),
+                  const SizedBox(height: 6),
+                  Text(
+                    _item.createdAt.toLocal().toString().split('.').first,
+                    style: theme.monoStyle(
+                      fontSize: 10.5,
+                      color: theme.textTertiary,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // External link / file capsule
+                  if (lowerType != 'note') ...[
+                    TactilePressable(
+                      onTap: _openExternal,
+                      child: NothingCard(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        borderRadius: 16,
+                        child: Row(
+                          children: [
+                            Icon(
+                              lowerType == 'link'
+                                  ? Icons.north_east_rounded
+                                  : Icons.folder_open_rounded,
+                              size: 17,
+                              color: theme.accent,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                _item.content,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.monoStyle(
+                                  fontSize: 11,
+                                  color: theme.textPrimary,
+                                  letterSpacing: 0.2,
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              icon: Icon(
+                                Icons.copy_rounded,
+                                size: 16,
+                                color: theme.textTertiary,
+                              ),
+                              onPressed: () {
+                                Clipboard.setData(
+                                  ClipboardData(text: _item.content),
+                                );
+                                VoidSnackBar.show(
+                                  context,
+                                  message: 'Copied to clipboard',
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                  ],
+
+                  // Summary Module (Dot-Grid Nothing Widget)
+                  NothingCard(
+                    showDotGrid: true,
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: 6,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: theme.accent,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Summary',
+                              style: theme.monoStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: theme.textPrimary,
+                              ),
+                            ),
+                            const Spacer(),
+                            TactilePressable(
+                              onTap: _isAnalyzing ? null : _distillWithAI,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: theme.bgSurface,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: theme.borderSubtle),
+                                ),
+                                child: _isAnalyzing
+                                    ? SizedBox(
+                                        width: 12,
+                                        height: 12,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: theme.accent,
+                                        ),
+                                      )
+                                    : Text(
+                                        'DISTILL',
+                                        style: theme.monoStyle(
+                                          fontSize: 9.5,
+                                          color: theme.accent,
+                                        ),
+                                      ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        if (_isEditing)
+                          TextField(
+                            controller: _summaryCtrl,
+                            maxLines: null,
+                            style: theme.bodyStyle(
+                              fontSize: 14,
+                              color: theme.textPrimary,
+                            ),
+                            decoration: const InputDecoration(
+                              hintText: 'Add a summary...',
+                              border: InputBorder.none,
+                            ),
+                          )
+                        else
+                          Text(
+                            (_item.tldr?.isNotEmpty == true
+                                    ? _item.tldr
+                                    : _item.summary) ??
+                                'No summary yet. Tap DISTILL to analyze.',
+                            style: theme.bodyStyle(
+                              fontSize: 13.5,
+                              color: theme.textSecondary,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Tags
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      ..._item.tags.map(
+                        (tag) => Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: theme.bgCard,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: theme.borderSubtle),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                '#$tag',
+                                style: theme.monoStyle(
+                                  fontSize: 11,
+                                  color: theme.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              GestureDetector(
+                                onTap: () => _removeTag(tag),
+                                child: Icon(
+                                  Icons.close_rounded,
+                                  size: 13,
+                                  color: theme.textTertiary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      TactilePressable(
+                        onTap: () => _addTagDialog(theme),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: theme.textPrimary,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Text(
+                            '+ TAG',
+                            style: theme.monoStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                              color: theme.bgPrimary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+
+                  if (lowerType == 'note') ...[
+                    const NothingDotDivider(),
+                    const SizedBox(height: 14),
+                    Text(
+                      'NOTES',
+                      style: theme.monoStyle(
+                        fontSize: 10.5,
+                        color: theme.textTertiary,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    if (_isEditing)
+                      TextField(
+                        controller: _contentCtrl,
+                        maxLines: null,
+                        minLines: 6,
+                        style: theme.bodyStyle(
+                          fontSize: 15,
+                          color: theme.textPrimary,
+                        ),
+                        decoration: InputDecoration(
+                          filled: true,
+                          fillColor: theme.bgCard,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                      )
+                    else
+                      NothingCard(
+                        padding: const EdgeInsets.all(16),
+                        child: SelectableText(
+                          _item.content,
+                          style: theme.bodyStyle(
+                            fontSize: 14.5,
+                            color: theme.textPrimary,
+                            height: 1.6,
+                          ),
+                        ),
+                      ),
+                  ],
+
+                  if (_relatedItems.isNotEmpty) ...[
+                    const SizedBox(height: 22),
+                    const NothingDotDivider(),
+                    const SizedBox(height: 14),
+                    Text(
+                      'RELATED IN VAULT',
+                      style: theme.monoStyle(
+                        fontSize: 10.5,
+                        color: theme.textTertiary,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    ..._relatedItems.map(
+                      (rel) => Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: TactilePressable(
+                          onTap: () => Navigator.pushReplacement(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => ItemDetailScreen(item: rel),
+                            ),
+                          ),
+                          child: NothingCard(
+                            padding: const EdgeInsets.all(14),
+                            borderRadius: 16,
+                            child: Row(
+                              children: [
+                                Icon(
+                                  VoidDesign.getTypeIcon(rel.type),
+                                  size: 16,
+                                  color: theme.textSecondary,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    rel.title.isNotEmpty
+                                        ? rel.title
+                                        : rel.content,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.headingStyle(fontSize: 14),
+                                  ),
+                                ),
+                                Icon(
+                                  Icons.chevron_right_rounded,
+                                  size: 18,
+                                  color: theme.textTertiary,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
           ],
-        ],
+        ),
       ),
     );
   }
 
   Widget _buildHeroMedia(VoidTheme theme, String lowerType) {
-    final pathOrUrl = lowerType == 'image' ? _item.content : (_item.imageUrl ?? '');
+    final pathOrUrl =
+        lowerType == 'image' ? _item.content : (_item.imageUrl ?? '');
     if (pathOrUrl.isEmpty) return const SizedBox.shrink();
 
     final isRemote = pathOrUrl.startsWith('http');
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
-      child: SizedBox(
-        height: 220,
-        width: double.infinity,
-        child: isRemote
-            ? CachedNetworkImage(
-                imageUrl: pathOrUrl,
-                fit: BoxFit.cover,
-                errorWidget: (_, _, _) => Container(color: theme.bgSurface),
-              )
-            : (File(pathOrUrl).existsSync()
-                ? Image.file(File(pathOrUrl), fit: BoxFit.cover)
-                : Container(
-                    color: theme.bgSurface,
-                    child: Icon(
-                      Icons.broken_image_outlined,
-                      color: theme.textMuted,
-                    ),
-                  )),
+    return NothingCard(
+      borderRadius: 20,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(19),
+        child: SizedBox(
+          height: 210,
+          width: double.infinity,
+          child: isRemote
+              ? CachedNetworkImage(
+                  imageUrl: pathOrUrl,
+                  fit: BoxFit.cover,
+                  errorWidget: (_, _, _) => Container(color: theme.bgSurface),
+                )
+              : (File(pathOrUrl).existsSync()
+                  ? Image.file(File(pathOrUrl), fit: BoxFit.cover)
+                  : Container(
+                      color: theme.bgSurface,
+                      child: Icon(
+                        Icons.broken_image_outlined,
+                        color: theme.textMuted,
+                      ),
+                    )),
+        ),
       ),
     );
   }
@@ -776,18 +865,39 @@ class _ShareOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Container(
-        padding: const EdgeInsets.all(9),
-        decoration: BoxDecoration(
-          color: theme.bgSurface,
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Icon(icon, size: 19, color: theme.accent),
-      ),
-      title: Text(title, style: theme.headingStyle(fontSize: 14.5)),
+    return TactilePressable(
       onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(9),
+              decoration: BoxDecoration(
+                color: theme.bgSurface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: theme.borderSubtle),
+              ),
+              child: Icon(icon, size: 18, color: theme.textPrimary),
+            ),
+            const SizedBox(width: 14),
+            Text(
+              title,
+              style: theme.monoStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: theme.textPrimary,
+              ),
+            ),
+            const Spacer(),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 18,
+              color: theme.textTertiary,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

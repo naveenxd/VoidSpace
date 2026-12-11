@@ -23,25 +23,21 @@ class VoidSnackBar {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
           decoration: BoxDecoration(
             color: theme.bgElevated,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: isError ? theme.danger.withValues(alpha: 0.6) : theme.borderMedium,
-              width: 1,
+              color: isError ? theme.accent : theme.borderMedium,
+              width: 1.2,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: theme.isDark ? 0.45 : 0.12),
-                blurRadius: 18,
-                offset: const Offset(0, 8),
-              ),
-            ],
           ),
           child: Row(
             children: [
-              Icon(
-                isError ? Icons.error_outline_rounded : (icon ?? Icons.check_circle_outline_rounded),
-                color: isError ? theme.danger : theme.accent,
-                size: 20,
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: isError ? theme.accent : theme.textPrimary,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/void_theme.dart';
+import '../widgets/nothing_widgets.dart';
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
@@ -10,85 +11,109 @@ class AboutScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: theme.bgPrimary,
-      appBar: AppBar(
-        backgroundColor: theme.bgPrimary,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: theme.textPrimary),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text('About VoidSpace', style: theme.headingStyle(fontSize: 17)),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-        children: [
-          Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: theme.bgCard,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: theme.borderSubtle),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+              child: Row(
+                children: [
+                  NothingCircleButton(
+                    icon: Icons.arrow_back_rounded,
+                    tooltip: 'Back',
+                    onTap: () => Navigator.pop(context),
+                  ),
+                  const SizedBox(width: 14),
+                  NothingDotMatrixText(
+                    'ABOUT',
+                    dotSize: 2.2,
+                    dotSpacing: 0.8,
+                    charSpacing: 3.5,
+                    color: theme.textPrimary,
+                  ),
+                ],
+              ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: theme.accentSoft,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    'VERSION 1.1.0 · REVIVAL',
-                    style: theme.monoStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w600,
-                      color: theme.accent,
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                children: [
+                  NothingCard(
+                    showDotGrid: true,
+                    padding: const EdgeInsets.all(22),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: 7,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: theme.accent,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              'V1.1.0 · OFFLINE VAULT',
+                              style: theme.monoStyle(
+                                fontSize: 10,
+                                color: theme.textTertiary,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
+                        NothingDotMatrixText(
+                          'VOIDSPACE',
+                          dotSize: 2.8,
+                          dotSpacing: 0.9,
+                          charSpacing: 4.0,
+                          color: theme.textPrimary,
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          'An offline-first personal knowledge vault designed for calm capture, local semantic discovery, and zero cloud lock-in.',
+                          style: theme.bodyStyle(
+                            fontSize: 14,
+                            color: theme.textSecondary,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ),
-                const SizedBox(height: 16),
-                Text('VoidSpace', style: theme.displayStyle(fontSize: 34)),
-                const SizedBox(height: 10),
-                Text(
-                  'An offline-first personal knowledge vault designed for calm capture, local semantic discovery, and zero cloud lock-in.',
-                  style: theme.bodyStyle(
-                    fontSize: 14.5,
-                    color: theme.textSecondary,
+                  const SizedBox(height: 16),
+                  const NothingDotDivider(),
+                  const SizedBox(height: 16),
+                  _InfoCard(
+                    theme: theme,
+                    icon: Icons.memory_rounded,
+                    title: 'On-Device Neural Search',
+                    body:
+                        'Powered by a local ONNX embedding model and cosine similarity index so your private thoughts stay on your hardware.',
                   ),
-                ),
-              ],
+                  const SizedBox(height: 10),
+                  _InfoCard(
+                    theme: theme,
+                    icon: Icons.storage_rounded,
+                    title: 'Local-First Storage',
+                    body:
+                        'All notes, links, tags, and embeddings are stored in local Hive boxes with portable JSON export and import.',
+                  ),
+                  const SizedBox(height: 10),
+                  _InfoCard(
+                    theme: theme,
+                    icon: Icons.fingerprint_rounded,
+                    title: 'Biometric Protection',
+                    body:
+                        'Optional hardware-backed biometric and device credential lock keeps your vault private.',
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 16),
-          _InfoCard(
-            theme: theme,
-            icon: Icons.memory_rounded,
-            title: 'On-Device Neural Search',
-            body:
-                'Powered by a local ONNX embedding model and cosine similarity index so your private thoughts stay on your hardware.',
-          ),
-          const SizedBox(height: 12),
-          _InfoCard(
-            theme: theme,
-            icon: Icons.storage_rounded,
-            title: 'Local-First Storage',
-            body:
-                'All notes, links, tags, and embeddings are stored in local Hive boxes with portable JSON export and import.',
-          ),
-          const SizedBox(height: 12),
-          _InfoCard(
-            theme: theme,
-            icon: Icons.fingerprint_rounded,
-            title: 'Biometric Protection',
-            body:
-                'Optional hardware-backed biometric and device credential lock keeps your vault private.',
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -109,13 +134,8 @@ class _InfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: theme.bgCard,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: theme.borderSubtle),
-      ),
+    return NothingCard(
+      padding: const EdgeInsets.all(16),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -124,17 +144,18 @@ class _InfoCard extends StatelessWidget {
             decoration: BoxDecoration(
               color: theme.bgSurface,
               borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: theme.borderSubtle),
             ),
-            child: Icon(icon, size: 20, color: theme.accent),
+            child: Icon(icon, size: 18, color: theme.textPrimary),
           ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: theme.headingStyle(fontSize: 15)),
+                Text(title, style: theme.headingStyle(fontSize: 14.5)),
                 const SizedBox(height: 4),
-                Text(body, style: theme.bodyStyle(fontSize: 13.5)),
+                Text(body, style: theme.bodyStyle(fontSize: 13)),
               ],
             ),
           ),

@@ -225,7 +225,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Capture to Vault'), findsOneWidget);
+    expect(find.bySemanticsLabel('CAPTURE'), findsWidgets);
     await captureShot(tester, captureKey, 'capture_sheet_dark.png');
 
     // 7. Item Detail Screen

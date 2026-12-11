@@ -665,17 +665,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     return Scaffold(
       backgroundColor: theme.bgPrimary,
-      appBar: AppBar(
-        backgroundColor: theme.bgPrimary,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: theme.textPrimary),
-          onPressed: () => Navigator.pop(context),
+      body: SafeArea(
+        child: Column(
+          children: [
+            if (!widget.embedded)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+                child: Row(
+                  children: [
+                    NothingCircleButton(
+                      icon: Icons.arrow_back_rounded,
+                      tooltip: 'Back',
+                      onTap: () => Navigator.pop(context),
+                    ),
+                    const SizedBox(width: 14),
+                    NothingDotMatrixText(
+                      'STUDIO',
+                      dotSize: 2.2,
+                      dotSpacing: 0.8,
+                      charSpacing: 3.5,
+                      color: theme.textPrimary,
+                    ),
+                  ],
+                ),
+              ),
+            Expanded(child: body),
+          ],
         ),
-        title: Text('Studio', style: theme.headingStyle(fontSize: 18)),
       ),
-      body: body,
     );
   }
 }
