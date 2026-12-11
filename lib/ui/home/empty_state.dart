@@ -34,10 +34,12 @@ class EmptyState extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
-            Text(
-              'MIND IS EMPTY',
-              textAlign: TextAlign.center,
-              style: theme.displayStyle(fontSize: 22, letterSpacing: 2.0),
+            NothingDotMatrixText(
+              'MIND EMPTY',
+              dotSize: 2.8,
+              dotSpacing: 1.0,
+              charSpacing: 4.5,
+              color: theme.textPrimary,
             ),
             const SizedBox(height: 10),
             Text(

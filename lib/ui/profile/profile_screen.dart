@@ -292,6 +292,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
         // Identity Card
         NothingCard(
+          showDotGrid: true,
           padding: const EdgeInsets.all(18),
           child: Row(
             children: [
@@ -389,6 +390,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
         // Vault Breakdown Card
         NothingCard(
+          showDotGrid: true,
           padding: const EdgeInsets.all(18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

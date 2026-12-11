@@ -6,6 +6,7 @@ import '../../services/security_service.dart';
 import '../home/home_screen.dart';
 import '../onboarding/onboarding_screen.dart';
 import '../theme/void_theme.dart';
+import '../widgets/nothing_widgets.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -161,11 +162,14 @@ class _SplashScreenState extends State<SplashScreen>
                 },
               ),
               const SizedBox(height: 28),
-              Text(
-                'VoidSpace',
-                style: theme.displayStyle(fontSize: 36),
+              NothingDotMatrixText(
+                'VOIDSPACE',
+                dotSize: 3.0,
+                dotSpacing: 1.0,
+                charSpacing: 4.5,
+                color: theme.textPrimary,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               Text(
                 'Quiet offline knowledge vault',
                 style: theme.bodyStyle(

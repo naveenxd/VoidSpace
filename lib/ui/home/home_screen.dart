@@ -218,13 +218,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                   ),
                                   const SizedBox(width: 10),
                                   Expanded(
-                                    child: Text(
-                                      'VOIDSPACE',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: theme.displayStyle(
-                                        fontSize: 20,
-                                        letterSpacing: 2.0,
+                                    child: Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: NothingDotMatrixText(
+                                        'VOIDSPACE',
+                                        dotSize: 2.2,
+                                        dotSpacing: 0.8,
+                                        charSpacing: 3.5,
+                                        color: theme.textPrimary,
                                       ),
                                     ),
                                   ),
@@ -275,6 +276,130 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                               ),
                             )
                           else ...[
+                            // Nothing OS Essential Widget Strip (Dot-Grid + Dot-Matrix Counter + Revisit)
+                            SliverToBoxAdapter(
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(16, 2, 16, 12),
+                                child: IntrinsicHeight(
+                                  child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    children: [
+                                      Expanded(
+                                        flex: 4,
+                                        child: NothingCard(
+                                          showDotGrid: true,
+                                          padding: const EdgeInsets.all(14),
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              Row(
+                                                children: [
+                                                  Container(
+                                                    width: 6,
+                                                    height: 6,
+                                                    decoration: BoxDecoration(
+                                                      shape: BoxShape.circle,
+                                                      color: isSemanticReady
+                                                          ? theme.accent
+                                                          : theme.textTertiary,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 6),
+                                                  Text(
+                                                    isSemanticReady
+                                                        ? 'NEURAL'
+                                                        : 'LOCAL',
+                                                    style: theme.monoStyle(
+                                                      fontSize: 9.5,
+                                                      color: theme.textTertiary,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                              const SizedBox(height: 10),
+                                              NothingDotMatrixText(
+                                                controller.totalCount
+                                                    .toString()
+                                                    .padLeft(2, '0'),
+                                                dotSize: 3.0,
+                                                dotSpacing: 1.0,
+                                                charSpacing: 4.0,
+                                                color: theme.textPrimary,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                      if (controller.rediscoverItems.isNotEmpty) ...[
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          flex: 7,
+                                          child: GestureDetector(
+                                            onTap: () => _openDetail(
+                                              controller.rediscoverItems.first,
+                                            ),
+                                            child: NothingCard(
+                                              showDotGrid: true,
+                                              padding: const EdgeInsets.all(14),
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment.spaceBetween,
+                                                children: [
+                                                  Row(
+                                                    children: [
+                                                      Icon(
+                                                        Icons.history_rounded,
+                                                        size: 13,
+                                                        color: theme.accent,
+                                                      ),
+                                                      const SizedBox(width: 5),
+                                                      Text(
+                                                        'REVISIT',
+                                                        style: theme.monoStyle(
+                                                          fontSize: 9.5,
+                                                          color: theme.accent,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  const SizedBox(height: 8),
+                                                  Text(
+                                                    controller.rediscoverItems
+                                                            .first
+                                                            .title
+                                                            .isNotEmpty
+                                                        ? controller
+                                                            .rediscoverItems
+                                                            .first
+                                                            .title
+                                                        : controller
+                                                            .rediscoverItems
+                                                            .first
+                                                            .content,
+                                                    maxLines: 2,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: theme.headingStyle(
+                                                      fontSize: 13.5,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+
                             // Nothing OS Pill Filter Rail
                             SliverToBoxAdapter(
                               child: SizedBox(

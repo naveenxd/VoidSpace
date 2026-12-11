@@ -171,7 +171,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('MIND IS EMPTY'), findsOneWidget);
+    expect(find.bySemanticsLabel('MIND EMPTY'), findsOneWidget);
     await captureShot(tester, emptyKey, 'home_empty_dark.png');
 
     // 3. Seeded Home Vault (Dark & Light)
@@ -184,7 +184,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('VOIDSPACE'), findsOneWidget);
+    expect(find.bySemanticsLabel('VOIDSPACE'), findsOneWidget);
     expect(find.text('Local-First Software: You Own Your Data'), findsWidgets);
     await captureShot(tester, homeKey, 'home_vault_dark.png');
 
