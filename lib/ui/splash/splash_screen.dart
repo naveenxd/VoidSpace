@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../data/stores/preferences_store.dart';
 import '../../data/stores/void_store.dart';
@@ -17,25 +18,30 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
-  late AnimationController _pulseController;
+  late AnimationController _orbController;
   double _progress = 0.0;
   String _status = 'INITIALIZING VAULT';
   bool _needsRetry = false;
   bool _needsAuth = false;
 
+  bool _hiveReady = false;
+  bool _prefsReady = false;
+  bool _neuralReady = false;
+  bool _authReady = false;
+
   @override
   void initState() {
     super.initState();
-    _pulseController = AnimationController(
+    _orbController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1800),
-    )..repeat(reverse: true);
+      duration: const Duration(milliseconds: 1600),
+    )..repeat();
     _runBootSequence();
   }
 
   @override
   void dispose() {
-    _pulseController.dispose();
+    _orbController.dispose();
     super.dispose();
   }
 
@@ -44,43 +50,55 @@ class _SplashScreenState extends State<SplashScreen>
     setState(() {
       _needsRetry = false;
       _needsAuth = false;
-      _progress = 0.15;
+      _hiveReady = false;
+      _prefsReady = false;
+      _neuralReady = false;
+      _authReady = false;
+      _progress = 0.12;
       _status = 'INITIALIZING VAULT';
     });
 
     try {
       await VoidStore.init();
+      if (!mounted) return;
+      setState(() {
+        _hiveReady = true;
+        _progress = 0.32;
+      });
+
       await PreferencesStore.init();
       if (!mounted) return;
-
       setState(() {
-        _progress = 0.50;
+        _prefsReady = true;
+        _progress = 0.52;
         _status = 'LOADING NEURAL ENGINE';
       });
 
       try {
         await EmbeddingService.init();
+        _neuralReady = true;
       } catch (e) {
         debugPrint('Splash: EmbeddingService init skipped: $e');
       }
       if (!mounted) return;
 
       setState(() {
-        _progress = 0.85;
+        _progress = 0.80;
         _status = 'VERIFYING INTEGRITY';
       });
-      await Future.delayed(const Duration(milliseconds: 220));
+      await Future.delayed(const Duration(milliseconds: 180));
       if (!mounted) return;
 
       final isLocked = await SecurityService.isLockEnabled();
       if (isLocked) {
         setState(() {
           _needsAuth = true;
-          _status = 'AUTHENTICATION REQUIRED';
+          _status = 'AUTH REQUIRED';
         });
         final ok = await SecurityService.authenticate();
         if (!mounted) return;
         if (!ok) {
+          _orbController.stop();
           setState(() {
             _needsRetry = true;
             _status = 'VAULT LOCKED';
@@ -90,27 +108,29 @@ class _SplashScreenState extends State<SplashScreen>
       }
 
       setState(() {
+        _authReady = true;
         _progress = 1.0;
         _status = 'VAULT ONLINE';
       });
-      await Future.delayed(const Duration(milliseconds: 200));
+      await Future.delayed(const Duration(milliseconds: 180));
       if (!mounted) return;
 
       final doneOnboarding = PreferencesStore.isOnboardingComplete;
       Navigator.of(context).pushReplacement(
         PageRouteBuilder(
-          transitionDuration: const Duration(milliseconds: 420),
+          transitionDuration: const Duration(milliseconds: 300),
           pageBuilder: (_, _, _) =>
               doneOnboarding ? const HomeScreen() : const OnboardingScreen(),
           transitionsBuilder: (_, anim, _, child) =>
               FadeTransition(opacity: anim, child: child),
         ),
       );
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
+      _orbController.stop();
       setState(() {
         _needsRetry = true;
-        _status = 'INITIALIZATION FAILED';
+        _status = 'INIT FAILED';
       });
     }
   }
@@ -123,104 +143,177 @@ class _SplashScreenState extends State<SplashScreen>
       backgroundColor: theme.bgPrimary,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 32),
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Spacer(flex: 2),
-              AnimatedBuilder(
-                animation: _pulseController,
-                builder: (context, _) {
-                  final glow = 0.08 + (_pulseController.value * 0.10);
-                  return Container(
-                    width: 88,
-                    height: 88,
+              // Top telemetry bar
+              Row(
+                children: [
+                  Container(
+                    width: 6,
+                    height: 6,
                     decoration: BoxDecoration(
-                      color: theme.bgCard,
-                      borderRadius: BorderRadius.circular(26),
-                      border: Border.all(
-                        color: theme.accent.withValues(alpha: 0.45),
-                        width: 1.5,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: theme.accent.withValues(alpha: glow),
-                          blurRadius: 32,
-                          spreadRadius: 4,
-                        ),
-                      ],
+                      shape: BoxShape.circle,
+                      color: theme.accent,
                     ),
-                    child: Center(
-                      child: CustomPaint(
-                        size: const Size(42, 42),
-                        painter: _VoidEmblemPainter(
-                          primary: theme.accent,
-                          secondary: theme.saffron,
-                        ),
-                      ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'VOIDSPACE // BOOT',
+                    style: theme.monoStyle(
+                      fontSize: 10.5,
+                      color: theme.textTertiary,
                     ),
-                  );
-                },
+                  ),
+                  const Spacer(),
+                  Text(
+                    'V1.1.0',
+                    style: theme.monoStyle(
+                      fontSize: 10.5,
+                      color: theme.textMuted,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 28),
-              NothingDotMatrixText(
-                'VOIDSPACE',
-                dotSize: 3.0,
-                dotSpacing: 1.0,
-                charSpacing: 4.5,
-                color: theme.textPrimary,
-              ),
-              const SizedBox(height: 10),
-              Text(
-                'Quiet offline knowledge vault',
-                style: theme.bodyStyle(
-                  fontSize: 14,
-                  color: theme.textSecondary,
+
+              const Spacer(flex: 2),
+
+              // Unboxed Glyph Orbital Ring + Dot-Matrix Wordmark
+              Center(
+                child: AnimatedBuilder(
+                  animation: _orbController,
+                  builder: (context, _) {
+                    return CustomPaint(
+                      size: const Size(84, 84),
+                      painter: _BootOrbPainter(
+                        progress: _orbController.value,
+                        paused: _needsRetry,
+                        baseColor: theme.textPrimary,
+                        mutedColor: theme.borderMedium,
+                        accentColor: theme.accent,
+                      ),
+                    );
+                  },
                 ),
               ),
+              const SizedBox(height: 36),
+              Center(
+                child: NothingDotMatrixText(
+                  'VOIDSPACE',
+                  dotSize: 3.3,
+                  dotSpacing: 1.1,
+                  charSpacing: 4.5,
+                  color: theme.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Center(
+                child: Text(
+                  'Offline knowledge vault',
+                  style: theme.bodyStyle(
+                    fontSize: 14,
+                    color: theme.textTertiary,
+                  ),
+                ),
+              ),
+
               const Spacer(flex: 2),
-              if (_needsRetry)
+
+              // Diagnostic boot checklist
+              _BootLine(
+                theme: theme,
+                index: '01',
+                label: 'HIVE STORAGE',
+                ready: _hiveReady,
+              ),
+              const SizedBox(height: 6),
+              _BootLine(
+                theme: theme,
+                index: '02',
+                label: 'PREFERENCES',
+                ready: _prefsReady,
+              ),
+              const SizedBox(height: 6),
+              _BootLine(
+                theme: theme,
+                index: '03',
+                label: 'NEURAL ENGINE',
+                ready: _neuralReady,
+              ),
+              const SizedBox(height: 6),
+              _BootLine(
+                theme: theme,
+                index: '04',
+                label: 'SECURITY',
+                ready: _authReady,
+              ),
+              const SizedBox(height: 20),
+
+              if (_needsRetry) ...[
                 SizedBox(
                   width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: _runBootSequence,
-                    icon: Icon(
-                      _needsAuth ? Icons.fingerprint_rounded : Icons.refresh_rounded,
-                      size: 18,
-                    ),
-                    label: Text(_needsAuth ? 'Unlock Vault' : 'Retry'),
+                  height: 50,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      _orbController.repeat();
+                      _runBootSequence();
+                    },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: theme.accent,
+                      backgroundColor:
+                          _needsAuth ? theme.textPrimary : theme.accent,
                       foregroundColor:
-                          theme.isDark ? Colors.black : Colors.white,
+                          _needsAuth ? theme.bgPrimary : Colors.white,
                       elevation: 0,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+                      shape: const StadiumBorder(),
+                    ),
+                    child: Text(
+                      _needsAuth ? 'UNLOCK VAULT' : 'RETRY BOOT',
+                      style: theme.monoStyle(
+                        fontSize: 12,
+                        color: _needsAuth ? theme.bgPrimary : Colors.white,
                       ),
                     ),
                   ),
-                )
-              else
-                Column(
-                  children: [
-                    NothingSegmentedBar(
-                      progress: _progress,
-                      segments: 24,
-                      height: 8,
-                      fillColor: theme.textPrimary,
+                ),
+                const SizedBox(height: 10),
+                Center(
+                  child: Text(
+                    '[$_status]',
+                    style: theme.monoStyle(
+                      fontSize: 10.5,
+                      color: theme.accent,
                     ),
-                    const SizedBox(height: 14),
+                  ),
+                ),
+              ] else ...[
+                NothingSegmentedBar(
+                  progress: _progress,
+                  segments: 24,
+                  height: 8,
+                  fillColor: theme.textPrimary,
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
                     Text(
                       '[$_status]',
                       style: theme.monoStyle(
                         fontSize: 10.5,
                         color: theme.textTertiary,
-                        letterSpacing: 1.4,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      '${(_progress * 100).round()}%',
+                      style: theme.monoStyle(
+                        fontSize: 10.5,
+                        color: theme.textSecondary,
                       ),
                     ),
                   ],
                 ),
-              const SizedBox(height: 16),
+              ],
             ],
           ),
         ),
@@ -229,38 +322,102 @@ class _SplashScreenState extends State<SplashScreen>
   }
 }
 
-class _VoidEmblemPainter extends CustomPainter {
-  final Color primary;
-  final Color secondary;
+class _BootLine extends StatelessWidget {
+  final VoidTheme theme;
+  final String index;
+  final String label;
+  final bool ready;
 
-  _VoidEmblemPainter({required this.primary, required this.secondary});
+  const _BootLine({
+    required this.theme,
+    required this.index,
+    required this.label,
+    required this.ready,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Text(
+          '$index  $label',
+          style: theme.monoStyle(
+            fontSize: 10.5,
+            color: ready ? theme.textSecondary : theme.textMuted,
+          ),
+        ),
+        const Spacer(),
+        Text(
+          ready ? '[OK]' : '[..]',
+          style: theme.monoStyle(
+            fontSize: 10.5,
+            color: ready ? theme.textPrimary : theme.textMuted,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _BootOrbPainter extends CustomPainter {
+  final double progress;
+  final bool paused;
+  final Color baseColor;
+  final Color mutedColor;
+  final Color accentColor;
+
+  _BootOrbPainter({
+    required this.progress,
+    required this.paused,
+    required this.baseColor,
+    required this.mutedColor,
+    required this.accentColor,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    final outerPaint = Paint()
-      ..color = primary
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.2;
+    final radius = size.width / 2 - 6;
+    const dotCount = 20;
 
-    final innerPaint = Paint()
-      ..color = secondary
-      ..style = PaintingStyle.fill;
+    if (paused) {
+      for (int i = 0; i < dotCount; i++) {
+        final angle = (2 * math.pi * i) / dotCount - math.pi / 2;
+        final pos = Offset(
+          center.dx + radius * math.cos(angle),
+          center.dy + radius * math.sin(angle),
+        );
+        canvas.drawCircle(pos, 2.2, Paint()..color = accentColor);
+      }
+      canvas.drawCircle(center, 4.0, Paint()..color = accentColor);
+      return;
+    }
 
-    // Outer architectural diamond
-    final path = Path()
-      ..moveTo(center.dx, 2)
-      ..lineTo(size.width - 2, center.dy)
-      ..lineTo(center.dx, size.height - 2)
-      ..lineTo(2, center.dy)
-      ..close();
-    canvas.drawPath(path, outerPaint);
-
-    // Inner core circle
-    canvas.drawCircle(center, 5.5, innerPaint);
+    final head = (progress * dotCount) % dotCount;
+    for (int i = 0; i < dotCount; i++) {
+      final angle = (2 * math.pi * i) / dotCount - math.pi / 2;
+      final pos = Offset(
+        center.dx + radius * math.cos(angle),
+        center.dy + radius * math.sin(angle),
+      );
+      final dist = (head - i + dotCount) % dotCount;
+      if (dist < 1.0) {
+        canvas.drawCircle(pos, 3.2, Paint()..color = accentColor);
+      } else if (dist < 6.0) {
+        final alpha = 1.0 - (dist / 6.0) * 0.78;
+        canvas.drawCircle(
+          pos,
+          2.4,
+          Paint()..color = baseColor.withValues(alpha: alpha),
+        );
+      } else {
+        canvas.drawCircle(pos, 1.6, Paint()..color = mutedColor);
+      }
+    }
+    canvas.drawCircle(center, 3.0, Paint()..color = mutedColor);
   }
 
   @override
-  bool shouldRepaint(covariant _VoidEmblemPainter oldDelegate) =>
-      oldDelegate.primary != primary || oldDelegate.secondary != secondary;
+  bool shouldRepaint(covariant _BootOrbPainter oldDelegate) =>
+      oldDelegate.progress != progress || oldDelegate.paused != paused;
 }
