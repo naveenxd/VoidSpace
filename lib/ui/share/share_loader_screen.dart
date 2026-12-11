@@ -2,10 +2,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../data/models/void_item.dart';
 import '../../data/stores/void_store.dart';
-import '../../services/ai_service.dart';
-import '../../services/embedding_service.dart';
+import '../../services/background_enricher.dart';
 import '../../services/haptic_service.dart';
-import '../../services/link_metadata_service.dart';
 import '../../services/share_bridge.dart';
 import '../theme/void_theme.dart';
 import '../widgets/nothing_widgets.dart';
@@ -43,20 +41,17 @@ class _ShareLoaderScreenState extends State<ShareLoaderScreen>
   Future<void> _processShare() async {
     try {
       await VoidStore.init();
-      try {
-        await EmbeddingService.init();
-      } catch (_) {}
 
       final sharedText = await ShareBridge.getSharedText();
       final sharedFile = await ShareBridge.getSharedFile();
 
-      VoidItem? item;
+      bool saved = false;
       if (sharedFile != null) {
         final mime = sharedFile.mimeType ?? '';
         final type = mime.startsWith('image/')
             ? 'image'
             : (mime == 'application/pdf' ? 'pdf' : 'document');
-        item = VoidItem(
+        final item = VoidItem(
           id: DateTime.now().millisecondsSinceEpoch.toString(),
           type: type,
           content: sharedFile.path,
@@ -65,40 +60,17 @@ class _ShareLoaderScreenState extends State<ShareLoaderScreen>
           createdAt: DateTime.now(),
           tags: [type],
         );
+        await BackgroundEnricher.captureMedia(item);
+        saved = true;
       } else if (sharedText != null && sharedText.trim().isNotEmpty) {
         final text = sharedText.trim();
         final isLink =
             text.startsWith('http://') || text.startsWith('https://');
-        if (isLink) {
-          try {
-            item = await LinkMetadataService.fetch(text)
-                .timeout(const Duration(seconds: 15));
-          } catch (_) {
-            item = VoidItem.fallback(text, type: 'link');
-          }
-        } else {
-          try {
-            final ai = await AIService.analyze(text.split('\n').first, text)
-                .timeout(const Duration(seconds: 15));
-            item = VoidItem(
-              id: DateTime.now().millisecondsSinceEpoch.toString(),
-              type: 'note',
-              content: text,
-              title: ai.title,
-              summary: ai.summary,
-              tldr: ai.tldr,
-              createdAt: DateTime.now(),
-              tags: ai.tags,
-              embedding: ai.embedding,
-            );
-          } catch (_) {
-            item = VoidItem.fallback(text, type: 'note');
-          }
-        }
+        await BackgroundEnricher.captureTextOrLink(text, isLink: isLink);
+        saved = true;
       }
 
-      if (item != null) {
-        await VoidStore.add(item);
+      if (saved) {
         HapticService.success();
         if (mounted) {
           _orbController.stop();

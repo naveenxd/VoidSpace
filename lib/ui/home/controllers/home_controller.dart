@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:void_space/app/feature_flags.dart';
 import 'package:void_space/data/models/void_item.dart';
 import 'package:void_space/data/stores/void_store.dart';
+import 'package:void_space/services/background_enricher.dart';
 import 'package:void_space/services/haptic_service.dart';
 import 'package:void_space/services/rag_service.dart';
 import 'package:void_space/ui/widgets/void_dialog.dart';
@@ -89,8 +91,19 @@ class HomeController extends ChangeNotifier {
   String _currentQuery = '';
   String get currentQuery => _currentQuery;
 
+  StreamSubscription<String>? _enrichmentSub;
+
   HomeController() {
     _load();
+    _enrichmentSub = BackgroundEnricher.updates.listen((_) {
+      _load();
+    });
+  }
+
+  @override
+  void dispose() {
+    _enrichmentSub?.cancel();
+    super.dispose();
   }
 
   Future<void> _load() async {
