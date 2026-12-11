@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Nothing OS monochrome + Nothing Red (#D71921) design tokens.
+/// Nothing Design System tokens (dominikmartn/nothing-design-skill).
 class VoidTheme {
   /// Set to true in offline/headless tests to avoid google_fonts asset errors.
   static bool useSystemFonts = false;
@@ -15,6 +15,7 @@ class VoidTheme {
   final Color saffron;
   final Color saffronSoft;
   final Color danger;
+  final Color success;
   final Color textPrimary;
   final Color textSecondary;
   final Color textTertiary;
@@ -33,6 +34,7 @@ class VoidTheme {
     required this.saffron,
     required this.saffronSoft,
     required this.danger,
+    required this.success,
     required this.textPrimary,
     required this.textSecondary,
     required this.textTertiary,
@@ -51,52 +53,54 @@ class VoidTheme {
 
   static const Color nothingRed = Color(0xFFD71921);
 
-  /// Nothing OS Dark: True #000000 void, matte #121212 cards, #D71921 red.
+  /// Dark Mode: OLED #000000, #111111 surface, #1A1A1A raised, #222222/#333333 borders.
   static final VoidTheme dark = VoidTheme(
     bgPrimary: const Color(0xFF000000),
-    bgSurface: const Color(0xFF0C0C0C),
-    bgCard: const Color(0xFF121212),
+    bgSurface: const Color(0xFF1A1A1A),
+    bgCard: const Color(0xFF111111),
     bgElevated: const Color(0xFF1A1A1A),
     accent: nothingRed,
-    accentSoft: nothingRed.withValues(alpha: 0.14),
-    saffron: nothingRed,
-    saffronSoft: nothingRed.withValues(alpha: 0.14),
+    accentSoft: nothingRed.withValues(alpha: 0.15),
+    saffron: const Color(0xFFD4A843),
+    saffronSoft: const Color(0xFFD4A843).withValues(alpha: 0.15),
     danger: nothingRed,
+    success: const Color(0xFF4A9E5C),
     textPrimary: const Color(0xFFFFFFFF),
-    textSecondary: const Color(0xFFA0A0A0),
-    textTertiary: const Color(0xFF6B6B6B),
-    textMuted: const Color(0xFF424242),
+    textSecondary: const Color(0xFFE8E8E8),
+    textTertiary: const Color(0xFF999999),
+    textMuted: const Color(0xFF666666),
     borderSubtle: const Color(0xFF222222),
     borderMedium: const Color(0xFF333333),
     brightness: Brightness.dark,
   );
 
-  /// Nothing OS Light: Crisp #F4F4F4 paper, #FFFFFF cards, #D71921 red.
+  /// Light Mode: Printed technical manual (#F5F5F5 paper, #FFFFFF cards).
   static final VoidTheme light = VoidTheme(
-    bgPrimary: const Color(0xFFF4F4F4),
-    bgSurface: const Color(0xFFEAEAEA),
+    bgPrimary: const Color(0xFFF5F5F5),
+    bgSurface: const Color(0xFFF0F0F0),
     bgCard: const Color(0xFFFFFFFF),
     bgElevated: const Color(0xFFFFFFFF),
     accent: nothingRed,
-    accentSoft: nothingRed.withValues(alpha: 0.10),
-    saffron: nothingRed,
-    saffronSoft: nothingRed.withValues(alpha: 0.10),
+    accentSoft: nothingRed.withValues(alpha: 0.12),
+    saffron: const Color(0xFFD4A843),
+    saffronSoft: const Color(0xFFD4A843).withValues(alpha: 0.12),
     danger: nothingRed,
-    textPrimary: const Color(0xFF0A0A0A),
-    textSecondary: const Color(0xFF555555),
-    textTertiary: const Color(0xFF848484),
-    textMuted: const Color(0xFFB5B5B5),
-    borderSubtle: const Color(0xFFE0E0E0),
-    borderMedium: const Color(0xFFC6C6C6),
+    success: const Color(0xFF4A9E5C),
+    textPrimary: const Color(0xFF000000),
+    textSecondary: const Color(0xFF1A1A1A),
+    textTertiary: const Color(0xFF666666),
+    textMuted: const Color(0xFF999999),
+    borderSubtle: const Color(0xFFE8E8E8),
+    borderMedium: const Color(0xFFCCCCCC),
     brightness: Brightness.light,
   );
 
   TextStyle displayStyle({
-    double fontSize = 28,
-    FontWeight fontWeight = FontWeight.w600,
+    double fontSize = 36,
+    FontWeight fontWeight = FontWeight.w500,
     Color? color,
     double height = 1.1,
-    double letterSpacing = 0.6,
+    double letterSpacing = -0.4,
   }) {
     if (useSystemFonts) {
       return TextStyle(
@@ -108,7 +112,7 @@ class VoidTheme {
         letterSpacing: letterSpacing,
       );
     }
-    return GoogleFonts.spaceMono(
+    return GoogleFonts.spaceGrotesk(
       fontSize: fontSize,
       fontWeight: fontWeight,
       color: color ?? textPrimary,
@@ -118,8 +122,8 @@ class VoidTheme {
   }
 
   TextStyle headingStyle({
-    double fontSize = 16,
-    FontWeight fontWeight = FontWeight.w600,
+    double fontSize = 18,
+    FontWeight fontWeight = FontWeight.w500,
     Color? color,
     double height = 1.25,
     double letterSpacing = -0.2,
@@ -133,7 +137,7 @@ class VoidTheme {
         letterSpacing: letterSpacing,
       );
     }
-    return GoogleFonts.plusJakartaSans(
+    return GoogleFonts.spaceGrotesk(
       fontSize: fontSize,
       fontWeight: fontWeight,
       color: color ?? textPrimary,
@@ -146,7 +150,7 @@ class VoidTheme {
     double fontSize = 14,
     FontWeight fontWeight = FontWeight.w400,
     Color? color,
-    double height = 1.45,
+    double height = 1.5,
   }) {
     if (useSystemFonts) {
       return TextStyle(
@@ -156,7 +160,7 @@ class VoidTheme {
         height: height,
       );
     }
-    return GoogleFonts.plusJakartaSans(
+    return GoogleFonts.spaceGrotesk(
       fontSize: fontSize,
       fontWeight: fontWeight,
       color: color ?? textSecondary,
@@ -166,7 +170,7 @@ class VoidTheme {
 
   TextStyle monoStyle({
     double fontSize = 11,
-    FontWeight fontWeight = FontWeight.w500,
+    FontWeight fontWeight = FontWeight.w400,
     Color? color,
     double letterSpacing = 0.8,
   }) {
@@ -179,7 +183,7 @@ class VoidTheme {
         letterSpacing: letterSpacing,
       );
     }
-    return GoogleFonts.jetBrainsMono(
+    return GoogleFonts.spaceMono(
       fontSize: fontSize,
       fontWeight: fontWeight,
       color: color ?? textTertiary,

@@ -15,7 +15,7 @@ class NothingCard extends StatelessWidget {
     super.key,
     required this.child,
     this.padding,
-    this.borderRadius = 22,
+    this.borderRadius = 16,
     this.selected = false,
     this.color,
     this.showDotGrid = false,
@@ -112,6 +112,44 @@ class NothingCircleButton extends StatelessWidget {
       ),
     );
     return tooltip != null ? Tooltip(message: tooltip!, child: btn) : btn;
+  }
+}
+
+/// Signature Nothing OS Segmented Progress Bar (square-ended blocks, 2px gaps).
+class NothingSegmentedBar extends StatelessWidget {
+  final double progress;
+  final int segments;
+  final double height;
+  final Color? fillColor;
+
+  const NothingSegmentedBar({
+    super.key,
+    required this.progress,
+    this.segments = 20,
+    this.height = 10,
+    this.fillColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = VoidTheme.of(context);
+    final clamped = progress.clamp(0.0, 1.0);
+    final filledCount = (clamped * segments).round();
+    final activeColor = fillColor ?? theme.textPrimary;
+    final emptyColor = theme.borderSubtle;
+
+    return Row(
+      children: List.generate(segments, (index) {
+        final isFilled = index < filledCount;
+        return Expanded(
+          child: Container(
+            height: height,
+            margin: EdgeInsets.only(right: index < segments - 1 ? 2 : 0),
+            color: isFilled ? activeColor : emptyColor,
+          ),
+        );
+      }),
+    );
   }
 }
 

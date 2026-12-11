@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Instant pointer-down scale feedback (100ms ease-out) for tactile surfaces.
+/// Mechanical ease-out opacity feedback (150ms, no scale/bounce per Nothing tokens).
 class TactilePressable extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
@@ -12,7 +12,7 @@ class TactilePressable extends StatefulWidget {
     required this.child,
     this.onTap,
     this.onLongPress,
-    this.pressedScale = 0.98,
+    this.pressedScale = 1.0,
   });
 
   @override
@@ -31,10 +31,10 @@ class _TactilePressableState extends State<TactilePressable> {
       onTapCancel: () => setState(() => _pressed = false),
       onTap: widget.onTap,
       onLongPress: widget.onLongPress,
-      child: AnimatedScale(
-        scale: _pressed ? widget.pressedScale : 1.0,
-        duration: const Duration(milliseconds: 100),
-        curve: Curves.easeOut,
+      child: AnimatedOpacity(
+        opacity: _pressed ? 0.72 : 1.0,
+        duration: const Duration(milliseconds: 150),
+        curve: const Cubic(0.25, 0.1, 0.25, 1.0),
         child: widget.child,
       ),
     );

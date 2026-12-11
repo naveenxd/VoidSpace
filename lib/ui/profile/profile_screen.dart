@@ -416,57 +416,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ],
               ),
               const SizedBox(height: 14),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: SizedBox(
-                  height: 8,
-                  child: _itemCount == 0
-                      ? Container(color: theme.bgSurface)
-                      : Row(
-                          children: [
-                            if (_linkCount > 0)
-                              Expanded(
-                                flex: _linkCount,
-                                child: Container(
-                                  color: VoidDesign.getTypeColor(
-                                    'link',
-                                    brightness: theme.brightness,
-                                  ),
-                                ),
-                              ),
-                            if (_noteCount > 0)
-                              Expanded(
-                                flex: _noteCount,
-                                child: Container(
-                                  color: VoidDesign.getTypeColor(
-                                    'note',
-                                    brightness: theme.brightness,
-                                  ),
-                                ),
-                              ),
-                            if (_imageCount > 0)
-                              Expanded(
-                                flex: _imageCount,
-                                child: Container(
-                                  color: VoidDesign.getTypeColor(
-                                    'image',
-                                    brightness: theme.brightness,
-                                  ),
-                                ),
-                              ),
-                            if (_fileCount > 0)
-                              Expanded(
-                                flex: _fileCount,
-                                child: Container(
-                                  color: VoidDesign.getTypeColor(
-                                    'file',
-                                    brightness: theme.brightness,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                ),
+              NothingSegmentedBar(
+                progress: _itemCount == 0 ? 0 : (_embeddedCount / _itemCount),
+                segments: 24,
+                height: 10,
+                fillColor: theme.textPrimary,
               ),
               const SizedBox(height: 14),
               Wrap(

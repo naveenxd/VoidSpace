@@ -203,18 +203,15 @@ class _SplashScreenState extends State<SplashScreen>
               else
                 Column(
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        value: _progress,
-                        minHeight: 3,
-                        backgroundColor: theme.borderSubtle,
-                        valueColor: AlwaysStoppedAnimation<Color>(theme.accent),
-                      ),
+                    NothingSegmentedBar(
+                      progress: _progress,
+                      segments: 24,
+                      height: 8,
+                      fillColor: theme.textPrimary,
                     ),
                     const SizedBox(height: 14),
                     Text(
-                      _status,
+                      '[$_status]',
                       style: theme.monoStyle(
                         fontSize: 10.5,
                         color: theme.textTertiary,
