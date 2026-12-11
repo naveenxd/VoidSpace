@@ -405,18 +405,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Row(
                 children: [
                   Text(
-                    'VAULT COMPOSITION',
-                    style: theme.monoStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w600,
-                      color: theme.textTertiary,
+                    'Storage',
+                    style: theme.headingStyle(
+                      fontSize: 14,
+                      color: theme.textPrimary,
                     ),
                   ),
                   const Spacer(),
                   Text(
                     '$_itemCount items',
-                    style: theme.monoStyle(
-                      fontSize: 11,
+                    style: theme.bodyStyle(
+                      fontSize: 12.5,
                       fontWeight: FontWeight.w600,
                       color: theme.accent,
                     ),
@@ -525,7 +524,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         const SizedBox(height: 16),
 
         // Neural Index
-        _SectionLabel(label: 'INTELLIGENCE & SECURITY', theme: theme),
+        _SectionLabel(label: 'Security & search', theme: theme),
         const SizedBox(height: 8),
         _ActionGroup(
           theme: theme,
@@ -594,7 +593,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         const SizedBox(height: 18),
 
-        _SectionLabel(label: 'ARCHIVE & PORTABILITY', theme: theme),
+        _SectionLabel(label: 'Archive', theme: theme),
         const SizedBox(height: 8),
         _ActionGroup(
           theme: theme,
@@ -733,10 +732,9 @@ class _SectionLabel extends StatelessWidget {
       padding: const EdgeInsets.only(left: 4),
       child: Text(
         label,
-        style: theme.monoStyle(
-          fontSize: 10.5,
-          fontWeight: FontWeight.w600,
-          color: theme.textTertiary,
+        style: theme.headingStyle(
+          fontSize: 14,
+          color: theme.textSecondary,
         ),
       ),
     );

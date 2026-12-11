@@ -510,12 +510,12 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             const SizedBox(height: 18),
           ],
 
-          // AI Distillation Card
+          // Summary
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: theme.bgCard,
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(14),
               border: Border.all(color: theme.borderSubtle),
             ),
             child: Column(
@@ -523,18 +523,11 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               children: [
                 Row(
                   children: [
-                    Icon(
-                      Icons.auto_awesome_rounded,
-                      size: 15,
-                      color: theme.saffron,
-                    ),
-                    const SizedBox(width: 6),
                     Text(
-                      'AI DISTILLATION',
-                      style: theme.monoStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w600,
-                        color: theme.saffron,
+                      'Summary',
+                      style: theme.headingStyle(
+                        fontSize: 14,
+                        color: theme.textPrimary,
                       ),
                     ),
                     const Spacer(),
@@ -632,11 +625,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           // Full Note Content
           if (lowerType == 'note') ...[
             Text(
-              'CONTENT',
-              style: theme.monoStyle(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w600,
-                color: theme.textTertiary,
+              'Notes',
+              style: theme.headingStyle(
+                fontSize: 14,
+                color: theme.textSecondary,
               ),
             ),
             const SizedBox(height: 10),
@@ -678,11 +670,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           if (_relatedItems.isNotEmpty) ...[
             const SizedBox(height: 26),
             Text(
-              'RELATED IN VAULT',
-              style: theme.monoStyle(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w600,
-                color: theme.textTertiary,
+              'Related in vault',
+              style: theme.headingStyle(
+                fontSize: 14,
+                color: theme.textSecondary,
               ),
             ),
             const SizedBox(height: 10),

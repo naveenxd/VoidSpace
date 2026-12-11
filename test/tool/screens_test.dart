@@ -158,7 +158,7 @@ void main() {
         child: wrapApp(const OnboardingScreen()),
       ),
     );
-    expect(find.text('01 / CAPTURE'), findsOneWidget);
+    expect(find.text('One quiet vault\nfor everything.'), findsOneWidget);
     await captureShot(tester, onboardingKey, 'onboarding_1_dark.png');
 
     // 2. Empty Home (Light & Dark)
@@ -201,17 +201,17 @@ void main() {
     // 4. Switch to Search Tab & filter
     await tester.tap(find.text('Search'));
     await tester.pumpAndSettle();
-    expect(find.text('Discover'), findsOneWidget);
+    expect(find.text('Semantic search'), findsOneWidget);
     await captureShot(tester, homeLightKey, 'search_studio_light.png');
 
     await tester.enterText(find.byType(TextField).first, 'Local-First');
     await tester.pumpAndSettle();
-    expect(find.text('1 MATCHES'), findsOneWidget);
+    expect(find.text('1 match'), findsOneWidget);
 
     // 5. Switch to Studio Tab
     await tester.tap(find.text('Studio'));
     await tester.pumpAndSettle();
-    expect(find.text('VAULT COMPOSITION'), findsOneWidget);
+    expect(find.text('Storage'), findsOneWidget);
     await captureShot(tester, homeLightKey, 'studio_profile_light.png');
 
     // 6. Capture Sheet
@@ -241,7 +241,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('AI DISTILLATION'), findsOneWidget);
+    expect(find.text('Summary'), findsOneWidget);
     await captureShot(tester, detailKey, 'item_detail_dark.png');
 
     // 8. Trash Screen

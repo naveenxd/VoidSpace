@@ -15,12 +15,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        // 'jvmTarget: String' is deprecated. Please migrate to the compilerOptions DSL.
-        // Updated syntax for jvmTarget
-        jvmTarget = "17"
-    }
-
     defaultConfig {
         applicationId = "in.devh.voidx"
         minSdk = flutter.minSdkVersion
@@ -51,4 +45,10 @@ dependencies {
 
 flutter {
     source = "../.."
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
 }

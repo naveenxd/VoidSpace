@@ -5,6 +5,7 @@ import '../../../services/rag_service.dart';
 import '../../detail/item_detail_screen.dart';
 import '../../theme/void_design.dart';
 import '../../theme/void_theme.dart';
+import '../../widgets/tactile_pressable.dart';
 import '../controllers/home_controller.dart';
 import 'vault_item_card.dart';
 
@@ -33,7 +34,7 @@ class SearchStudioView extends StatelessWidget {
         slivers: [
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -41,53 +42,21 @@ class SearchStudioView extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          'Discover',
+                          'Search',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: theme.displayStyle(fontSize: 32),
+                          style: theme.displayStyle(fontSize: 30),
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
+                      Text(
+                        isSemanticReady ? 'Semantic search' : 'Keyword search',
+                        style: theme.bodyStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
                           color: isSemanticReady
-                              ? theme.accentSoft
-                              : theme.bgSurface,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: isSemanticReady
-                                ? theme.accent.withValues(alpha: 0.4)
-                                : theme.borderSubtle,
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              isSemanticReady
-                                  ? Icons.auto_awesome_rounded
-                                  : Icons.text_fields_rounded,
-                              size: 13,
-                              color: isSemanticReady
-                                  ? theme.accent
-                                  : theme.textTertiary,
-                            ),
-                            const SizedBox(width: 5),
-                            Text(
-                              isSemanticReady ? 'SEMANTIC + TEXT' : 'KEYWORD',
-                              style: theme.monoStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600,
-                                color: isSemanticReady
-                                    ? theme.accent
-                                    : theme.textTertiary,
-                              ),
-                            ),
-                          ],
+                              ? theme.accent
+                              : theme.textTertiary,
                         ),
                       ),
                     ],
@@ -101,14 +70,14 @@ class SearchStudioView extends StatelessWidget {
                       color: theme.textPrimary,
                     ),
                     decoration: InputDecoration(
-                      hintText: 'Ask by meaning, keyword, or domain...',
+                      hintText: 'Search by meaning, title, or domain...',
                       hintStyle: theme.bodyStyle(
                         fontSize: 14.5,
                         color: theme.textTertiary,
                       ),
                       prefixIcon: Icon(
                         Icons.search_rounded,
-                        color: theme.accent,
+                        color: theme.textTertiary,
                       ),
                       suffixIcon: searchController.text.isNotEmpty
                           ? IconButton(
@@ -124,22 +93,18 @@ class SearchStudioView extends StatelessWidget {
                             )
                           : null,
                       filled: true,
-                      fillColor: theme.bgCard,
+                      fillColor: theme.bgSurface,
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 16,
-                        vertical: 15,
+                        vertical: 14,
                       ),
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(18),
-                        borderSide: BorderSide(color: theme.borderSubtle),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(18),
-                        borderSide: BorderSide(color: theme.borderSubtle),
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide.none,
                       ),
                       focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(18),
-                        borderSide: BorderSide(color: theme.accent, width: 1.5),
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: theme.accent, width: 1.2),
                       ),
                     ),
                   ),
@@ -147,24 +112,22 @@ class SearchStudioView extends StatelessWidget {
               ),
             ),
           ),
-
           if (!hasQuery) ...[
             if (controller.availableTags.isNotEmpty)
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'TOPICS IN VAULT',
-                        style: theme.monoStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w600,
-                          color: theme.textTertiary,
+                        'Topics',
+                        style: theme.headingStyle(
+                          fontSize: 14,
+                          color: theme.textSecondary,
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 10),
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
@@ -176,13 +139,13 @@ class SearchStudioView extends StatelessWidget {
                             child: Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 12,
-                                vertical: 8,
+                                vertical: 7,
                               ),
                               decoration: BoxDecoration(
                                 color: selected
                                     ? theme.accentSoft
                                     : theme.bgCard,
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius: BorderRadius.circular(10),
                                 border: Border.all(
                                   color: selected
                                       ? theme.accent
@@ -191,8 +154,9 @@ class SearchStudioView extends StatelessWidget {
                               ),
                               child: Text(
                                 '#$tag',
-                                style: theme.monoStyle(
-                                  fontSize: 12,
+                                style: theme.bodyStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
                                   color: selected
                                       ? theme.accent
                                       : theme.textSecondary,
@@ -208,13 +172,11 @@ class SearchStudioView extends StatelessWidget {
               ),
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
-                child: _TypeShortcuts(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
+                child: _FormatList(
                   theme: theme,
                   counts: controller.typeCounts,
-                  onSelectType: (type) {
-                    controller.setSelectedType(type);
-                  },
+                  onSelectType: controller.setSelectedType,
                 ),
               ),
             ),
@@ -227,19 +189,13 @@ class SearchStudioView extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        Icons.search_off_rounded,
-                        size: 42,
-                        color: theme.textMuted,
-                      ),
-                      const SizedBox(height: 14),
                       Text(
                         'No matching items',
-                        style: theme.headingStyle(fontSize: 17),
+                        style: theme.headingStyle(fontSize: 16),
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Try a broader concept, keyword, or clear active tag filters.',
+                        'Try a broader concept or clear active tags.',
                         textAlign: TextAlign.center,
                         style: theme.bodyStyle(fontSize: 13.5),
                       ),
@@ -251,13 +207,13 @@ class SearchStudioView extends StatelessWidget {
           ] else ...[
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 6, 20, 10),
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
                 child: Row(
                   children: [
                     Text(
-                      '${controller.filteredItems.length} MATCHES',
-                      style: theme.monoStyle(
-                        fontSize: 10.5,
+                      '${controller.filteredItems.length} ${controller.filteredItems.length == 1 ? 'match' : 'matches'}',
+                      style: theme.bodyStyle(
+                        fontSize: 12.5,
                         color: theme.textTertiary,
                       ),
                     ),
@@ -278,11 +234,13 @@ class SearchStudioView extends StatelessWidget {
                 ),
               ),
             ),
+            SliverToBoxAdapter(
+              child: Divider(height: 1, color: theme.borderSubtle),
+            ),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 120),
-              sliver: SliverList.separated(
+              padding: const EdgeInsets.only(bottom: 96),
+              sliver: SliverList.builder(
                 itemCount: controller.filteredItems.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 12),
                 itemBuilder: (context, index) {
                   final VoidItem item = controller.filteredItems[index];
                   return VaultItemCard(
@@ -310,12 +268,12 @@ class SearchStudioView extends StatelessWidget {
   }
 }
 
-class _TypeShortcuts extends StatelessWidget {
+class _FormatList extends StatelessWidget {
   final VoidTheme theme;
   final Map<String, int> counts;
   final ValueChanged<String> onSelectType;
 
-  const _TypeShortcuts({
+  const _FormatList({
     required this.theme,
     required this.counts,
     required this.onSelectType,
@@ -334,64 +292,66 @@ class _TypeShortcuts extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'BROWSE BY FORMAT',
-          style: theme.monoStyle(
-            fontSize: 10.5,
-            fontWeight: FontWeight.w600,
-            color: theme.textTertiary,
-          ),
+          'Browse by format',
+          style: theme.headingStyle(fontSize: 14, color: theme.textSecondary),
         ),
-        const SizedBox(height: 12),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 10,
-          crossAxisSpacing: 10,
-          childAspectRatio: 1.9,
-          children: entries.map((e) {
-            final color = VoidDesign.getTypeColor(
-              e.$1,
-              brightness: theme.brightness,
-            );
-            final count = counts[e.$1] ?? 0;
-            return InkWell(
-              onTap: () => onSelectType(e.$1),
-              borderRadius: BorderRadius.circular(16),
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: theme.bgCard,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: theme.borderSubtle),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(e.$3, size: 18, color: color),
-                        const Spacer(),
-                        Text(
-                          '$count',
-                          style: theme.monoStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: theme.textPrimary,
+        const SizedBox(height: 10),
+        Container(
+          decoration: BoxDecoration(
+            color: theme.bgCard,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: theme.borderSubtle),
+          ),
+          child: Column(
+            children: List.generate(entries.length, (i) {
+              final e = entries[i];
+              final color = VoidDesign.getTypeColor(
+                e.$1,
+                brightness: theme.brightness,
+              );
+              final count = counts[e.$1] ?? 0;
+              return Column(
+                children: [
+                  TactilePressable(
+                    onTap: () => onSelectType(e.$1),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(e.$3, size: 18, color: color),
+                          const SizedBox(width: 12),
+                          Text(e.$2, style: theme.headingStyle(fontSize: 14.5)),
+                          const Spacer(),
+                          Text(
+                            '$count',
+                            style: theme.bodyStyle(
+                              fontSize: 13,
+                              color: theme.textTertiary,
+                            ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 6),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            size: 18,
+                            color: theme.textMuted,
+                          ),
+                        ],
+                      ),
                     ),
-                    Text(
-                      e.$2,
-                      style: theme.headingStyle(fontSize: 14),
+                  ),
+                  if (i < entries.length - 1)
+                    Divider(
+                      height: 1,
+                      indent: 46,
+                      color: theme.borderSubtle,
                     ),
-                  ],
-                ),
-              ),
-            );
-          }).toList(),
+                ],
+              );
+            }),
+          ),
         ),
       ],
     );
